@@ -1,0 +1,34 @@
+/* ===== home.css — 新首页:一块大画布 + 控制区 ===== */
+main { max-width: 1180px; padding: 8px 12px 24px }
+.top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 4px; max-width: 1180px; margin: 0 auto }
+.brand { font-size: 20px; display: flex; gap: 8px; align-items: center } .logo { font-size: 24px }
+nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+.nb { background: var(--btn); border: 1px solid var(--bd); border-radius: 18px; padding: 5px 12px; color: var(--fg); text-decoration: none; font-size: 14px; white-space: nowrap }
+.nb:hover { background: var(--btnh) }
+.langs { display: inline-flex } .langs button { border-radius: 0; padding: 5px 10px } .langs button:first-child { border-radius: 16px 0 0 16px } .langs button:last-child { border-radius: 0 16px 16px 0 } .langs button.on { background: var(--acc); color: var(--onacc); border-color: var(--acc) }
+#themebtn { position: static !important }
+#stage { position: relative; width: 100%; height: clamp(380px, calc(100dvh - 250px), 820px); border-radius: 16px; overflow: hidden; border: 1px solid var(--bd); background: #03050d; touch-action: none; user-select: none; -webkit-user-select: none }
+#cv { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; cursor: grab; touch-action: none }
+#cv.drag { cursor: grabbing }
+#hudL, #hudR { position: absolute; top: 8px; z-index: 3; pointer-events: none; text-shadow: 0 1px 3px #000; color: #e8ecf8 }
+#hudL { left: 12px } #hudR { right: 12px; text-align: right }
+#lvname { font-weight: 700; font-size: 16px } #hudL .mut, #hudR .mut { color: #aab6d8; font-size: 12px }
+#clk { font: 600 clamp(15px, 3.6vw, 22px)/1.3 ui-monospace, Menlo, Consolas, monospace; color: #7fd0ff }
+#zoombar { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 4 }
+#zoombar button { width: 40px; height: 40px; border-radius: 50%; font-size: 20px; padding: 0; background: rgba(17, 26, 51, .82); color: #fff; border-color: #3a4a8a }
+#ladder { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 4; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch }
+#ladder::-webkit-scrollbar { display: none }
+#ladder button { flex: 0 0 auto; border-radius: 16px; padding: 6px 12px; font-size: 13px; background: rgba(17, 26, 51, .85); color: #fff; border-color: #3a4a8a } #ladder button.on { background: var(--acc); color: var(--onacc); border-color: var(--acc) }
+#card { position: absolute; left: 10px; bottom: 54px; z-index: 5; width: min(380px, calc(100% - 70px)); max-height: 46%; overflow: auto; background: rgba(10, 16, 38, .88); color: #e8ecf8; border: 1px solid #3a4a8a; border-radius: 12px; padding: 8px 12px; font-size: 13px; line-height: 1.5 }
+#card h4 { margin: 0 0 2px; font-size: 15px } #card .t { color: #7fd0ff; font: 12px ui-monospace, Menlo, monospace } #card .pl { color: #ffcf8a } #card a { color: #7fd0ff }
+#card .log { margin-top: 6px; border-top: 1px dashed #3a4a8a; padding-top: 4px; font-size: 12px; color: #aab6d8 } #card .log div { cursor: default; padding: 1px 0 } #card .log b { color: #ffb454 }
+#card .btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px } #card .btns button { padding: 3px 10px; font-size: 12px }
+#card .x { position: absolute; right: 6px; top: 4px; background: none; border: 0; color: #aab6d8; font-size: 16px; padding: 0 4px }
+.ctl { background: var(--card); border-radius: 12px; padding: 10px 12px; margin-top: 10px }
+#speeds { display: inline-flex; flex-wrap: wrap; gap: 5px } #speeds button, .echip { padding: 4px 10px; font-size: 13px; border-radius: 14px } #speeds button.on { background: var(--acc); color: var(--onacc); border-color: var(--acc) }
+.egrp { margin-top: 8px } .egrp > b { font-size: 13px; color: var(--mut); display: block; margin-bottom: 4px } .egrp div { display: flex; flex-wrap: wrap; gap: 6px }
+.echip.war { border-color: #ff8a65 } .echip.live { background: var(--acc); color: var(--onacc) } .echip.plan { border-color: var(--warn) }
+.small { font-size: 12px } details summary { cursor: pointer; font-weight: 600 }
+@media (max-width: 640px) { #stage { height: clamp(360px, calc(100dvh - 230px), 700px) } #zoombar { top: auto; bottom: 56px; transform: none; flex-direction: row; right: 10px } #card { bottom: 100px; width: calc(100% - 20px); max-height: 38% } .brand { font-size: 17px } }
+
+@media (max-width: 640px) { .top { padding-top: calc(6px + env(safe-area-inset-top, 0px)) } .brand { font-size: 16px; width: 100% } .logo { font-size: 20px } nav { gap: 4px } .nb { padding: 4px 9px; font-size: 12.5px } .langs button { padding: 4px 8px; font-size: 13px } #themebtn { padding: 4px 8px; font-size: 12px } #card { max-height: 30%; font-size: 12px } #card .log { display: none } }

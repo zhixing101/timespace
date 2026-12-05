@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>二战角色扮演</title>
+<script src="../js/theme.js"></script><link rel="stylesheet" href="../css/base.css"><link rel="stylesheet" href="game.css">
+</head><body>
+<header class="top"><a class="nb" href="../index.html" id="back"></a><b id="ttl"></b>
+<span style="display:inline-flex;gap:6px;align-items:center"><span class="langs"><button data-l="zh">中</button><button data-l="ja">日</button><button data-l="en">EN</button></span><span data-theme-slot></span></span></header>
+<main>
+<p class="mut" id="intro"></p>
+<section id="s-scen"><h2 id="h1"></h2><div class="grid" id="g1"></div></section>
+<section id="s-side" hidden><button class="nb back" data-go="s-scen">←</button><h2 id="h2"></h2><div class="grid" id="g2"></div></section>
+<section id="s-branch" hidden><button class="nb back" data-go="s-side">←</button><h2 id="h3"></h2><div class="grid" id="g3"></div></section>
+<section id="s-brief" hidden>
+ <button class="nb back" id="bbk"></button>
+ <div class="panel"><h2 id="bt"></h2><div class="mut" id="bd"></div><p id="bb" class="brief"></p>
+ <div class="two"><div><h4 id="lo"></h4><p id="bo" class="obj"></p></div><div><h4 id="lv"></h4><p id="bv"></p></div></div>
+ <h4 id="lc"></h4><p id="bc" class="mut"></p>
+ <div class="row"><button id="bstart" class="go"></button><button id="bread" class="nb"></button><span id="bbest" class="st"></span></div></div>
+</section>
+<section id="s-play" hidden>
+ <div id="stage"><canvas id="cv"></canvas>
+  <div id="hud"><div class="hl"><b id="gt"></b><div id="gl"></div><div class="hp"><i id="hpb"></i></div></div>
+   <div class="hr"><span id="gtm"></span><button id="bP">⏸</button><button id="snd">🔊</button><button id="vc">🗣</button></div></div>
+  <div id="cap"></div>
+  <div id="touch"><div id="joy"><div id="knob"></div></div>
+   <div class="btns"><button id="bV"></button><button id="bS"></button><button id="bA"></button><button id="bF"></button></div></div>
+  <span id="spn"></span>
+  <div id="pause" class="ovl" hidden><div class="box"><h2 id="pt"></h2><button id="pres" class="go"></button><button id="pq" class="nb"></button></div></div>
+  <div id="ov" class="ovl" hidden><div class="box"><h2 id="ovt"></h2><div id="ovs"></div><p id="ovh" class="mut"></p><div class="row"><button id="ovr" class="go"></button><button id="ovm" class="nb"></button></div></div></div>
+ </div>
+</section>
+</main>
+<script src="data.js"></script><script src="engine.js"></script><script src="game.js"></script>
+</body></html>

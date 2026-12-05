@@ -1,0 +1,44 @@
+/* game/game.css — 二战角色扮演游戏样式(桌面与手机;白天/夜晚主题) */
+.top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 6px; max-width: 1100px; margin: 0 auto }
+.top a.nb, .nb { background: var(--btn); border: 1px solid var(--bd); border-radius: 18px; padding: 5px 12px; color: var(--fg); text-decoration: none; font-size: 14px; cursor: pointer }
+.langs { display: inline-flex } .langs button { border-radius: 0; padding: 5px 10px } .langs button:first-child { border-radius: 16px 0 0 16px } .langs button:last-child { border-radius: 0 16px 16px 0 } .langs button.on { background: var(--acc); color: var(--onacc); border-color: var(--acc) }
+#themebtn { position: static !important }
+main { max-width: 1100px; margin: 0 auto; padding: 0 12px 24px }
+h2 { margin: 10px 0 8px; font-size: 20px } h4 { margin: 12px 0 4px; font-size: 14px; color: var(--mut) }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px }
+.cd { text-align: left; background: var(--card); border: 2px solid var(--bd); border-radius: 16px; padding: 14px; color: var(--fg); cursor: pointer; transition: transform .15s }
+.cd:hover { transform: translateY(-2px); border-color: var(--acc) } .cd h3 { margin: 4px 0 4px; font-size: 18px } .cd p { margin: 2px 0; font-size: 13px; color: var(--mut) } .cd .ic { font-size: 34px } .cd .st { color: #f5b301; letter-spacing: 2px; font-size: 16px }
+.cd .flag { width: 54px; height: 34px; border-radius: 6px; border: 3px solid; margin-bottom: 6px }
+.back { margin-top: 6px }
+.panel { background: var(--card); border: 2px solid var(--bd); border-radius: 16px; padding: 14px 16px; margin-top: 8px }
+.panel .brief { font-size: 16px; line-height: 1.7 } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px } .obj { color: var(--acc); font-weight: 700; font-size: 17px; margin: 2px 0 }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px } .row .st { color: #f5b301 }
+.go { background: var(--acc); color: var(--onacc); border: 0; border-radius: 22px; padding: 10px 22px; font-size: 16px; font-weight: 700; cursor: pointer }
+/* 游戏舞台 */
+#stage { position: relative; width: 100%; aspect-ratio: 16/9; max-height: calc(100dvh - 90px); background: #0b1822; border-radius: 14px; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none }
+#cv { display: block; position: absolute; inset: 0 }
+#hud { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; padding: 8px 10px; pointer-events: none; gap: 8px; color: #fff; text-shadow: 0 1px 3px #000 }
+#hud .hl { max-width: 58%; font-size: 13px } #hud b { font-size: 14px } #gl { font-weight: 700; color: #ffe08a }
+.hp { width: 170px; max-width: 100%; height: 10px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.5); border-radius: 6px; overflow: hidden; margin-top: 4px } .hp i { display: block; height: 100%; background: #6fe08a; width: 100% } .hp i.mid { background: #ffd24a } .hp i.low { background: #ff6a5a }
+#hud .hr { display: flex; gap: 6px; align-items: center; pointer-events: auto } #hud .hr span { font-variant-numeric: tabular-nums; font-size: 13px } #hud .hr button { background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.4); color: #fff; border-radius: 14px; padding: 3px 9px; font-size: 15px }
+#cap { position: absolute; left: 50%; bottom: 14%; transform: translateX(-50%); max-width: 80%; background: rgba(0,0,0,.6); color: #fff; padding: 6px 14px; border-radius: 14px; font-size: clamp(14px, 2.4vw, 20px); font-weight: 700; text-align: center; opacity: 0; transition: opacity .25s; pointer-events: none }
+#cap.on { opacity: 1 }
+#spn { position: absolute; right: 12px; bottom: 62px; color: #fff; font-weight: 700; pointer-events: none; display: none }
+#touch { position: absolute; inset: auto 0 0 0; display: flex; justify-content: space-between; align-items: flex-end; padding: 10px 12px; pointer-events: none }
+#joy { width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.35); position: relative; pointer-events: auto; touch-action: none; display: none }
+#knob { position: absolute; left: 36px; top: 36px; width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,.5) }
+.btns { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; justify-content: flex-end; pointer-events: none }
+.btns button { pointer-events: auto; position: relative; overflow: hidden; background: rgba(20,30,40,.65); color: #fff; border: 2px solid rgba(255,255,255,.55); border-radius: 14px; padding: 10px 12px; font-size: 13px; font-weight: 700; touch-action: none; min-width: 64px }
+.btns button::after { content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: var(--cd, 0%); background: #ffd24a }
+.btns button.down, .btns button.on { background: rgba(255,160,40,.8) } #bF { padding: 18px 16px; font-size: 14px; border-color: #ffb050 } #bV { opacity: .85 }
+body:not(.touch) #joy { display: none } body.touch #joy { display: block } body:not(.touch) .btns { opacity: .75 }
+body:not(.touch) #touch { padding: 8px 12px } body:not(.touch) .btns button { padding: 6px 10px; font-size: 12px; min-width: 0 }
+.ovl { position: absolute; inset: 0; background: rgba(5,12,20,.72); display: flex; align-items: center; justify-content: center; padding: 12px; overflow: auto }
+.ovl .box { background: var(--card); color: var(--fg); border: 2px solid var(--bd); border-radius: 18px; padding: 16px 20px; max-width: 560px; text-align: center } .ovl h2 { margin: 0 0 6px; font-size: 26px } #ovt.ok { color: #6fe08a } #ovt.bad { color: #ff8a7a } .stars { font-size: 34px; color: #f5b301; letter-spacing: 4px } #ovh { text-align: left; font-size: 13px; line-height: 1.6 } .ovl .row { justify-content: center }
+@media (max-width: 760px) {
+  #stage { aspect-ratio: auto; height: calc(100dvh - 70px); min-height: 380px; border-radius: 10px }
+  .two { grid-template-columns: 1fr } .btns button { min-width: 56px; padding: 9px 8px; font-size: 12px } #bF { padding: 16px 12px }
+  #hud .hl { max-width: 52% } .hp { width: 120px }
+}
+@media (max-width: 760px) and (orientation: landscape) { #stage { height: calc(100dvh - 20px); min-height: 0 } }
+[hidden] { display: none !important }
