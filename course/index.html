@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>蒋老师的编程课</title>
+<script src="../js/theme.js"></script><link rel="stylesheet" href="../css/base.css"><link rel="stylesheet" href="course.css">
+</head><body>
+<header class="top"><a class="nb" href="../index.html" id="back"></a><b id="ttl" style="font-size:18px"></b>
+<span style="display:inline-flex;gap:6px;align-items:center"><span class="langs"><button data-l="zh">中</button><button data-l="ja">日</button><button data-l="en">EN</button></span><span data-theme-slot></span></span></header>
+<main><p class="mut" id="intro"></p><div class="grid" id="grid"></div></main>
+<script src="data.js"></script>
+<script>
+const UI={back:['← 时空漫游','← 時空めぐり','← Space-Time Tour'],ttl:['🐮 蒋老师的编程课 · 第二期 · 九次课','🐮 蒋先生のプログラミング教室 · 第2期 · 全9回','🐮 Mr. Jiang\'s Coding Class · Term 2 · 9 sessions'],
+ intro:['点开任意一次课:课件内容、字幕和语音讲解都能在 中文 / 日本語 / English 之间切换。','各回を開くと、スライドの内容・字幕・音声解説を 中国語/日本語/English で切り替えられます。','Open any session: the slide content, subtitles and spoken narration all switch between Chinese, Japanese and English.'],
+ go:['进入讲解 →','解説を見る →','Open →'],n:['第 %d 次','第%d回','Session %d'],sl:['页','枚','slides']};
+let LANG='zh';const LL=['zh','ja','en'];try{LANG=localStorage.getItem('ts-lang')||''}catch(e){}
+if(!LL.includes(LANG)){const n=(navigator.language||'zh').toLowerCase();LANG=n.startsWith('ja')?'ja':n.startsWith('en')?'en':'zh'}
+const p=a=>a[LL.indexOf(LANG)];
+function draw(){document.documentElement.lang=LANG;document.title=p(UI.ttl).replace('🐮 ','');
+ for(const k of ['back','ttl','intro'])document.getElementById(k).textContent=p(UI[k]);
+ document.querySelectorAll('.langs button').forEach(b=>b.classList.toggle('on',b.dataset.l===LANG));
+ const g=document.getElementById('grid');g.innerHTML='';
+ COURSES.forEach(c=>{const a=document.createElement('a');a.className='lc';a.href='lesson.html?n='+c.n;
+  a.innerHTML='<span class="no">'+c.n+'</span><h3></h3><div class="sub"></div><ul></ul><span class="go"></span>';
+  a.querySelector('h3').textContent=p(c.t);a.querySelector('.sub').textContent=p(c.sub)+' · '+c.slides.length+' '+p(UI.sl);
+  const ul=a.querySelector('ul');(c.share[LANG]||[]).forEach(s=>{const li=document.createElement('li');li.textContent=s;ul.append(li)});
+  a.querySelector('.go').textContent=p(UI.go);g.append(a)})}
+document.querySelectorAll('.langs button').forEach(b=>b.onclick=()=>{LANG=b.dataset.l;try{localStorage.setItem('ts-lang',LANG)}catch(e){}draw()});
+draw();
+</script></body></html>
