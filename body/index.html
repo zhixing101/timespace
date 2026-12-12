@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!--
+  时空漫游 · 人体探秘(3D)
+  data.js(部位、级别、旅行者和旅程)  js/anatomy.js(全身与放大场景的 3D 模型)  js/engine.js(引擎)  js/ui.js(界面)
+  复用:../lib/three.min.js(three.js r159)、../lib/ts3d.js(轨道相机/三语标签)、../race/js/music.js(背景音乐)
+-->
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>人体探秘 · 时空漫游</title>
+<script src="../js/theme.js"></script>
+<link rel="stylesheet" href="css/body.css"></head><body>
+<canvas id="cv"></canvas>
+<div id="fade"></div>
+
+<header id="top">
+  <a href="../index.html" class="back">← 时空漫游</a>
+  <b>🫀 人体探秘 <small>Body Explorer · 人体たんけん</small></b>
+  <span id="where"></span>
+  <span class="sp"></span>
+  <a href="../city/index.html" class="back">🏙 城市漫游</a>
+  <button id="panelBtn">☰</button>
+</header>
+
+<aside id="panel">
+  <div class="tabs"><button data-tab="explore" class="on">🔍 探访部位</button><button data-tab="journey">🚀 跟着它去旅行</button></div>
+  <section id="tab-explore">
+    <p class="mut">选一个部位(也可以直接点 3D 模型),然后滚轮 / 双指放大:全身 → 器官 → 细胞 → 分子。</p>
+    <div class="grid" id="parts"></div>
+  </section>
+  <section id="tab-journey" hidden>
+    <p class="mut">选一位旅行者,看看食物、水和空气怎样经过各个系统,给全身送去能量和长身体的材料。</p>
+    <div class="grid1" id="travelers"></div>
+    <div class="row">速度 <input type="range" id="spd" min="0.25" max="4" step="0.25" value="1"> <span id="spdv">×1</span></div>
+  </section>
+  <h4>视角</h4>
+  <div class="row"><button id="vGod" class="on">🛰 上帝视角</button><button id="vRide">🔬 分子 / 细胞视角</button></div>
+  <h4>显示的系统</h4><div class="row" id="systems"></div>
+  <h4>标签语言</h4><div class="row" id="langs"></div>
+  <h4>背景音乐</h4>
+  <div class="row"><select id="music"></select><button id="mplay">▶</button> <input type="range" id="vol" min="0" max="100" value="40" style="width:110px"></div>
+  <div class="row"><label><input type="checkbox" id="speak" checked> 🔊 到站读出名字</label><span data-theme-slot></span></div>
+  <p class="mut small">模型是为了理解而简化的示意图,大小和位置是大致的。</p>
+</aside>
+
+<div id="ladder"></div>
+<div id="zoom"><button id="zin" title="放大">＋</button><button id="zout" title="缩小">－</button></div>
+<div id="near"></div>
+<div id="card" hidden></div>
+
+<script src="../lib/three.min.js"></script><script src="../lib/ts3d.js"></script><script src="../race/js/music.js"></script>
+<script src="js/anatomy.js"></script><script src="data.js"></script><script src="js/engine.js"></script><script src="js/ui.js"></script>
+</body></html>
