@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>夏洛的网 · 中日英有声绘本</title>
+<meta name="claude:search" content="An illustrated read-aloud picture book page for young children retelling Charlotte's Web in Chinese, Japanese and English. A narrator's voice reads each sentence while synced subtitles show and an animated barnyard scene changes to match: Wilbur the pig, Fern, the barn animals, Charlotte the spider writing words in her web. Viewers switch language, play, pause, step between sentences or tap the transcript.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff7e6,#1c120d);--ink:light-dark(#2d1a12,#f8ead7);--soft:light-dark(#7a5a48,#c9ab93);--red:#b3362b;--red2:#8e271e;--hay:#f3c74f;--sky:#57b3e0;--card:light-dark(#ffffff,#2a1b14);--line:light-dark(#efdcc0,#46302498)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "M PLUS Rounded 1c","PingFang SC","Hiragino Sans","Microsoft YaHei",sans-serif;overflow-x:clip}
+header{background:var(--red);color:#fff7e6}
+header div,main{max-width:1100px;margin:0 auto;padding:16px}
+header div{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding-block:14px}
+h1{margin:0;font:400 clamp(32px,6vw,48px)/1.05 "ZCOOL KuaiLe","M PLUS Rounded 1c",sans-serif;letter-spacing:.02em}
+header p{margin:0;font-size:15px;opacity:.9}
+.stage{position:relative;border-radius:18px;overflow:hidden;background:var(--sky);box-shadow:0 6px 0 var(--red2)}
+.stage svg{display:block;width:100%;height:auto}
+#big{position:absolute;inset:0;display:grid;place-items:center;background:#0003;border:0;cursor:pointer;color:#fff;font:800 22px "M PLUS Rounded 1c",sans-serif}
+#big span{display:grid;place-items:center;width:110px;height:110px;border-radius:50%;background:var(--red);box-shadow:0 5px 0 var(--red2);font-size:44px;padding-left:8px}
+#big[hidden]{display:none}
+@media(max-width:600px){#big span{width:72px;height:72px;font-size:30px}}
+.sub{margin:16px 0 0;min-height:4.6em;background:var(--card);border:3px solid var(--line);border-radius:16px;padding:14px 18px;text-align:center}
+#subMain{font-size:clamp(20px,3.4vw,28px);font-weight:800;line-height:1.4}
+.other{font-size:15px;color:var(--soft);line-height:1.5}
+.other[hidden]{display:none}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+button{font:800 16px "M PLUS Rounded 1c",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--card);color:var(--ink);box-shadow:0 3px 0 var(--line);cursor:pointer}
+button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+button[aria-pressed=true]{background:var(--hay);color:#3b2410;box-shadow:0 3px 0 #c99a1e}
+#play{background:var(--red);color:#fff;box-shadow:0 3px 0 var(--red2);min-width:96px}
+.langs{display:flex;gap:8px;margin-inline-start:auto}
+.prog{height:10px;flex:1 1 200px;background:var(--line);border-radius:6px;overflow:hidden;cursor:pointer}
+.prog i{display:block;height:100%;width:0;background:var(--hay)}
+label{display:flex;gap:8px;align-items:center;font-size:15px;min-height:44px;cursor:pointer}
+label input{width:20px;height:20px;accent-color:var(--red)}
+h2{font:400 26px/1.2 "ZCOOL KuaiLe","M PLUS Rounded 1c",sans-serif;margin:28px 0 10px}
+ol{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+ol li button{width:100%;text-align:start;padding:10px 14px;font-weight:500;line-height:1.5;display:grid;grid-template-columns:2em minmax(0,1fr);gap:4px 8px;box-shadow:none;border:2px solid var(--line)}
+ol li button b{color:var(--red);grid-row:span 3}
+ol li button small{color:var(--soft);font-size:14px}
+ol li.on button{border-color:var(--hay);background:light-dark(#fff3c4,#3a2a12)}
+footer{max-width:1100px;margin:24px auto 40px;padding:0 16px;color:var(--soft);font-size:14px}
+/* svg actors */
+.a{transition:transform 1.1s cubic-bezier(.4,.1,.3,1),opacity .7s;opacity:0}
+.a.show{opacity:1}
+#sky{transition:fill 1.2s}#hill1,#hill2{transition:fill 1.2s}
+svg.night #sky{fill:#1d2b55}svg.night #hill1{fill:#2f5a3a}svg.night #hill2{fill:#26492f}
+svg.winter #sky{fill:#a9c6d8}svg.winter #hill1{fill:#e8f0f4}svg.winter #hill2{fill:#d5e2ea}
+.bob{animation:bob 1.6s ease-in-out infinite}
+.walk .bob{animation-duration:.45s}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.sadm,.tears,.zzz,.closed,.medal,.sacOn,.glow{display:none}
+svg.sad #pig .happy{display:none}svg.sad #pig .sadm{display:inline}
+svg.cry #pig .tears{display:inline}svg.cry #pig .happy{display:none}svg.cry #pig .sadm{display:inline}
+svg.cry #pig .bob{animation:shake .5s ease-in-out infinite}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+svg.sleep #pig .open{display:none}svg.sleep #pig .closed,svg.sleep #pig .zzz{display:inline}
+svg.medal #pig .medal{display:inline}svg.carry #pig .sacOn{display:inline}svg.glow #pig .glow{display:inline}
+.tears ellipse{animation:tear 1s linear infinite}.tears ellipse+ellipse{animation-delay:.5s}
+@keyframes tear{from{transform:translateY(0);opacity:1}to{transform:translateY(26px);opacity:0}}
+.zzz text{animation:zz 2s ease-in infinite}.zzz text+text{animation-delay:1s}
+@keyframes zz{from{transform:translate(0,0);opacity:0}30%{opacity:1}to{transform:translate(18px,-30px);opacity:0}}
+.float{animation:float 3s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-12px)}}
+.heart{animation:heart 3s ease-in infinite}
+@keyframes heart{from{transform:translateY(20px) scale(.4);opacity:0}25%{opacity:1}to{transform:translateY(-60px) scale(1);opacity:0}}
+.tw{animation:tw 1.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.25;transform:scale(.6)}}
+.snowf{animation:snow 5s linear infinite}
+@keyframes snow{from{transform:translateY(-40px)}to{transform:translateY(460px)}}
+.dangle{animation:dangle 2.4s ease-in-out infinite;transform-origin:0 -200px}
+@keyframes dangle{50%{transform:rotate(4deg)}}
+.busy{animation:busy .6s ease-in-out infinite}
+@keyframes busy{50%{transform:translate(6px,4px) rotate(8deg)}}
+.wave{animation:wave .8s ease-in-out infinite;transform-origin:0 0}
+@keyframes wave{50%{transform:rotate(-30deg)}}
+.cloudy{animation:float 4s ease-in-out infinite}
+#webText{font:800 34px "ZCOOL KuaiLe","M PLUS Rounded 1c",sans-serif;paint-order:stroke;stroke:#5b1d16;stroke-width:5px;fill:#fff}
+#bookTitle{font:400 30px "ZCOOL KuaiLe","M PLUS Rounded 1c",sans-serif;fill:#8e271e}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div><h1>夏洛的网</h1><p>シャーロットのおくりもの · Charlotte's Web — 中日英有声绘本</p></div></header>
+<main>
+<div class="stage">
+<svg id="s" viewBox="0 0 800 450" role="img" aria-label="故事插图">
+<defs>
+ <symbol id="goose" overflow="visible"><path d="M-30-20q0-22 30-22q22 0 26 14l-4 10q-20 10-52-2z" fill="#fff" stroke="#d9d2c4" stroke-width="2"/><path d="M14-34q4-24-2-36q10-12 18 0q2 10-8 36z" fill="#fff" stroke="#d9d2c4" stroke-width="2"/><path d="M28-68l14 4-14 4z" fill="#f29a2e"/><circle cx="22" cy="-68" r="2.2" fill="#222"/><path d="M-4-14v14m10-14v14" stroke="#f29a2e" stroke-width="4"/></symbol>
+ <symbol id="baby" overflow="visible"><line x1="0" y1="-60" x2="0" y2="-8" stroke="#fff" stroke-width="1.5" opacity=".8"/><g stroke="#3a2e2a" stroke-width="2" fill="none"><path d="M-4-2l-9-6m9 9l-10 2m10 2l-9 7m13-14l9-6m-9 9l10 2m-10 2l9 7"/></g><circle r="7" fill="#5a4a44"/><circle cy="-8" r="4.5" fill="#5a4a44"/><circle cx="-1.6" cy="-9" r="1.3" fill="#fff"/><circle cx="1.6" cy="-9" r="1.3" fill="#fff"/></symbol>
+ <symbol id="hrt" overflow="visible"><path d="M0 8C-14-2-16-12-9-16q6-3 9 4q3-7 9-4C16-12 14-2 0 8z" fill="#ef5b6a"/></symbol>
+ <symbol id="star" overflow="visible"><path d="M0-9l2.6 6.4 6.4 2.6-6.4 2.6L0 9l-2.6-6.4L-9 0l6.4-2.6z" fill="#ffe680"/></symbol>
+ <symbol id="person" overflow="visible"><rect x="-16" y="-58" width="32" height="58" rx="14"/><circle cy="-72" r="15" fill="#f4cfa9"/><circle cx="-5" cy="-73" r="2" fill="#222"/><circle cx="5" cy="-73" r="2" fill="#222"/><ellipse cy="-64" rx="4" ry="3" fill="#7a3a2a"/></symbol>
+ <symbol id="flower" overflow="visible"><path d="M0 0v-26" stroke="#3f8f3f" stroke-width="3"/><g transform="translate(0,-30)"><circle cx="-6" r="6"/><circle cx="6" r="6"/><circle cy="-6" r="6"/><circle cy="6" r="6"/><circle r="4.5" fill="#ffd34d"/></g></symbol>
+</defs>
+<rect id="sky" width="800" height="450" fill="#7cc8ee"/>
+<g id="rainbow" class="a"><g fill="none" stroke-width="16" opacity=".8"><path d="M-300 0a300 300 0 0 1 600 0" stroke="#ef5b6a"/><path d="M-284 0a284 284 0 0 1 568 0" stroke="#f7a541"/><path d="M-268 0a268 268 0 0 1 536 0" stroke="#f9d94a"/><path d="M-252 0a252 252 0 0 1 504 0" stroke="#7cc46a"/><path d="M-236 0a236 236 0 0 1 472 0" stroke="#5aa6e0"/></g></g>
+<g id="sun" class="a"><g class="float"><circle r="34" fill="#ffd84a"/><circle r="46" fill="#ffd84a" opacity=".3"/></g></g>
+<g id="moon" class="a"><circle r="30" fill="#fff4c2"/><circle cx="12" cy="-8" r="28" fill="#1d2b55"/></g>
+<g id="stars" class="a"><use href="#star" x="80" y="60" class="tw"/><use href="#star" x="200" y="110" class="tw" style="animation-delay:.4s"/><use href="#star" x="330" y="50" class="tw" style="animation-delay:.8s"/><use href="#star" x="520" y="90" class="tw" style="animation-delay:.2s"/><use href="#star" x="760" y="140" class="tw" style="animation-delay:1s"/><use href="#star" x="140" y="180" class="tw" style="animation-delay:.6s"/></g>
+<g id="raincloud" class="a"><g class="cloudy"><ellipse rx="80" ry="30" fill="#8b98a6"/><circle cx="-36" cy="-18" r="30" fill="#8b98a6"/><circle cx="20" cy="-26" r="36" fill="#8b98a6"/><g stroke="#5aa6e0" stroke-width="4" stroke-linecap="round"><path d="M-40 40v14m30-6v14m30-10v14m30-6v14" class="tw"/></g></g></g>
+<path id="hill2" d="M0 330q160-80 330-20t470-30v170H0z" fill="#5fae55"/>
+<path id="hill1" d="M0 370q220-50 420-10t380 0v90H0z" fill="#79c35f"/>
+<g id="barn" class="a"><rect x="-130" y="-170" width="260" height="170" fill="#b3362b"/><path d="M-148-166L0-262l148 96z" fill="#7d2219"/><path d="M-148-166L0-262l148 96" fill="none" stroke="#fff3e0" stroke-width="7"/><rect x="-24" y="-226" width="48" height="36" fill="#f3c74f" stroke="#fff3e0" stroke-width="5"/><rect x="-55" y="-118" width="110" height="118" fill="#8e271e" stroke="#fff3e0" stroke-width="6"/><path d="M-55-118L55 0M55-118L-55 0" stroke="#fff3e0" stroke-width="5"/><rect x="-130" y="-8" width="260" height="8" fill="#6b1d16"/><path d="M-170 0h-90m430 0h90" stroke="#a07040" stroke-width="5"/><path d="M-250-30h80m260 0h80M-250-14h80m260 0h80" stroke="#a07040" stroke-width="5"/><path d="M-240-38v38m40-38v38m-40 0M200-38v38m40-38v38" stroke="#a07040" stroke-width="5"/></g>
+<g id="book" class="a"><path d="M-170-150q85-30 170 0v160q-85-30-170 0z" fill="#fffaf0" stroke="#8e271e" stroke-width="5"/><path d="M170-150q-85-30-170 0v160q85-30 170 0z" fill="#fffaf0" stroke="#8e271e" stroke-width="5"/><g opacity=".85" transform="translate(-85,-70)" stroke="#9a8a7a" fill="none" stroke-width="1.5"><path d="M-55 0h110M0-55v110M-39-39l78 78M39-39l-78 78"/><circle r="20"/><circle r="38"/></g><g transform="translate(-85,-58)"><use href="#baby"/></g><text id="bookTitle" x="85" y="-60" text-anchor="middle">夏洛的网</text><g transform="translate(85,-10) scale(.5)"><ellipse cy="-45" rx="62" ry="38" fill="#f7b8c6"/><circle cx="52" cy="-62" r="30" fill="#f7b8c6"/><ellipse cx="78" cy="-56" rx="13" ry="10" fill="#f29bb0"/><circle cx="52" cy="-70" r="4" fill="#2b1d1d"/></g></g>
+<g id="web" class="a"><g stroke="#fff" stroke-width="2" fill="none" opacity=".9"><path d="M-120 0h240M0-120v240M-85-85l170 170M85-85l-170 170"/><path d="M28 0L20 20 0 28-20 20-28 0-20-20 0-28 20-20z"/><path d="M56 0L40 40 0 56-40 40-56 0-40-40 0-56 40-40z"/><path d="M84 0L60 60 0 84-60 60-84 0-60-60 0-84 60-60z"/><path d="M112 0L80 80 0 112-80 80-112 0-80-80 0-112 80-80z"/></g><text id="webText" y="12" text-anchor="middle"></text></g>
+<g id="sac" class="a"><path d="M0-26q22 6 20 26q-2 18-20 18t-20-18q-2-20 20-26z" fill="#f4d7a8" stroke="#d9b37a" stroke-width="2"/><g fill="#d9b37a"><circle cx="-6" cy="0" r="2"/><circle cx="6" cy="4" r="2"/><circle cx="0" cy="-10" r="2"/><circle cx="4" cy="-4" r="1.6"/></g></g>
+<g id="spider" class="a"><g class="dangle"><line y1="-200" y2="-10" stroke="#fff" stroke-width="2"/><g id="spBody"><g stroke="#2f2622" stroke-width="3" fill="none" stroke-linecap="round"><path d="M-8-2q-14-16-24-8M-9 3q-16-4-24 6M-8 7q-12 8-18 20M-6 10q-4 12-10 22M8-2q14-16 24-8M9 3q16-4 24 6M8 7q12 8 18 20M6 10q4 12 10 22"/></g><g class="arm"><path d="M8-6q10-20 24-26" stroke="#2f2622" stroke-width="3" fill="none" stroke-linecap="round"/></g><ellipse cy="10" rx="14" ry="16" fill="#4a3b35"/><circle cy="-8" r="11" fill="#5b4a43"/><circle cx="-4" cy="-10" r="3.2" fill="#fff"/><circle cx="4" cy="-10" r="3.2" fill="#fff"/><circle cx="-4" cy="-10" r="1.5" fill="#222"/><circle cx="4" cy="-10" r="1.5" fill="#222"/><path d="M-4-3q4 4 8 0" stroke="#fff" stroke-width="1.6" fill="none"/></g></g></g>
+<g id="voice" class="a"><path d="M-60-40h120q14 0 14 14v34q0 14-14 14H10l-14 18-4-18h-52q-14 0-14-14v-34q0-14 14-14z" fill="#fff"/><text y="2" text-anchor="middle" font-size="34" font-weight="800" fill="#b3362b">♪ ? ♪</text></g>
+<g id="think" class="a"><circle cx="-90" cy="110" r="8" fill="#fff"/><circle cx="-70" cy="80" r="12" fill="#fff"/><ellipse rx="80" ry="54" fill="#fff"/><g transform="rotate(-20)"><ellipse cx="-8" rx="34" ry="24" fill="#d9776c"/><ellipse cx="-8" rx="24" ry="15" fill="#f0a39a"/><rect x="22" y="-5" width="28" height="10" rx="4" fill="#f4ead8"/><circle cx="52" cy="-6" r="6" fill="#f4ead8"/><circle cx="52" cy="6" r="6" fill="#f4ead8"/></g><text x="58" y="-24" font-size="30" font-weight="800" fill="#b3362b">?!</text></g>
+<g id="snow" class="a"><g fill="#fff"><circle cx="60" r="5" class="snowf"/><circle cx="160" r="4" class="snowf" style="animation-delay:-1s"/><circle cx="260" r="6" class="snowf" style="animation-delay:-2.5s"/><circle cx="370" r="4" class="snowf" style="animation-delay:-4s"/><circle cx="480" r="5" class="snowf" style="animation-delay:-.5s"/><circle cx="580" r="6" class="snowf" style="animation-delay:-3s"/><circle cx="680" r="4" class="snowf" style="animation-delay:-1.8s"/><circle cx="760" r="5" class="snowf" style="animation-delay:-3.6s"/></g></g>
+<g id="flowers" class="a"><use href="#flower" x="40" y="430" fill="#ef7aa0"/><use href="#flower" x="110" y="440" fill="#fff"/><use href="#flower" x="250" y="438" fill="#f7a541"/><use href="#flower" x="540" y="440" fill="#ef7aa0"/><use href="#flower" x="680" y="432" fill="#b48de6"/><use href="#flower" x="760" y="442" fill="#fff"/></g>
+<g id="farmer" class="a"><g class="bob"><use href="#person" fill="#3d6fb6"/><path d="M-28-84h56l-10-6q-18-16-36 0z" fill="#e3b54a"/><rect x="-16" y="-92" width="32" height="10" rx="3" fill="#e3b54a"/></g></g>
+<g id="crowd" class="a"><use href="#person" x="-60" fill="#6fae5a"/><use href="#person" x="0" y="6" fill="#e5534b"/><use href="#person" x="60" fill="#8a6fd0"/><g font-size="30" font-weight="800" fill="#b3362b"><text x="-66" y="-100" class="tw">!</text><text x="-6" y="-96" class="tw" style="animation-delay:.3s">!</text><text x="54" y="-100" class="tw" style="animation-delay:.6s">!</text></g></g>
+<g id="geese" class="a"><g class="bob"><use href="#goose"/><use href="#goose" x="70" y="6" transform="scale(.9)"/></g></g>
+<g id="sheep" class="a"><g class="bob" style="animation-delay:.3s"><path d="M-30-6v12m18-12v12m24-12v12m18-12v12" stroke="#3b3330" stroke-width="6"/><g fill="#f6f2ea"><circle cx="-30" cy="-34" r="20"/><circle cx="-6" cy="-44" r="22"/><circle cx="20" cy="-38" r="20"/><circle cx="-14" cy="-22" r="20"/><circle cx="14" cy="-20" r="20"/></g><ellipse cx="-48" cy="-38" rx="13" ry="16" fill="#3b3330"/><circle cx="-52" cy="-42" r="2.4" fill="#fff"/><circle cx="-44" cy="-42" r="2.4" fill="#fff"/></g></g>
+<g id="rat" class="a"><g class="bob" style="animation-delay:.6s"><path d="M24-10q40 0 46-24" stroke="#d9a0a8" stroke-width="3" fill="none"/><ellipse cy="-14" rx="28" ry="15" fill="#8d8d95"/><path d="M-22-22l-26 10 26 6z" fill="#8d8d95"/><circle cx="-18" cy="-28" r="8" fill="#d9a0a8"/><circle cx="-34" cy="-16" r="2.2" fill="#222"/><circle cx="-48" cy="-12" r="3" fill="#e57b8f"/></g></g>
+<g id="fern" class="a"><g class="bob"><path d="M-9-28v28m18-28v28" stroke="#f4cfa9" stroke-width="6"/><path d="M-24-26L24-26 14-74-14-74z" fill="#e5534b"/><path d="M12-66l26 10" stroke="#f4cfa9" stroke-width="6" stroke-linecap="round"/><g transform="translate(40,-58) rotate(70)"><rect x="-6" y="-16" width="12" height="26" rx="4" fill="#fff" stroke="#bbb"/><path d="M-4-16q4-12 8 0" fill="#f29a2e"/></g><circle cy="-92" r="19" fill="#f4cfa9"/><path d="M-20-92q0-24 20-24t20 24q-6-14-20-14t-20 14z" fill="#7a4a2a"/><circle cx="-22" cy="-90" r="7" fill="#7a4a2a"/><circle cx="22" cy="-90" r="7" fill="#7a4a2a"/><circle cx="-6" cy="-92" r="2.2" fill="#222"/><circle cx="6" cy="-92" r="2.2" fill="#222"/><path d="M-5-84q5 4 10 0" stroke="#a0453a" stroke-width="2" fill="none"/></g></g>
+<g id="pig" class="a"><g class="bob">
+ <path d="M-60-50c-16-4-20-20-8-22c10-2 8 12-2 10" stroke="#e98aa0" stroke-width="4" fill="none"/>
+ <g fill="#f2a3b6"><rect x="-46" y="-20" width="15" height="20" rx="5"/><rect x="-24" y="-20" width="15" height="20" rx="5"/><rect x="14" y="-20" width="15" height="20" rx="5"/><rect x="34" y="-20" width="15" height="20" rx="5"/></g>
+ <ellipse cy="-46" rx="62" ry="38" fill="#f7b8c6"/>
+ <g class="sacOn"><path d="M-10-104q24 6 22 28q-2 18-22 18t-22-18q-2-22 22-28z" fill="#f4d7a8" stroke="#d9b37a" stroke-width="2"/></g>
+ <path d="M34-88l-6-22 18 10zM58-90l6-22 10 18z" fill="#f2a3b6"/>
+ <circle cx="52" cy="-62" r="30" fill="#f7b8c6"/>
+ <ellipse cx="78" cy="-56" rx="13" ry="10" fill="#f29bb0"/><circle cx="74" cy="-56" r="2" fill="#b5566d"/><circle cx="82" cy="-56" r="2" fill="#b5566d"/>
+ <g class="open"><circle cx="46" cy="-70" r="4" fill="#2b1d1d"/><circle cx="62" cy="-72" r="4" fill="#2b1d1d"/></g>
+ <g class="closed" stroke="#2b1d1d" stroke-width="2.5" fill="none"><path d="M41-70q5 4 10 0M57-72q5 4 10 0"/></g>
+ <circle cx="42" cy="-56" r="5" fill="#f48aa3" opacity=".6"/>
+ <path class="happy" d="M54-44q8 7 16 0" stroke="#b5566d" stroke-width="2.5" fill="none"/>
+ <path class="sadm" d="M54-40q8-7 16 0" stroke="#b5566d" stroke-width="2.5" fill="none"/>
+ <g class="tears" fill="#5aa6e0"><ellipse cx="44" cy="-62" rx="3" ry="5"/><ellipse cx="62" cy="-64" rx="3" ry="5"/></g>
+ <g class="zzz" fill="#fff" font-weight="800"><text x="70" y="-96" font-size="20">z</text><text x="70" y="-96" font-size="26">Z</text></g>
+ <g class="medal"><path d="M14-72l6 26 8-24" fill="#3d6fb6"/><circle cx="20" cy="-42" r="11" fill="#f3c74f" stroke="#c99a1e" stroke-width="2"/><use href="#star" x="20" y="-42" transform="scale(1)" style="fill:#fff"/></g>
+ <g class="glow"><use href="#star" x="-70" y="-90" class="tw"/><use href="#star" x="96" y="-104" class="tw" style="animation-delay:.5s"/><use href="#star" x="-30" y="-110" class="tw" style="animation-delay:.9s"/><use href="#star" x="110" y="-30" class="tw" style="animation-delay:.3s"/></g>
+</g></g>
+<g id="babies" class="a"></g>
+<g id="three" class="a"><g class="float"><use href="#baby" x="-50" y="10"/><use href="#baby" x="0" y="-10"/><use href="#baby" x="50" y="10"/></g></g>
+<g id="hearts" class="a"><use href="#hrt" x="-60" class="heart"/><use href="#hrt" x="0" y="-20" class="heart" style="animation-delay:1s"/><use href="#hrt" x="60" class="heart" style="animation-delay:2s"/></g>
+</svg>
+<button id="big" aria-label="播放"><span>▶</span></button>
+</div>
+
+<div class="sub" aria-live="polite"><div id="subMain">点 ▶ 开始听故事</div><div class="other" id="sub2"></div><div class="other" id="sub3"></div><div class="other" id="note" hidden>日本語の音声はまだありません。中国語の朗読に日本語の字幕をつけています。</div></div>
+
+<div class="bar">
+ <button id="prev" aria-label="上一句">◀◀</button>
+ <button id="play">▶ 播放</button>
+ <button id="next" aria-label="下一句">▶▶</button>
+ <div class="prog" id="prog" role="progressbar" aria-label="进度"><i id="pi"></i></div>
+ <div class="langs" role="group" aria-label="语言">
+  <button data-l="zh" aria-pressed="true">中文</button><button data-l="ja" aria-pressed="false">日本語</button><button data-l="en" aria-pressed="false">English</button>
+ </div>
+ <label><input type="checkbox" id="tri" checked> 三语字幕</label>
+</div>
+
+<h2>全文</h2>
+<ol id="list"></ol>
+</main>
+<footer>朗读声音为 AI 根据一段家庭录音克隆生成，仅供家庭亲子阅读。故事根据 E. B. 怀特《夏洛的网》改写成适合幼儿的简短版本。</footer>
+
+<audio id="au" preload="auto"></audio>
+<script>
+{
+const TEXT = {
+ zh: ["今天，我们来讲一本好看的书，书的名字叫，夏洛的网。","有一只小小的猪，名字叫威尔伯。","小女孩弗恩每天给他喂奶，陪他玩。","后来，威尔伯住进了一个大大的谷仓。","谷仓里有鹅，有羊，还有一只灰灰的老鼠，叫坦普尔顿。","可是，威尔伯没有朋友，有点孤单。","这时候，一个细细的声音说：我来做你的朋友吧！","原来是一只蜘蛛，她的名字叫夏洛。","有一天，威尔伯听说，等到冬天，农夫要把他做成火腿。","威尔伯哭了：我不想这样，谁来救救我呀？","夏洛说：别哭，我会帮你的。","晚上，夏洛在网上织呀织，织呀织，织出了几个字：王牌猪。","第二天，大家都看呆了：哇，网上有字！这是一只了不起的猪！","后来，夏洛又织出了：了不起，光彩照人，还有，谦卑。","威尔伯出名啦！农夫再也舍不得吃他了。","可是，夏洛老了。她留下一个装满宝宝的小袋子，就离开了。","威尔伯把小袋子带回谷仓，好好地守护着。","春天来了，好多好多小蜘蛛爬出来啦！","有三只小蜘蛛留了下来，和威尔伯做了好朋友。","这个故事告诉我们：好朋友会互相帮助，还会永远记在心里。"],
+ ja: ["きょうは、すてきな本をよみましょう。『シャーロットのおくりもの』というおはなしです。", "あるところに、ちいさなブタがいました。なまえは、ウィルバー。", "おんなのこのファーンが、まいにちミルクをあげて、いっしょにあそびました。", "それから、ウィルバーは、おおきなおおきなこやに、ひっこしました。", "こやには、ガチョウや、ヒツジ、それに、はいいろのネズミのテンプルトンがいました。", "でも、ウィルバーには、ともだちがいません。ちょっぴり、さびしかったのです。", "そのとき、ちいさなこえがしました。「わたしが、おともだちになってあげる！」", "それは、クモでした。なまえは、シャーロット。", "あるひ、ウィルバーはききました。ふゆになったら、ハムにされてしまうって。", "ウィルバーはなきました。「そんなのいやだ！だれか、たすけて！」", "シャーロットはいいました。「なかないで。わたしが、たすけてあげる。」", "よるになると、シャーロットはクモのすを、あんで、あんで、もじをかきました。「すごいブタ」。", "つぎのひ、みんなはびっくり。「わあ、クモのすに、もじがある！すごいブタだ！」", "シャーロットは、もっともじをかきました。「すばらしい」、「ピカピカ」、そして、「けんきょ」。", "ウィルバーは、ゆうめいになりました！おひゃくしょうさんは、もうウィルバーをたべません。", "でも、シャーロットはとしをとりました。あかちゃんがいっぱいのふくろをのこして、いってしまいました。", "ウィルバーは、そのふくろをこやにもちかえって、だいじにまもりました。", "はるになると、たくさんのちいさなクモが、でてきました！", "さんびきのちいさなクモがのこって、ウィルバーのなかよしになりました。", "ともだちは、たすけあって、いつまでも、こころのなかにいるんだよ。"],
+ en: ["Today, let's read a lovely book. It's called, Charlotte's Web.", "There was a little pig, named Wilbur.", "A little girl named Fern gave him milk every day, and played with him.", "Later, Wilbur moved into a great big barn.", "In the barn there were geese, and sheep, and a gray rat named Templeton.", "But Wilbur had no friends. He felt a little lonely.", "Then, a tiny voice said: I'll be your friend!", "It was a spider. Her name was Charlotte.", "One day, Wilbur heard that in winter, the farmer would turn him into ham.", "Wilbur cried: I don't want that! Who can help me?", "Charlotte said: Don't cry. I will help you.", "That night, Charlotte spun and spun, and wrote two words in her web: Some Pig.", "The next day, everyone stared. Wow! Words in the web! What a special pig!", "Later, Charlotte wrote more words: Terrific. Radiant. And, Humble.", "Wilbur became famous! Now the farmer would never eat him.", "But Charlotte grew old. She left a little sac full of babies, and then she was gone.", "Wilbur carried the little sac back to the barn, and kept it safe.", "When spring came, lots and lots of baby spiders crawled out!", "Three little spiders stayed, and became Wilbur's good friends.", "This story tells us: good friends help each other, and keep each other in their hearts forever."]
+};
+const AUDIO = {"zh": {"src": "audio/zh.mp3", "s": [0.4, 8.23, 12.748, 17.452, 21.828, 29.167, 33.822, 39.445, 44.022, 51.707, 57.511, 61.858, 69.178, 77.171, 85.179, 90.736, 99.266, 104.875, 109.929, 115.926], "e": [7.63, 12.148, 16.852, 21.228, 28.567, 33.222, 38.845, 43.422, 51.107, 56.911, 61.258, 68.578, 76.571, 84.579, 90.136, 98.666, 104.275, 109.329, 115.326, 123.199]}, "en": {"src": "audio/en.mp3", "s": [0.4, 6.447, 10.381, 17.731, 22.272, 29.833, 35.221, 40.032, 44.278, 51.944, 57.125, 61.751, 69.968, 77.755, 84.824, 90.867, 99.667, 106.542, 112.954, 118.983], "e": [5.847, 9.781, 17.131, 21.672, 29.233, 34.621, 39.432, 43.678, 51.343, 56.525, 61.151, 69.368, 77.155, 84.224, 90.267, 99.067, 105.942, 112.354, 118.383, 127.843]}, "ja": {"src": "audio/zh.mp3", "s": [0.4, 8.23, 12.748, 17.452, 21.828, 29.167, 33.822, 39.445, 44.022, 51.707, 57.511, 61.858, 69.178, 77.171, 85.179, 90.736, 99.266, 104.875, 109.929, 115.926], "e": [7.63, 12.148, 16.852, 21.228, 28.567, 33.222, 38.845, 43.422, 51.107, 56.911, 61.258, 68.578, 76.571, 84.579, 90.136, 98.666, 104.275, 109.329, 115.326, 123.199], "na": 1}};
+const WORDS = {zh:["王牌猪","了不起","光彩照人","谦卑"],ja:["すごいブタ","すばらしい","ピカピカ","けんきょ"],en:["SOME PIG","TERRIFIC","RADIANT","HUMBLE"]};
+const TITLE = {zh:"夏洛的网",ja:"シャーロットのおくりもの",en:"Charlotte's Web"};
+const UI = {zh:["▶ 播放","❚❚ 暂停","全文","三语字幕","再听一遍"],ja:["▶ さいせい","❚❚ ていし","ぜんぶん","3かこくごじまく","もういちど"],en:["▶ Play","❚❚ Pause","Full text","3 languages","Again"]};
+const ORDER = ["zh","ja","en"];
+// scenes: actor:[x,y,scale]; f: svg classes; t: per-frame tick(p)
+const B = {barn:[400,392,1.55]};
+const SC = [
+ {sun:[690,80,1],book:[400,330,1.25],pig:[640,392,.55]},
+ {sun:[690,80,1],pig:[400,392,1.3],flowers:[0,0,1]},
+ {sun:[690,80,1],fern:[290,388,1.3],pig:[470,392,1.05],hearts:[390,180,1]},
+ {sun:[690,80,1],barn:[590,388,1.05],pig:[150,392,.95],f:"walk",t:p=>at("pig",150+p*250,392,.95)},
+ {...B,pig:[400,396,1],geese:[110,398,1],sheep:[660,398,1],rat:[560,404,1]},
+ {...B,pig:[400,396,1],raincloud:[400,110,1],f:"sad"},
+ {...B,pig:[340,396,1],web:[580,160,.9],voice:[580,120,1],f:"sad"},
+ {...B,pig:[340,396,1],web:[580,160,.9],spider:[580,160,1.2],f:"wave"},
+ {sun:[690,80,1],farmer:[160,392,1.25],pig:[430,396,1],think:[600,170,1],snow:[0,0,1],f:"winter sad"},
+ {...B,pig:[400,396,1.35],f:"cry"},
+ {...B,web:[580,160,.9],spider:[500,250,1.2],pig:[330,396,1],hearts:[420,190,1]},
+ {...B,moon:[680,70,1],stars:[0,0,1],web:[400,170,1.3],spider:[470,150,1],pig:[150,404,.75],f:"night sleep busy",w:0,t:p=>{web(0,Math.min(1,Math.max(0,(p-.2)/.6)));at("spider",470-120*p,150+40*Math.sin(p*9),1)}},
+ {sun:[690,80,1],...B,web:[400,170,1.3],crowd:[150,404,1],pig:[640,404,.85],w:0},
+ {sun:[690,80,1],...B,web:[400,170,1.3],spider:[400,48,1],pig:[640,404,.85],f:"glow",t:p=>web(1+Math.min(2,Math.floor(p*3.2)),1)},
+ {sun:[690,80,1],farmer:[180,392,1.25],pig:[420,396,1.3],crowd:[650,404,.85],hearts:[260,180,1],f:"medal"},
+ {...B,web:[400,170,1.3],sac:[470,190,1.3],spider:[380,170,1.2],pig:[150,404,.75],t:p=>op("spider",Math.max(0,1-p*1.3))},
+ {sun:[690,80,1],barn:[620,388,1.05],pig:[150,392,1.05],f:"walk carry",t:p=>at("pig",150+p*230,392,1.05)},
+ {sun:[690,80,1],...B,flowers:[0,0,1],sac:[400,300,1.3],babies:[400,300,1],pig:[150,404,.8],t:p=>spread(p)},
+ {sun:[690,80,1],...B,flowers:[0,0,1],three:[520,250,1.2],pig:[330,396,1.1],hearts:[430,160,1]},
+ {sun:[690,80,1],rainbow:[400,420,1],flowers:[0,0,1],pig:[410,396,1.05],three:[420,210,1],fern:[210,388,1.1],geese:[60,400,.8],sheep:[650,400,.9],rat:[560,406,.8],hearts:[410,160,1]}
+];
+const ACT = ["rainbow","sun","moon","stars","raincloud","barn","book","web","sac","spider","voice","think","snow","flowers","farmer","crowd","geese","sheep","rat","fern","pig","babies","three","hearts"];
+const FL = ["walk","sad","cry","sleep","medal","carry","glow","night","winter"];
+const $ = i => document.getElementById(i);
+const svg = $("s"), au = $("au");
+// babies
+const BB = Array.from({length:10},(_,i)=>{const a=-Math.PI*(.1+.8*i/9),r=150+((i*37)%70);return[Math.cos(a)*r*1.6,Math.sin(a)*r]});
+$("babies").innerHTML = BB.map((_,i)=>`<g id="bb${i}"><use href="#baby"/></g>`).join("");
+function at(id,x,y,s){$(id).style.transform=`translate(${x}px,${y}px) scale(${s})`}
+function op(id,o){$(id).style.opacity=o}
+function spread(p){const q=Math.min(1,p*1.4);BB.forEach(([dx,dy],i)=>{const g=$("bb"+i);g.style.transform=`translate(${dx*q}px,${dy*q}px) scale(${.2+.8*q})`;g.style.opacity=q>0?1:0})}
+let lang="zh", cur=-1, wordShown="";
+function web(k,frac){const w=WORDS[lang][k];const n=Math.round([...w].length*frac);const s=[...w].slice(0,n).join("");if(s!==wordShown){$("webText").textContent=s;wordShown=s}
+ $("webText").style.fontSize=([...w].length>6?24:34)+"px"}
+function scene(i){
+ const c=SC[i]||SC[0];
+ for(const a of ACT){const el=$(a),v=c[a];el.style.opacity="";el.classList.toggle("show",!!v);if(v)at(a,...v)}
+ const fl=(c.f||"").split(" ");FL.forEach(f=>svg.classList.toggle(f,fl.includes(f)));
+ $("spider").querySelector(".arm").classList.toggle("wave",fl.includes("wave"));
+ $("spBody").classList.toggle("busy",fl.includes("busy"));
+ $("spBody").style.filter=i===15?"grayscale(.6) brightness(1.3)":"";
+ if("w" in c)web(c.w,1);else{$("webText").textContent="";wordShown=""}
+ if(i!==17)BB.forEach((_,k)=>{$("bb"+k).style.transform="scale(.2)"});
+ $("bookTitle").textContent=TITLE[lang];
+}
+// subtitles + list
+function render(){
+ const others=ORDER.filter(l=>l!==lang);
+ $("list").innerHTML=TEXT[lang].map((t,i)=>`<li id="li${i}"><button data-i="${i}"><b>${i+1}</b><span>${t}</span>${others.map(o=>`<small lang="${o}">${TEXT[o][i]}</small>`).join("")}</button></li>`).join("");
+ document.documentElement.lang={zh:"zh-CN",ja:"ja",en:"en"}[lang];
+ document.querySelectorAll(".langs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===lang));
+ $("tri").parentElement.lastChild.textContent=" "+UI[lang][3];
+ document.querySelector("h2").textContent=UI[lang][2];
+ setPlayLabel();
+ $("note").hidden=!AUDIO[lang].na;
+ if(cur>=0)show(cur,true);
+}
+function show(i,force){
+ if(i===cur&&!force)return;cur=i;
+ scene(i);
+ $("subMain").textContent=TEXT[lang][i];
+ const o=ORDER.filter(l=>l!==lang);$("sub2").textContent=TEXT[o[0]][i];$("sub3").textContent=TEXT[o[1]][i];
+ document.querySelectorAll("#list li").forEach(li=>li.classList.toggle("on",li.id==="li"+i));
+}
+$("tri").addEventListener("change",e=>{$("sub2").hidden=$("sub3").hidden=!e.target.checked});
+function idx(t){const s=AUDIO[lang].s;let i=0;while(i+1<s.length&&t>=s[i+1]-.05)i++;return i}
+function loop(){
+ const A=AUDIO[lang],t=au.currentTime,i=idx(t);
+ show(i);
+ const p=Math.min(1,Math.max(0,(t-A.s[i])/(A.e[i]-A.s[i])));
+ SC[i].t&&SC[i].t(p);
+ $("pi").style.width=(100*t/(au.duration||A.e.at(-1)))+"%";
+ requestAnimationFrame(loop);
+}
+function setPlayLabel(){$("play").textContent=au.paused?UI[lang][0]:UI[lang][1]}
+async function play(){try{await au.play()}catch(e){}$("big").hidden=true}
+function seek(i){i=Math.max(0,Math.min(TEXT.zh.length-1,i));au.currentTime=AUDIO[lang].s[i]+.01;show(i,true)}
+$("play").onclick=()=>au.paused?play():au.pause();
+$("big").onclick=play;
+$("prev").onclick=()=>seek(cur-1);
+$("next").onclick=()=>seek(cur+1);
+$("prog").onclick=e=>{const r=e.currentTarget.getBoundingClientRect();au.currentTime=(e.clientX-r.left)/r.width*(au.duration||0)};
+$("list").onclick=e=>{const b=e.target.closest("button");if(b){seek(+b.dataset.i);play()}};
+au.onplay=au.onpause=setPlayLabel;
+au.onended=()=>{$("big").hidden=false;$("big").firstChild.textContent="↻"};
+document.querySelectorAll(".langs button").forEach(b=>b.onclick=()=>{
+ if(b.dataset.l===lang)return;const i=Math.max(cur,0),was=!au.paused;lang=b.dataset.l;
+ au.src=AUDIO[lang].src;au.addEventListener("loadedmetadata",()=>{au.currentTime=AUDIO[lang].s[i]+.01;if(was)play()},{once:true});
+ render();show(i,true)});
+addEventListener("keydown",e=>{if(e.target.closest("input"))return;if(e.key===" "&&e.target===document.body){e.preventDefault();au.paused?play():au.pause()}if(e.key==="ArrowLeft")seek(cur-1);if(e.key==="ArrowRight")seek(cur+1)});
+addEventListener("claude:export",e=>e.detail.setRows("#list",TEXT.zh.map((_,i)=>({"#":i+1,"中文":TEXT.zh[i],"日本語":TEXT.ja[i],"English":TEXT.en[i]}))));
+au.src=AUDIO[lang].src;
+render();show(0,true);$("subMain").textContent=TEXT.zh[0];
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
