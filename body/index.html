@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!--
+  时空漫游 · 人体探秘(3D)
+  data.js(部位介绍、系统、三语文字)  body.js(搭建人体模型、旋转缩放、分层显示、导览、心跳呼吸计数)
+  复用:../js/mini3d.js(3D 渲染)、../css/m3d.css(样式)、../js/theme.js(白天/夜晚配色)
+-->
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>人体探秘 · 时空漫游</title>
+<script src="../js/theme.js"></script>
+<link rel="stylesheet" href="../css/m3d.css">
+<style>.sysb i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-inline-end:5px; vertical-align:0; } .sysb:not(.on) { opacity:.6; }</style>
+</head><body>
+<canvas id="cv"></canvas>
+<header class="top">
+  <a href="../index.html" data-i="back"></a>
+  <h1>🫀 <span data-i="title"></span></h1>
+  <span class="bar" id="layers"></span>
+  <span class="bar"><button id="tour"></button><button id="reset" data-i="reset"></button></span>
+  <label><input type="checkbox" id="speak"> <span data-i="speak"></span></label>
+  <span class="sp"></span>
+  <span class="langs"><button data-l="zh">中</button><button data-l="ja">日</button><button data-l="en">EN</button></span>
+  <span data-theme-slot></span>
+</header>
+<div id="hud"></div>
+<div id="card" hidden></div>
+<script src="../js/mini3d.js"></script><script src="data.js"></script><script src="body.js"></script>
+</body></html>
