@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   时空漫游 · 星舰第 16 次飞行(2026-12-21 21:13:57 UTC 起飞)全程回放
-  flight.js(轨迹计算)  data.js(事件与三语文字)  tex.js(内嵌贴图)  scene.js(三维画面)  app.js(播放器:三种视角、时间轴、仪表)
+  flight.js(轨迹计算)  data.js(事件与三语文字)  tex.js(内嵌贴图)  people.js(观众/员工/工作人员)  scene.js(三维画面)  app.js(播放器:三种视角、时间轴、仪表)
   lib/three.min.js:three.js r188 精简打包(MIT),离线可用。网址可带 ?t=任务秒&view=ship|booster|god
 -->
 <html lang="zh-CN"><head><meta charset="utf-8">
@@ -16,18 +16,20 @@
   <span class="seg langs"><button data-l="zh">中</button><button data-l="ja">日</button><button data-l="en">EN</button></span>
 </header>
 <nav id="views"><span class="seg" id="vMain"><button data-v="ship" data-i="ship"></button><button data-v="booster" data-i="booster"></button><button data-v="god" data-i="god"></button></span>
+  <span class="seg" id="vGod"><button data-m="wide" data-i="wide"></button><button data-m="fans" data-i="fans"></button><button data-m="crew" data-i="crew"></button></span>
   <span class="seg" id="vSub"><button data-m="chase" data-i="chase"></button><button data-m="board" data-i="board"></button></span></nav>
 <div id="cap" aria-live="polite"></div>
 <aside id="list" hidden></aside><aside id="about" hidden></aside>
+<button id="pip" hidden><span></span></button>
 <div id="load"></div>
 <footer>
   <div id="dash">
-    <div class="veh" id="pB"><canvas class="eng" width="120" height="120"></canvas><div><b class="vn" data-i="boosterN"></b><div class="nums"><span><i data-i="speed"></i><strong></strong><em>km/h</em></span><span><i data-i="alt"></i><strong></strong><em></em></span></div><div class="fuel"><i></i></div><div class="note"></div></div></div>
+    <div class="veh" id="pB"><canvas class="eng" width="120" height="120"></canvas><div><div><b class="vn" data-i="boosterN"></b> <span class="ec"></span></div><div class="nums"><span><i data-i="speed"></i><strong></strong><em>km/h</em></span><span><i data-i="alt"></i><strong></strong><em></em></span><span><i data-i="down"></i><strong></strong><em></em></span></div><div class="fuel"><i></i></div><div class="note"></div></div></div>
     <div id="clock"><div id="tplus"></div><div id="utc"></div><div id="evname"></div></div>
-    <div class="veh" id="pS"><div><b class="vn" data-i="shipN"></b><div class="nums"><span><i data-i="speed"></i><strong></strong><em>km/h</em></span><span><i data-i="alt"></i><strong></strong><em></em></span></div><div class="fuel"><i></i></div><div class="note"></div></div><canvas class="eng" width="120" height="120"></canvas></div>
+    <div class="veh" id="pS"><div><div><b class="vn" data-i="shipN"></b> <span class="ec"></span></div><div class="nums"><span><i data-i="speed"></i><strong></strong><em>km/h</em></span><span><i data-i="alt"></i><strong></strong><em></em></span><span><i data-i="down"></i><strong></strong><em></em></span></div><div class="fuel"><i></i></div><div class="note"></div></div><canvas class="eng" width="120" height="120"></canvas></div>
   </div>
   <div id="bar"><div id="track"><div id="fill"></div><div id="marks"></div><div id="knob"></div></div></div>
   <div id="ctl"><button id="play" aria-label="play"></button><button id="prev" aria-label="previous">⏮</button><button id="next" aria-label="next">⏭</button><select id="rate"></select><span id="rnow"></span><span class="grow"></span><span id="hint" data-i="hint"></span><button id="snd"></button><button id="rst" data-i="reset"></button><button id="fs" data-i="full"></button></div>
 </footer>
-<script src="lib/three.min.js"></script><script src="flight.js"></script><script src="data.js"></script><script src="tex.js"></script><script src="scene.js"></script><script src="app.js"></script>
+<script src="lib/three.min.js"></script><script src="flight.js"></script><script src="data.js"></script><script src="tex.js"></script><script src="people.js"></script><script src="scene.js"></script><script src="app.js"></script>
 </body></html>

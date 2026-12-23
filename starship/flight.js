@@ -12,7 +12,8 @@ const FLIGHT = (() => {
   // 关键时刻(任务秒 T+)
   const T = {
     start: -30, ignite: -3, liftoff: 0, maxq: 58, meco: 138, sep: 140, bbStart: 145, bbEnd: 182, blStart: 364, bCatch: 389, seco: 488,
-    insStart: hms(0, 25, 56), insEnd: hms(0, 26, 16), depStart: hms(0, 34, 47), depEnd: hms(1, 15, 10), moveStart: hms(12, 25, 0), moveEnd: hms(13, 25, 0),
+    insStart: hms(0, 25, 56), insEnd: hms(0, 26, 16), depStart: hms(0, 34, 47), depEnd: hms(1, 15, 10), low0: 540, low1: 840,
+    lift0: hms(11, 35, 0), lift1: hms(11, 39, 0), swing1: hms(11, 49, 0), stand1: hms(11, 55, 0), moveStart: hms(12, 25, 0), moveEnd: hms(13, 30, 0),   // 助推器:吊起→转到塔侧→落到运输车→运走
     deoStart: hms(21, 34, 58), deoEnd: hms(21, 35, 8), entry: hms(22, 10, 1), plasma: hms(22, 8, 0), slStart: hms(22, 31, 5), sCatch: hms(22, 31, 23), end: hms(22, 36, 0)
   };
   const SITE = { lat: 25.9966, lon: -97.1575 };                   // 星舰基地 2 号发射台
@@ -72,15 +73,17 @@ const FLIGHT = (() => {
 
   // 末段航迹(以发射塔为原点,东/北 km):自西飞来,从南帕德里岛北侧出海,在墨西哥湾上空转弯折回
   const loop = [[0, 0], [0.25, 0.1], [0.9, 0.7], [2.2, 2.4], [5, 6.2], [10, 11.5], [13, 17], [10.8, 21.6], [4, 23.6], [-6, 23.6], [-22, 22.4], [-45, 20.2]];
-  const loopTab = (() => {
-    const out = [[0, 0, 0]]; let L = 0, p0 = loop[0];
+  function curveTab(loop) {                                          // 样条曲线 → [累计长度, 东, 北]
+    const out = [[0, ...loop[0]]]; let L = 0, p0 = loop[0];
     for (let i = 0; i < loop.length - 1; i++) for (let k = 1; k <= 40; k++) {
       const a = loop[Math.max(0, i - 1)], b = loop[i], c = loop[i + 1], d = loop[Math.min(loop.length - 1, i + 2)], s = k / 40;
       const f = j => 0.5 * (2 * b[j] + (c[j] - a[j]) * s + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * s * s + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * s * s * s);
       const p = [f(0), f(1)]; L += Math.hypot(p[0] - p0[0], p[1] - p0[1]); out.push([L, p[0], p[1]]); p0 = p;
     }
     return out;
-  })();
+  }
+  function tabAt(tab, D) { let lo = 0, hi = tab.length - 1; while (hi - lo > 1) { const k = (lo + hi) >> 1; tab[k][0] <= D ? lo = k : hi = k; } const a = tab[lo], b = tab[hi], s = (D - a[0]) / (b[0] - a[0] || 1); return [a[1] + (b[1] - a[1]) * s, a[2] + (b[2] - a[2]) * s]; }
+  const loopTab = curveTab(loop);
   const loopLen = loopTab[loopTab.length - 1][0];
 
   // ---------- 发射场坐标系 ----------
@@ -109,8 +112,7 @@ const FLIGHT = (() => {
   const azDn = solveAz(lU, dEntAll - loopLen, T.entry, 240 * RAD, 310 * RAD), dirDn = azDir(lU, azDn);
   function entGround(D) {                                            // 剩余航程 → 地面方向
     if (D >= loopLen) return gc(lU, dirDn, D - loopLen);
-    let lo = 0, hi = loopTab.length - 1; while (hi - lo > 1) { const k = (lo + hi) >> 1; loopTab[k][0] <= D ? lo = k : hi = k; }
-    const a = loopTab[lo], b = loopTab[hi], s = (D - a[0]) / (b[0] - a[0] || 1); return fromEN(a[1] + (b[1] - a[1]) * s, a[2] + (b[2] - a[2]) * s);
+    const p = tabAt(loopTab, D); return fromEN(p[0], p[1]);
   }
 
   // ---------- 在轨高度 / 相位 ----------
@@ -149,12 +151,20 @@ const FLIGHT = (() => {
   const solve = (mk, target, a, b) => { for (let i = 0; i < 50; i++) { const m = (a + b) / 2; quad(mk(m), 140, 389) > target ? a = m : b = m; } return (a + b) / 2; };
   const kz = solve(mkVz, (B_HANG - hSep) * 1000, 0.5, 2), vb = solve(mkVd, -dSep * 1000, 100, 1200), bVz = mkVz(kz), bVd = mkVd(vb);
   const bH = integrate(t => bVz(t) / 1000, 140, 389, 0.25, hSep), bD = integrate(t => bVd(t) / 1000, 140, 389, 0.25, dSep);
-  const YARD = [-2.95, -0.95];                                        // 生产区(东/北 km)
+  const YARD = [-2.95, -0.95], TOWER_E = -0.026, STAND = 0.005;       // 生产区(东/北 km);发射塔在发射台西侧 26 m;运输架高 5 m
+  const armTurn = t => 1.4 * smooth(T.lift1, T.swing1, t) * (1 - smooth(T.stand1 + 500, T.stand1 + 1300, t));   // 机械臂绕塔转过的角度(弧度)
+  // 4 号公路(按卫星影像描点):从塔北侧到生产区,东/北 km
+  const roadTab = curveTab([[TOWER_E - TOWER_E * Math.cos(1.4), -TOWER_E * Math.sin(1.4)], [-0.022, 0.095], [-0.05, 0.158], [-0.112, 0.158], [-0.25, 0.085], [-0.417, -0.01], [-0.722, -0.132], [-1.33, -0.345], [-1.85, -0.467], [-2.157, -0.543], [-2.34, -0.65], [-2.584, -0.925], [-2.72, -0.985], [-2.8, -0.985]]), roadLen = roadTab[roadTab.length - 1][0];
+  function convoy(t) {                                               // 运输车位置与行驶方向
+    const k = clamp((t - T.moveStart) / (T.moveEnd - T.moveStart), 0, 1), ramp = 0.03, s = k < ramp ? k * k / (2 * ramp) : k > 1 - ramp ? 1 - ramp - (1 - k) * (1 - k) / (2 * ramp) : k - ramp / 2, D = s / (1 - ramp) * roadLen, a = tabAt(roadTab, D), b = tabAt(roadTab, Math.min(roadLen, D + 0.012)), c = tabAt(roadTab, Math.max(0, Math.min(D, roadLen - 0.012) - 0.004));
+    return { e: a[0], n: a[1], hdg: Math.atan2(b[0] - c[0], b[1] - c[1]) };
+  }
   function boosterPos(t) {
     if (t <= T.sep) { const s = Math.max(0, t); return mul(gc(siteU, dirUp, dAsc(s)), R + MOUNT + hAsc(s)); }
     if (t <= T.bCatch) return mul(gc(siteU, dirUp, bD(t)), R + bH(t));
-    if (t < T.moveStart) return mul(siteU, R + B_HANG + (MOUNT - B_HANG) * smooth(T.bCatch + 25, T.bCatch + 110, t));
-    const k = smooth(T.moveStart, T.moveEnd, t); return mul(fromEN(YARD[0] * k, YARD[1] * k), R + MOUNT + (0.004 - MOUNT) * Math.min(1, k * 20));
+    if (t < T.lift0) return mul(siteU, R + B_HANG + (MOUNT - B_HANG) * smooth(T.low0, T.low1, t));
+    if (t < T.moveStart) { const q = 1.4 * smooth(T.lift1, T.swing1, t), up = MOUNT + 0.007 * smooth(T.lift0, T.lift1, t); return mul(fromEN(TOWER_E - TOWER_E * Math.cos(q), -TOWER_E * Math.sin(q)), R + up + (STAND - up) * smooth(T.swing1, T.stand1, t)); }
+    const c = convoy(t); return mul(fromEN(c.e, c.n), R + STAND + (c.e * c.e + c.n * c.n) / (2 * R));   // 场地模型是平面,3 km 外比球面高约 0.7 m
   }
 
   // ---------- 姿态:机头仰角 φ(度):0=沿航向水平,90=竖直向上,180=朝后 ----------
@@ -179,6 +189,12 @@ const FLIGHT = (() => {
   const fuelB = pchip([[0, 100], [138, 12], [145, 11.4], [182, 4.2], [364, 4.1], [372, 2], [389, 1]]);
   const fuelS = pchip([[138, 100], [488, 7.5], [T.insStart, 7.4], [T.insEnd, 6.6], [T.deoStart, 6], [T.deoEnd, 5.6], [T.slStart, 5.5], [T.sCatch, 2]]);
 
+  // ---------- 水平位置:离发射台的地面距离(km)与方位 ----------
+  function ground(p) { const u = norm(p), c = cross(siteU, u); return { km: R * Math.atan2(len(c), dot(siteU, u)), e: dot(u, SF.e), n: dot(u, SF.n) }; }
+  // ---------- 现场人群:位置(东/北 km)与欢呼强度 0–1 ----------
+  const FANS = [0.127, 8.44], CREW = [-2.82, -1.045];                  // 南帕德里岛伊斯拉布兰卡公园海滩;生产区空地(示意)
+  const cheer = t => Math.max(...[[-1, 34], [T.sep, 9], [T.bCatch - 1, 34], [T.sCatch - 1, 60]].map(([a, d]) => smooth(a, a + 2, t) * (1 - smooth(a + d - 10, a + d + 4, t))), 0.22 * smooth(-14, -8, t) * (1 - smooth(0, 1, t)));
+
   // ---------- 24 颗星链:等间隔放出,之后相对飞船缓慢漂离 ----------
   const satT = Array.from({ length: 24 }, (_, i) => T.depStart + (T.depEnd - T.depStart) * i / 23);
   const satCount = t => satT.filter(x => x <= t).length;
@@ -189,7 +205,7 @@ const FLIGHT = (() => {
     const l = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * RAD, e = 23.439 * RAD, s = [Math.cos(l), Math.cos(e) * Math.sin(l), Math.sin(e) * Math.sin(l)];
     return rotZ(s, -((280.46061837 + 360.98564736629 * d) % 360) * RAD);
   }
-  return { T, T0, R, SITE, SF, siteP, siteU, dirUp, MOUNT, BLEN, SLEN, YARD, ship, booster, shipPos, boosterPos, engS, engB, fuelB, fuelS, satT, satCount, sunDir, smooth, clamp, pchip, fromEN,
+  return { T, T0, R, SITE, SF, siteP, siteU, dirUp, MOUNT, BLEN, SLEN, YARD, FANS, CREW, cheer, ground, convoy, armTurn, roadTab, ship, booster, shipPos, boosterPos, engS, engB, fuelB, fuelS, satT, satCount, sunDir, smooth, clamp, pchip, fromEN,
     V: { dot, cross, add, mul, len, norm }, dbg: { inc: inc / RAD, azUp: azUp / RAD, azDn: azDn / RAD, uGap: uGap / RAD, kz, vb, dEntAll, loopLen, hS, vz0, revs: (uAt(T.entry) - uAt(T.seco)) / 2 / Math.PI } };
 })();
 if (typeof module !== 'undefined') module.exports = FLIGHT;

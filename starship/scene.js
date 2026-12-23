@@ -2,11 +2,12 @@
  * starship/scene.js — 三维画面:地球/大气(全屏着色器)+ 箭体、发射塔、火焰、烟雾、卫星(three.js)
  * 相机永远在原点,其余物体按“相对相机”的位置摆放,所以从几米到几万公里都不抖动。
  * 局部坐标:以镜头目标处的 东(x)/上(y)/南(z) 为轴,单位米;地球着色器用地固系,单位 km。
- * 依赖:lib/three.min.js, flight.js, tex.js。提供(全局):VIEW3D = { init, resize, render, project, ... }
+ * 依赖:lib/three.min.js, flight.js, tex.js, people.js。提供(全局):VIEW3D = { init, resize, render, project, ... }
  */
 const VIEW3D = (() => {
   const F = FLIGHT, T = F.T, V = F.V, R = F.R, smooth = F.smooth, clamp = F.clamp, RAD = Math.PI / 180;
   let renderer, scene, camera, bgScene, bgCam, bgMat, sun, moon, hemi, fire, shadowPlane;
+  let spmt, padCrew, walkers, fans, crew, lamps = [], beacons = [], lampL;
   let shipG, boosterG, siteG, tower, sats = [], smoke, parts = {};
   const mix = (a, b, k) => a + (b - a) * k;
   const rng = s0 => { let s = s0; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
@@ -15,7 +16,7 @@ const VIEW3D = (() => {
   const BG_FRAG = `
 precision highp float; precision highp int;
 varying vec2 vP;
-uniform vec3 uR,uU,uF,uCam,uUp,uSun,uE,uN,uRel; uniform vec2 uTan,uL0; uniform float uCy,uH,uPix,uTime,uStar;
+uniform vec3 uR,uU,uF,uCam,uUp,uSun,uE,uN,uRel; uniform vec2 uTan,uL0; uniform vec4 uLamp; uniform float uCy,uH,uPix,uTime,uStar;
 uniform sampler2D tDay,tNight,tMid,tNear;
 const float RE=6371.0, HA=80.0; const vec3 BR=vec3(5.8e-3,13.5e-3,33.1e-3); const float BM=2.2e-3; const float PI=3.14159265;
 float hash(vec3 p){ p=fract(p*0.3183099+0.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
@@ -64,6 +65,7 @@ void main(){
       float det=0.0; if(ft<0.02) det+=(noise(vec3(k*70.0,1.0))-0.5)*0.30*smoothstep(0.02,0.006,ft); if(ft<0.004) det+=(noise(vec3(k*420.0,2.0))-0.5)*0.34*smoothstep(0.004,0.001,ft); if(ft<0.0012) det+=(noise(vec3(k*1900.0,3.0))-0.5)*0.3*smoothstep(0.0012,0.0003,ft);
       q*=0.80*(1.0+det*(1.0-w2*0.6)); alb=mix(alb,q,wn); isW=mix(isW,w2,wn); }
     vec3 st=sunT(0.0,cs); vec3 L=st*max(cs,0.0)*1.0+vec3(0.10,0.14,0.20)*smoothstep(-0.12,0.35,cs)+vec3(0.016,0.022,0.034);
+    vec2 lk=vec2(dot(rel,uE),dot(rel,uN))-uLamp.xy; L+=vec3(1.0,0.93,0.78)*uLamp.z*exp(-dot(lk,lk)/(uLamp.w*uLamp.w));
     float sh=hasC?1.0-0.35*cA:1.0; vec3 g=alb*L*sh;
     vec3 hv=normalize(uSun-d); float gl=pow(max(dot(n,hv),0.0),420.0)*0.9+pow(max(dot(n,hv),0.0),40.0)*0.10; g+=st*gl*isW*step(0.0,cs);
     g+=nt*nt*vec3(1.6,1.15,0.65)*2.4*smoothstep(0.06,-0.12,cs);
@@ -196,10 +198,10 @@ void main(){ float e=pow(abs(dot(vN,vV)),uEdge); float s=n2(vec2(vU.x*22.0,v*14.
   function buildTower(withArms) {
     const g = new THREE.Group(), st = std(0x4a4f58, 0.55, 0.55), dk = std(0x2b2e35, 0.5, 0.6); g.add(lattice(st, 11.5, 144, 0, 9)); g.add(box(5, 144, 5, std(0x3a3e46, 0.4, 0.7), -1.5, 72, 0)); g.add(box(14, 2, 14, dk, 0, 145, 0)); g.add(lattice(dk, 3, 9, 146, 3)); g.add(box(15, 6, 15, std(0x8d8d8a, 0, 0.95), 0, 3, 0));
     if (withArms) {
-      const car = new THREE.Group(); car.add(box(3, 15, 15, dk, 7, -3, 0)); parts.arms = [];
-      for (const s of [1, -1]) { const arm = new THREE.Group(); arm.position.set(8.2, 0, s * 6.6); const rods = [], N = 9, L = 33; for (let i = 0; i < N; i++) { const x0 = L * i / N, x1 = L * (i + 1) / N; for (const z of [-0.9, 0.9]) { rods.push([x0, 0, z, x1, 0, z, 0.55]); rods.push([x0, -5 + i * 0.32, z, x1, -5 + (i + 1) * 0.32, z, 0.5]); rods.push([x0, i % 2 ? 0 : -5 + i * 0.32, z, x1, i % 2 ? -5 + (i + 1) * 0.32 : 0, z, 0.32]); } rods.push([x1, 0, -0.9, x1, 0, 0.9, 0.35]); } arm.add(rodMesh(rods, st)); arm.add(box(20, 0.9, 1.3, dk, 21, 0.75, -s * 0.5)); arm.userData.s = s; car.add(arm); parts.arms.push(arm); }
+      const car = new THREE.Group(), turn = new THREE.Group(); car.add(box(3, 15, 15, dk, 7, -3, 0)); car.add(turn); parts.turn = turn; parts.arms = [];
+      for (const s of [1, -1]) { const arm = new THREE.Group(); arm.position.set(8.2, 0, s * 6.6); const rods = [], N = 9, L = 33; for (let i = 0; i < N; i++) { const x0 = L * i / N, x1 = L * (i + 1) / N; for (const z of [-0.9, 0.9]) { rods.push([x0, 0, z, x1, 0, z, 0.55]); rods.push([x0, -5 + i * 0.32, z, x1, -5 + (i + 1) * 0.32, z, 0.5]); rods.push([x0, i % 2 ? 0 : -5 + i * 0.32, z, x1, i % 2 ? -5 + (i + 1) * 0.32 : 0, z, 0.32]); } rods.push([x1, 0, -0.9, x1, 0, 0.9, 0.35]); } arm.add(rodMesh(rods, st)); arm.add(box(20, 0.9, 1.3, dk, 21, 0.75, -s * 0.5)); arm.userData.s = s; turn.add(arm); parts.arms.push(arm); }
       parts.car = car; g.add(car);
-      const qd = new THREE.Group(); qd.position.set(5.5, 98, -5); qd.add(rodMesh([[0, 0, 0, 17, 0, 0, 0.8], [0, 4, 0, 17, 3, 0, 0.7], [0, 0, 0, 6, 4, 0, 0.5], [6, 4, 0, 12, 0, 0, 0.5], [12, 0, 0, 17, 3, 0, 0.5]], dk)); qd.add(box(2, 5, 2.4, st, 17, 1.5, 0)); parts.qd = qd; g.add(qd);
+      const qd = new THREE.Group(); qd.position.set(5.5, 98, 5); qd.add(rodMesh([[0, 0, 0, 17, 0, 0, 0.8], [0, 4, 0, 17, 3, 0, 0.7], [0, 0, 0, 6, 4, 0, 0.5], [6, 4, 0, 12, 0, 0, 0.5], [12, 0, 0, 17, 3, 0, 0.5]], dk)); qd.add(box(2, 5, 2.4, st, 17, 1.5, 0)); parts.qd = qd; g.add(qd);
     }
     return g;
   }
@@ -219,8 +221,43 @@ void main(){ float e=pow(abs(dot(vN,vV)),uEdge); float s=n2(vec2(vU.x*22.0,v*14.
     const pipe = []; for (let i = 0; i < 3; i++) pipe.push([-40, 2 + i * 1.1, 92 - i, -40, 2 + i * 1.1, 12, 0.5]); for (const [x, z] of [[-60, -45], [62, 62], [66, -56], [-72, 66]]) { pipe.push([x, 0, z, x, 38, z, 0.8]); } g.add(rodMesh(pipe, st));
     // 生产区(西南约 3 km)
     const Y = new THREE.Group(), bay = std(0xd9dcdf, 0.1, 0.7), bay2 = std(0xa9afb6, 0.15, 0.7); Y.position.set(F.YARD[0] * 1000, 0, -F.YARD[1] * 1000);
-    for (const [w, h, d, x, z, m] of [[70, 92, 48, 90, -60, bay], [70, 92, 48, 170, -40, bay], [40, 82, 40, 20, -80, bay2], [320, 26, 90, -190, -90, bay], [120, 34, 60, -120, 40, bay2], [90, 18, 50, 140, 60, bay2], [160, 14, 44, -330, 70, bay]]) Y.add(box(w, h, d, m, x, h / 2, z)); const ys = box(430, 0.5, 240, con2, -40, 0.1, -20); ys.castShadow = false; Y.add(ys); g.add(Y);
+    for (const [w, h, d, x, z, m] of [[70, 92, 48, 90, -60, bay], [70, 92, 48, 170, -40, bay], [40, 82, 40, 20, -80, bay2], [320, 26, 90, -190, -90, bay], [120, 34, 60, -120, 40, bay2], [90, 18, 50, -20, 118, bay2], [160, 14, 44, -330, 70, bay]]) Y.add(box(w, h, d, m, x, h / 2, z)); const ys = box(620, 0.5, 300, con2, 20, 0.1, 10); ys.castShadow = false; Y.add(ys); g.add(Y);
     shadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.42 })); shadowPlane.position.y = 0.05; shadowPlane.receiveShadow = true; g.add(shadowPlane); return g;
+  }
+
+  // ==================== 运输车、工作人员、观众 ====================
+  function buildGround() {
+    // 4 号公路
+    const tab = F.roadTab, ps = [], ix = [], wd = 7; tab.forEach((a, i) => { const b = tab[Math.min(tab.length - 1, i + 1)], c = tab[Math.max(0, i - 1)], dx = b[1] - c[1], dz = -(b[2] - c[2]), l = Math.hypot(dx, dz) || 1; for (const s of [1, -1]) ps.push(a[1] * 1000 - dz / l * wd * s, 0.42, -a[2] * 1000 + dx / l * wd * s); if (i) { const k = i * 2; ix.push(k - 2, k - 1, k, k, k - 1, k + 1); } });
+    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(ps), 3)); rg.setIndex(ix); rg.computeVertexNormals(); const road = new THREE.Mesh(rg, std(0x74726c, 0, 0.95, { side: THREE.DoubleSide })); road.receiveShadow = true; siteG.add(road);
+    // 自行式模块运输车(两列多轴平板)+ 支撑环;局部 +z 为行驶方向
+    const yel = std(0xd9a21b, 0.2, 0.6), dk = std(0x24262b, 0.4, 0.6), st = std(0x7b828c, 0.6, 0.45), g = new THREE.Group();
+    for (const s of [1, -1]) { g.add(box(3, 0.7, 23, yel, s * 2.6, 1.35, 0)); g.add(box(2.6, 1.4, 3, dk, s * 2.6, 1.5, -13)); const wh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 0.42, 14).rotateZ(Math.PI / 2), dk, 48), m = new THREE.Matrix4(); let k = 0; for (let i = 0; i < 12; i++) for (const x of [-1.15, -0.65, 0.65, 1.15]) { m.makeTranslation(s * 2.6 + x, 0.5, -10.6 + i * 1.93); wh.setMatrixAt(k++, m); } wh.castShadow = true; wh.frustumCulled = false; g.add(wh); }
+    g.add(box(9.6, 0.5, 9.6, st, 0, 1.95, 0)); const rods = []; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832, b = (i + 1) / 12 * 6.2832; rods.push([Math.cos(a) * 4.9, 2.1, Math.sin(a) * 4.9, Math.cos(a) * 4.5, 5.4, Math.sin(a) * 4.5, 0.32]); rods.push([Math.cos(a) * 4.9, 2.1, Math.sin(a) * 4.9, Math.cos(b) * 4.5, 5.4, Math.sin(b) * 4.5, 0.2]); } g.add(rodMesh(rods, dk)); g.add(mesh(new THREE.TorusGeometry(4.75, 0.28, 8, 40).rotateX(Math.PI / 2), dk, 0, 5.4, 0));
+    const truck = (x, z, c) => { const t = new THREE.Group(), m = std(c, 0.3, 0.4); t.add(box(2, 0.8, 5.4, m, 0, 0.95, 0)); t.add(box(1.85, 0.85, 2.2, dk, 0, 1.7, 0.4)); for (const a of [1, -1]) for (const b of [1.7, -1.7]) t.add(mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 12).rotateZ(Math.PI / 2), dk, a * 0.95, 0.42, b)); const b = glow(0xffa21a); b.position.set(0, 2.5, 0.3); t.add(b); beacons.push(b); t.position.set(x, 0.3, z); return t; };
+    g.add(truck(0, 34, 0xf0f1f2), truck(1.5, -34, 0xf0f1f2)); for (const [x, z] of [[-4, 11.5], [4, 11.5], [-4, -14], [4, -14]]) { const b = glow(0xffa21a); b.position.set(x, 2.4, z); g.add(b); beacons.push(b); } for (const x of [-2.6, 2.6]) { const b = glow(0xffffff); b.position.set(x, 1.4, 12.2); g.add(b); lamps.push(b); }
+    const vest = { helmet: true, film: 0, shirts: [0xd6f02a, 0xff7a1c, 0xd6f02a], pants: [0x2a3346, 0x3a3a3c, 0x4a4234] };
+    walkers = PEOPLE.make(10, Object.assign({ seed: 31, spots: [[-6.5, 9, 0], [6.5, 10, 0], [-7, 3, 0], [7, 1, 0], [-6.6, -7, 0], [6.8, -9, 0], [0, 19, 0], [2.4, 20, 0], [-2, -21, 0], [3, -22, 0]] }, vest)); g.add(walkers.g); spmt = g; siteG.add(g);
+    const N = -F.convoy(0).n * 1000, E = F.convoy(0).e * 1000, face = (x, z) => [E + x, N + z, Math.atan2(-x, -z)];   // 围着运输车站位,面朝助推器
+    padCrew = PEOPLE.make(18, Object.assign({ seed: 47, spots: [face(-15, 6), face(-16, -3), face(-14, -10), face(12, -14), face(14, -12), face(16, -13), face(0, -24), face(3, -25), face(-4, -23), face(20, -18), face(22, -17), face(-18, -16), face(-20, -15), face(9, -20), face(26, -9), face(27, -8), face(-10, -27), face(12, -30)] }, vest)); padCrew.g.position.y = 0.37; siteG.add(padCrew.g);
+    // 观众(南帕德里岛)与员工(生产区):局部 +z 朝向发射塔
+    const sg = () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(160, 120).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.34 })); m.receiveShadow = true; m.position.y = 0.01; return m; };
+    fans = PEOPLE.make(230, { seed: 12, w: 46, d: 26, film: 0.5, shirts: [0xd94f43, 0x2f7fc4, 0xf2f2ee, 0x2b2d33, 0x3f9b6b, 0xe8b83a, 0x8e5bb0, 0xe58aa0, 0x9fb6c8, 0x1f3e66], pants: [0x2d3e5c, 0x2a2b2f, 0xb8a888, 0x55708f, 0x7a7f86] });
+    crew = PEOPLE.make(130, { seed: 23, w: 34, d: 18, film: 0.3, staff: true, shirts: [0x17181b, 0x17181b, 0x17181b, 0x24262b, 0x33507a, 0xd9dcdf], pants: [0x2d3e5c, 0x2a2b2f, 0x4d5563, 0x8a7f6a] });
+    for (const [q, r0] of [[fans, rng(8)], [crew, rng(6)]]) { q.sh = sg(); q.g.add(q.sh); const isF = q === fans, cols = [0xc9463d, 0x2d73b8, 0xeeb23a, 0x3a9a74]; for (let i = 0; i < (isF ? 9 : 4); i++) { const x = (r0() - 0.5) * (isF ? 44 : 30), z = -(3 + r0() * (isF ? 22 : 13)), t = new THREE.Group(), leg = [[0, 1.5, 0, -0.45, 0, 0.35, 0.035], [0, 1.5, 0, 0.45, 0, 0.35, 0.035], [0, 1.5, 0, 0, 0, -0.5, 0.035]]; t.add(rodMesh(leg, dk)); t.add(box(0.16, 0.15, 0.24, dk, 0, 1.6, 0)); t.add(mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.42, 12).rotateX(Math.PI / 2), dk, 0, 1.62, 0.3)); t.position.set(x, 0, z); q.g.add(t); }
+      if (isF) for (let i = 0; i < 7; i++) { const x = (i % 2 ? 1 : -1) * (24 + r0() * 12), z = -r0() * 24, m = std(cols[i % 4], 0, 0.8, { side: THREE.DoubleSide }); q.g.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 6), st, x, 1.2, z)); q.g.add(mesh(new THREE.CylinderGeometry(0.05, 1.5, 0.55, 10, 1, true), m, x, 2.35, z)); q.g.add(box(0.7, 0.45, 0.45, m, x + 1, 0.23, z)); } scene.add(q.g); }
+    // 夜间照明
+    for (const [x, z] of [[-60, -45], [62, 62], [66, -56], [-72, 66]]) { const b = glow(0xfff2d8); b.position.set(x, 38, z); siteG.add(b); lamps.push(b); }
+    lampL = [0, 1].map(() => { const l = new THREE.PointLight(0xfff0d8, 0, 500, 1.1); scene.add(l); return l; });
+  }
+  const CREW_Y = 0.00106;                                            // 生产区水泥地面比球面高出的量(km)
+  function animateGround(t, tt, cam, sSite, vis) {
+    const onRoad = t > T.lift0 - 3600, near = siteG.visible && sSite < 9, c = F.convoy(t); spmt.visible = onRoad && siteG.visible; const wx = c.e * 1000, wz = -c.n * 1000; spmt.position.set(wx, 0.4, wz); spmt.rotation.y = Math.PI - c.hdg;
+    const roll = t > T.moveStart && t < T.moveEnd; walkers.g.visible = spmt.visible && near && t > T.moveStart - 900; if (walkers.g.visible) walkers.update(tt, 0, roll);
+    padCrew.g.visible = near && t > T.lift0 - 2400 && t < T.moveStart + 2400; if (padCrew.g.visible) padCrew.update(tt, 0.0, false);
+    const night = 1 - vis; bgMat.uniforms.uLamp.value.set(0, 0, 0, 0.1); lampL.forEach(l => { l.intensity = 0; }); lamps.forEach(b => { b.visible = night > 0.3 && near; b.scale.setScalar(b.position.y > 20 ? 16 : 3.4); }); beacons.forEach((b, i) => { b.visible = spmt.visible && near; b.scale.setScalar((2.2 + 0.4 * Math.sin(i)) * (0.35 + Math.pow(Math.max(0, Math.sin(tt * 5 + i * 1.3)), 3))); });
+    if (night > 0.02 && near && t > T.bCatch) { const B = boosterG.position, q = siteG.quaternion; bgMat.uniforms.uLamp.value.set(t > T.lift0 ? c.e : 0, t > T.lift0 ? c.n : 0, 0.20 * night, 0.16); [[42, 34, -46], [-38, 30, 40]].forEach((p, i) => { lampL[i].position.set(p[0], p[1], p[2]).applyQuaternion(q).add(B); lampL[i].intensity = 330 * night; }); }
+    for (const [q, en] of [[fans, F.FANS], [crew, F.CREW]]) { const p = V.mul(F.fromEN(en[0], en[1]), R + (q === crew ? CREW_Y : 0)), d = V.len(V.add(p, cam.pos, -1)); q.g.visible = d < 1.6; if (!q.g.visible) continue; const u = V.norm(p); let f = V.add(F.siteP, p, -1); f = V.norm(V.add(f, u, -V.dot(f, u))); place(q.g, p, u, f); q.update(tt, F.cheer(t), false); q.sh.visible = cam.crowd === (q === fans ? 'fans' : 'crew'); }
   }
 
   // ==================== 烟雾(可倒放:全部由任务时间直接算出) ====================
@@ -229,7 +266,7 @@ void main(){ float e=pow(abs(dot(vN,vV)),uEdge); float s=n2(vec2(vU.x*22.0,v*14.
     const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(2, 2); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
     const p = new THREE.InstancedBufferAttribute(new Float32Array(NS * 3), 3), a = new THREE.InstancedBufferAttribute(new Float32Array(NS * 4), 4), c = new THREE.InstancedBufferAttribute(new Float32Array(NS * 3), 3); [p, a, c].forEach(x => x.setUsage(THREE.DynamicDrawUsage)); g.setAttribute('iP', p); g.setAttribute('iA', a); g.setAttribute('iC', c); g.instanceCount = 0;
     const tex = cvs(256, 256, (x) => { const r = rng(3); x.clearRect(0, 0, 256, 256); for (let i = 0; i < 90; i++) { const a2 = r() * 6.28, d = Math.pow(r(), 0.8) * 74, s = 20 + r() * 34, X = 128 + Math.cos(a2) * d, Y = 128 + Math.sin(a2) * d, q2 = x.createRadialGradient(X, Y - 4, 0, X, Y, s), v = 205 + r() * 50 - (Y - 128) * 0.35; q2.addColorStop(0, `rgba(${v},${v},${v},.20)`); q2.addColorStop(1, `rgba(${v},${v},${v},0)`); x.fillStyle = q2; x.fillRect(0, 0, 256, 256); } });
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: tex }, near: { value: 1 } }, vertexShader: 'attribute vec3 iP; attribute vec4 iA; attribute vec3 iC; varying vec2 u; varying vec4 k; uniform float near; void main(){ vec4 m=modelViewMatrix*vec4(iP,1.0); float c=cos(iA.z),s=sin(iA.z); m.xy+=mat2(c,s,-s,c)*position.xy*iA.x; u=uv; k=vec4(iC,iA.y*smoothstep(near*0.3,near*1.3+iA.x*0.5,-m.z)); gl_Position=projectionMatrix*m; }', fragmentShader: 'uniform sampler2D t; varying vec2 u; varying vec4 k; void main(){ vec4 c=texture2D(t,u); gl_FragColor=vec4(pow(c.rgb/max(c.a,0.01),vec3(0.6))*k.rgb,c.a*k.a); }' });
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: tex }, near: { value: 1 } }, vertexShader: 'attribute vec3 iP; attribute vec4 iA; attribute vec3 iC; varying vec2 u; varying vec4 k; uniform float near; void main(){ vec4 m=modelViewMatrix*vec4(iP,1.0); float c=cos(iA.z),s=sin(iA.z); m.xy+=mat2(c,s,-s,c)*position.xy*iA.x; u=uv; k=vec4(iC,iA.y*smoothstep(near*0.3,near*1.3+iA.x*0.5,-m.z)); gl_Position=projectionMatrix*m; }', fragmentShader: 'uniform sampler2D t; varying vec2 u; varying vec4 k; void main(){ vec4 c=texture2D(t,u); gl_FragColor=vec4(mix(vec3(0.94),pow(c.rgb/max(c.a,0.01),vec3(0.6)),0.55)*k.rgb,c.a*k.a); }' });
     const s = new THREE.Mesh(g, m); s.frustumCulled = false; s.renderOrder = 3; s.userData = { p, a, c, m }; return s;
   }
   const PUFF = (() => { const r = rng(77); return Array.from({ length: 900 }, () => [r(), r(), r(), r(), r(), r()]); })();
@@ -247,18 +284,18 @@ void main(){ float e=pow(abs(dot(vN,vV)),uEdge); float s=n2(vec2(vU.x*22.0,v*14.
     glowTex = cvs(128, 128, g => { const q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.12, 'rgba(255,240,220,.75)'); q.addColorStop(0.4, 'rgba(255,190,130,.16)'); q.addColorStop(1, 'rgba(255,150,90,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); });
     const [day, night, mid, near] = await Promise.all([loadTex(TEX.day, true), loadTex(TEX.night, true), loadTex(TEX.mid), loadTex(TEX.near)]);
     const v = () => ({ value: new THREE.Vector3() });
-    bgMat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vP; void main(){ vP=position.xy; gl_Position=vec4(position.xy,0.0,1.0); }', fragmentShader: BG_FRAG, uniforms: { uR: v(), uU: v(), uF: v(), uCam: v(), uUp: v(), uSun: v(), uE: v(), uN: v(), uRel: v(), uTan: { value: new THREE.Vector2() }, uL0: { value: new THREE.Vector2(F.SITE.lat * RAD, F.SITE.lon * RAD) }, uCy: { value: 0 }, uH: { value: 1 }, uPix: { value: 0.001 }, uTime: { value: 0 }, uStar: { value: 1 }, tDay: { value: day }, tNight: { value: night }, tMid: { value: mid }, tNear: { value: near } } });
+    bgMat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vP; void main(){ vP=position.xy; gl_Position=vec4(position.xy,0.0,1.0); }', fragmentShader: BG_FRAG, uniforms: { uR: v(), uU: v(), uF: v(), uCam: v(), uUp: v(), uSun: v(), uE: v(), uN: v(), uRel: v(), uTan: { value: new THREE.Vector2() }, uL0: { value: new THREE.Vector2(F.SITE.lat * RAD, F.SITE.lon * RAD) }, uLamp: { value: new THREE.Vector4(0, 0, 0, 0.1) }, uCy: { value: 0 }, uH: { value: 1 }, uPix: { value: 0.001 }, uTime: { value: 0 }, uStar: { value: 1 }, tDay: { value: day }, tNight: { value: night }, tMid: { value: mid }, tNear: { value: near } } });
     bgScene = new THREE.Scene(); bgCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bgMat); q.frustumCulled = false; bgScene.add(q);
     scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(45, 1, 0.5, 1e5);
     const env = cvs(256, 128, (g, w, h) => { const k = g.createLinearGradient(0, 0, 0, h); [[0, '#2f5f9e'], [0.4, '#8fb4d8'], [0.495, '#eef3f6'], [0.505, '#8d8a7c'], [0.7, '#5a5a50'], [1, '#34383a']].forEach(([a, b]) => k.addColorStop(a, b)); g.fillStyle = k; g.fillRect(0, 0, w, h); const s = g.createRadialGradient(60, 34, 0, 60, 34, 26); s.addColorStop(0, '#fff'); s.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = s; g.fillRect(0, 0, w, h); }); env.mapping = THREE.EquirectangularReflectionMapping;
     const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(env).texture;
     sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -130, right: 130, top: 130, bottom: -130, near: 10, far: 900 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.25; scene.add(sun, sun.target);
     hemi = new THREE.HemisphereLight(0xbcd4f0, 0x6a6557, 0.7); moon = new THREE.DirectionalLight(0xa9c4ff, 0); scene.add(hemi, moon); fire = new THREE.PointLight(0xff9a50, 0, 900, 1.2); scene.add(fire);
-    shipG = buildShip(); boosterG = buildBooster(); siteG = buildSite(); smoke = buildSmoke(); scene.add(shipG, boosterG, siteG, smoke);
+    shipG = buildShip(); boosterG = buildBooster(); siteG = buildSite(); smoke = buildSmoke(); scene.add(shipG, boosterG, siteG, smoke); buildGround();
     const sg = new THREE.BoxGeometry(7.4, 0.35, 3.4), sm = std(0x9aa0a8, 0.5, 0.4), sp = std(0x26344f, 0.4, 0.35); for (let i = 0; i < 24; i++) { const k = new THREE.Group(); k.add(mesh(sg, sm)); k.add(box(7.0, 0.08, 3.0, sp, 0, 0.24, 0)); for (const x of [-2.4, 0, 2.4]) k.add(box(1.9, 0.12, 2.6, std(0xd8dbe0, 0.1, 0.6), x, -0.24, 0)); scene.add(k); sats.push(k); }
   }
   let W = 1, H = 1, pr = 1;
-  const CY = 0.13;                                                   // 画面中心上移,给底部仪表让位
+  let CY = 0.13;                                                   // 画面中心上移,给底部仪表让位
   function resize(w, h, p) { W = w; H = h; pr = p; renderer.setPixelRatio(p); renderer.setSize(w, h, false); }
 
   // ==================== 每帧 ====================
@@ -269,12 +306,12 @@ void main(){ float e=pow(abs(dot(vN,vV)),uEdge); float s=n2(vec2(vU.x*22.0,v*14.
   function enuAt(p) { const u = V.norm(p), e = V.norm([-u[1], u[0], 0]); return { u, e, n: V.cross(u, e) }; }
 
   /** cam:{ pos(km,地固系), look(单位向量), up, fov(度), dist(到目标的米数) };st:{ t, S, B, real } */
-  function render(cam, st) {
+  function render(cam, st, vp) {                                     // vp:画中画区域 {x,y,w,h}(CSS 像素,左上角起算);省略则为全屏
+    const W0 = W, H0 = H, CY0 = CY; if (vp) { W = vp.w; H = vp.h; CY = 0; renderer.setViewport(vp.x, H0 - vp.y - vp.h, vp.w, vp.h); renderer.setScissor(vp.x, H0 - vp.y - vp.h, vp.w, vp.h); renderer.setScissorTest(true); }
     const t = st.t, S = st.S, B = st.B, tt = st.real, sunE = F.sunDir(t); camPos = cam.pos; frame = enuAt(cam.pos);
     const f = V.norm(cam.look), r = V.norm(V.cross(f, cam.up)), u = V.cross(r, f), asp = W / H, h = Math.max(0.0025, V.len(cam.pos) - R); fovT = Math.tan(cam.fov * RAD / 2); basis = { f, r, u };
     const U = bgMat.uniforms, set = (k, a) => U[k].value.set(a[0], a[1], a[2]); set('uR', r); set('uU', u); set('uF', f); set('uCam', cam.pos); set('uUp', frame.u); set('uSun', sunE); set('uE', F.SF.e); set('uN', F.SF.n); set('uRel', V.add(cam.pos, F.siteP, -1)); U.uTan.value.set(fovT * asp, fovT); U.uH.value = h; U.uCy.value = CY; U.uPix.value = 2 * fovT / (H * pr); U.uTime.value = tt; U.uStar.value = 1;
-    renderer.clear(); renderer.render(bgScene, bgCam);
-    camera.fov = cam.fov; camera.aspect = asp; camera.near = clamp(cam.dist * 0.008, 0.25, 4e4); camera.far = Math.max(6000, cam.dist * 70); camera.updateProjectionMatrix(); camera.projectionMatrix.elements[9] -= CY; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    camera.fov = cam.fov; camera.aspect = asp; camera.near = clamp(cam.dist * 0.008, 0.25, 4e4); camera.far = cam.far || Math.max(6000, cam.dist * 70); camera.updateProjectionMatrix(); camera.projectionMatrix.elements[9] -= CY; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     M.makeBasis(loc(r), loc(u), loc(f).negate()); camera.quaternion.setFromRotationMatrix(M); camera.position.set(0, 0, 0);
     // 光照:太阳被地球挡住时变暗
     const sl = loc(sunE), el = Math.asin(clamp(V.dot(sunE, frame.u), -1, 1)), dip = Math.acos(R / (R + h)), vis = smooth(-0.03, 0.03, el + dip), warm = smooth(0.35, -0.02, el + dip);
@@ -286,11 +323,15 @@ void main(){ float e=pow(abs(dot(vN,vV)),uEdge); float s=n2(vec2(vU.x*22.0,v*14.
     if (t > T.bCatch) { boosterG.quaternion.copy(siteG.quaternion); }
     const dS = shipG.position.length(), dB = boosterG.position.length(), lim = 1.6e5 / fovT; shipG.visible = dS < lim && !cam.hideS; boosterG.visible = dB < lim && !cam.hideB;
     animate(t, tt, S, B, dS, dB);
+    animateGround(t, tt, cam, sSite, vis);
+    renderer.clear(); renderer.render(bgScene, bgCam);
     // 阴影跟着离镜头最近的主体
-    const nearG = siteG.visible && sSite < 3 ? (Math.min(S.alt, B.alt) < 1.2 ? loc(V.mul(V.add(F.siteP, cam.pos, -1), 1000)).add(new THREE.Vector3(-5, 62, 0)) : null) : null, tg = nearG || (dS < dB || !boosterG.visible ? shipG.position : boosterG.position);
+    const nearG = siteG.visible && sSite < 3 ? (Math.min(S.alt, B.alt) < 1.2 ? loc(V.mul(V.add(F.siteP, cam.pos, -1), 1000)).add(new THREE.Vector3(-5, 62, 0)) : null) : null, tg = (nearG || (dS < dB || !boosterG.visible ? shipG.position : boosterG.position)).clone(); if (t > T.moveStart && sSite < 6 && B.alt < 1 && dB < dS) tg.copy(boosterG.position);
+    const crowdG = cam.crowd === 'fans' ? fans.g : cam.crowd === 'crew' ? crew.g : null, half = crowdG ? 34 : 130; if (crowdG) tg.copy(crowdG.position); if (sun.shadow.camera.right !== half) { Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = crowdG ? 0.03 : 0.25; }
     sun.target.position.copy(tg); sun.position.copy(tg).addScaledVector(sl, 420); shadowPlane.visible = !!nearG;
     doSmoke(t, cam, sSite, vis);
     renderer.clearDepth(); renderer.render(scene, camera);
+    if (vp) { W = W0; H = H0; CY = CY0; renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); }
   }
   const cOff = new THREE.Color(0x141210), cOn = new THREE.Color(0xfff0d8), cHot = new THREE.Color(0xff8a48);
   function animate(t, tt, S, B, dS, dB) {
@@ -307,9 +348,9 @@ void main(){ float e=pow(abs(dot(vN,vV)),uEdge); float s=n2(vec2(vU.x*22.0,v*14.
     // 再入等离子体
     const pl = smooth(T.plasma - 170, T.entry + 160, t) * (1 - smooth(T.entry + 690, T.entry + 935, t)); parts.plasma.visible = pl > 0.003; if (parts.plasma.visible) { const vL = loc(V.norm(S.vel)).applyQuaternion(shipG.quaternion.clone().invert()); parts.plasma.userData.u.forEach(q => { q.uI.value = pl * (0.93 + 0.07 * Math.sin(tt * 29)); q.uTime.value = tt; q.uFlow.value.copy(vL); }); if (!nS) { fire.color.set(0xff6a50); fire.intensity = 1500 * pl; fire.position.copy(vL).multiplyScalar(16).add(new THREE.Vector3(0, 26, 0)).applyQuaternion(shipG.quaternion).add(shipG.position); } } else fire.color.set(0xff9a50);
     // 机械臂:接助推器时在 95 m 高,接飞船时在 112 m 高
-    const yB = 95, yS = 112.4, y = t < 300 ? 60 : t < T.bCatch + 25 ? yB : t < T.bCatch + 160 ? yB - 11 * smooth(T.bCatch + 25, T.bCatch + 110, t) : t < T.sCatch + 40 ? yS : yS - 12 * smooth(T.sCatch + 40, T.sCatch + 200, t);
-    const open = t < 200 ? 0.62 : t < 600 ? 0.42 * (1 - smooth(T.bCatch - 3.2, T.bCatch - 0.2, t)) + 0.42 * smooth(T.bCatch + 118, T.bCatch + 145, t) : 0.42 * (1 - smooth(T.sCatch - 3.2, T.sCatch - 0.2, t)); parts.car.position.y = y; parts.arms.forEach(a => { a.rotation.y = -a.userData.s * (open - 0.022); });
-    parts.qd.rotation.y = 1.5 * smooth(-2, 4, t);
+    const yS = 112.4, held = t > 300 && t < T.stand1 + 150; const y = t < 300 ? 60 : held ? (t < T.bCatch ? 0.031 : V.len(F.boosterPos(t)) - R) * 1000 + 64 : t < T.sCatch + 40 ? mix(69, yS, smooth(T.stand1 + 1300, T.stand1 + 2400, t)) : yS - 12 * smooth(T.sCatch + 40, T.sCatch + 200, t);
+    const close = (a, b) => 1 - smooth(a, b, t), open = 0.42 * (t < 200 ? 1.48 : t < T.low1 + 300 ? close(T.bCatch - 3.2, T.bCatch - 0.2) : t < T.stand1 + 400 ? smooth(T.stand1 + 20, T.stand1 + 140, t) : close(T.sCatch - 3.2, T.sCatch - 0.2)); parts.car.position.y = y; parts.turn.rotation.y = F.armTurn(t); parts.arms.forEach(a => { a.rotation.y = -a.userData.s * (open - 0.022); });
+    parts.qd.rotation.y = -1.5 * smooth(-2, 4, t);
     // 星链
     sats.forEach((g, i) => { const a = t - F.satT[i]; g.visible = a > 0 && a < 6000 && dS < 3e4; if (!g.visible) return; const d = 1.2 + Math.min(a, 12) * 0.55 + Math.max(0, a - 12) * 0.13; const p = new THREE.Vector3(Math.sin(i * 2.4) * a * 0.012, 34 - a * 0.03, -4.2 - d); g.position.copy(p).applyQuaternion(shipG.quaternion).add(shipG.position); const k = smooth(10, 90, a); g.quaternion.copy(shipG.quaternion); g.rotateX(k * 0.5 * Math.sin(i * 1.7) + a * 0.0016); g.rotateZ(k * 0.35 * Math.cos(i * 2.9)); });
   }
@@ -329,5 +370,5 @@ void main(){ float e=pow(abs(dot(vN,vV)),uEdge); float s=n2(vec2(vU.x*22.0,v*14.
     const L = V.len(d), q = V.mul(d, 1 / L), b = V.dot(camPos, q), c = V.dot(camPos, camPos) - R * R, s = b * b - c; if (s > 0 && b < 0 && -b - Math.sqrt(s) < L - 0.3 - L * 1e-4) return null;
     return [W / 2 + V.dot(d, basis.r) / z / fovT * H / 2, H / 2 * (1 - CY) - V.dot(d, basis.u) / z / fovT * H / 2, z];
   }
-  return { init, resize, render, project, ENG_B, ENG_S, engOn, enuAt, get renderer() { return renderer; } };
+  return { init, resize, render, project, CREW_Y, ENG_B, ENG_S, engOn, enuAt, get renderer() { return renderer; } };
 })();
