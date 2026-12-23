@@ -3,6 +3,7 @@
  * 两类事件:
  *  ① 单点事件 {id,grp,y,p,la,lo,dt?,t:[zh,ja,en],d:[zh,ja,en]}:点击后把时间跳到该年(月日),相机飞到该天体/地点。
  *  ② 剧情事件 {id,grp,rec,L,steps:[...]}:点击后从第一步开始,按所选时间节奏在地球上依次播放关键事件(S(...) 生成每一步)。
+ * 带 url 的单点事件:点击后直接打开该页面(如 starship/ 全程回放)。
  * 时刻 dt 为 UTC;战史时刻多为“近似”(由当地时间换算,精确到分钟的只作参考)。
  * 依赖:无。提供(全局):EVENTS, EV_GROUPS
  */
@@ -141,6 +142,7 @@ const EVENTS = [
 { id: 'e5', grp: 'old', y: -497, p: 'earth', la: 35.6, lo: 117, t: ['孔子周游列国', '孔子の遊説の旅', 'Confucius travels'], d: ['孔子率弟子游历诸国,宣讲仁与礼,后人编成《论语》。', '孔子は弟子を連れて諸国を巡り、仁と礼を説いた。のちに『論語』にまとめられた。', 'Confucius travels the states with his disciples teaching humaneness and ritual; his sayings are later gathered as the Analects.'] },
 { id: 'e6', grp: 'old', y: -399, p: 'earth', la: 37.97, lo: 23.73, t: ['苏格拉底受审', 'ソクラテスの裁判', 'Trial of Socrates'], d: ['苏格拉底以“认识你自己”和诘问法著称,被判饮下毒酒。', 'ソクラテスは「汝自身を知れ」と問答法で知られ、毒杯を飲むよう判決を受けた。', 'Socrates, famed for "know thyself" and his questioning method, is sentenced to drink hemlock.'] },
 { id: 'e7', grp: 'old', y: 1082, p: 'earth', la: 30.45, lo: 114.9, t: ['苏轼游赤壁', '蘇軾、赤壁に遊ぶ', 'Su Shi at Red Cliff'], d: ['元丰五年苏轼两游赤壁,写下《赤壁赋》《念奴娇·赤壁怀古》。', '元豊5年、蘇軾は二度赤壁に遊び、「赤壁の賦」「念奴嬌・赤壁懐古」を詠んだ。', 'In 1082 Su Shi visits Red Cliff twice and writes the "Red Cliff Fu" and "Nian Nu Jiao: Red Cliff Nostalgia".'] },
+{ id: 'sf16', grp: 'sci', y: 2026.97, dt: '2026-12-21T21:13:57Z', p: 'earth', la: 25.9966, lo: -97.1575, url: 'starship/index.html', t: ['星舰第 16 次发射(全程回放)', 'スターシップ第16回飛行(全行程)', 'Starship Flight 16 (full replay)'], d: ['2026 年 12 月 21 日 21:13:57 UTC 从得州星舰基地起飞,释放 24 颗星链卫星,助推器和飞船先后被发射塔接住。', '2026年12月21日21:13:57 UTC、テキサス州スターベースから打ち上げ。24機のスターリンク衛星を放出し、ブースターと宇宙船が発射塔に受け止められた。', 'Lifted off from Starbase, Texas at 21:13:57 UTC on 21 December 2026, deployed 24 Starlink satellites, and had both booster and ship caught by the launch tower.'] },
 { id: 'e8', grp: 'sci', y: 1969.55, dt: '1969-07-20T20:17:40Z', p: 'moon', la: 0.67, lo: 23.47, t: ['阿波罗 11 号登月', 'アポロ11号の月面着陸', 'Apollo 11 lands on the Moon'], d: ['1969 年 7 月阿姆斯特朗与奥尔德林踏上月面(静海基地)。', '1969年7月、アームストロングとオルドリンが月面(静かの海)に降り立った。', 'In July 1969 Armstrong and Aldrin step onto the Moon at Tranquility Base.'] },
 { id: 'e9', grp: 'sci', y: 1976.55, p: 'mars', la: 22.3, lo: -48.2, t: ['海盗 1 号着陆火星', 'バイキング1号の火星着陸', 'Viking 1 lands on Mars'], d: ['美国首个成功在火星表面工作的着陆器。', 'アメリカ初の、火星表面での運用に成功した着陸機。', 'The first US lander to operate successfully on the surface of Mars.'] },
 { id: 'e10', grp: 'sci', y: 2021.12, p: 'mars', la: 25.1, lo: 109.9, t: ['祝融号与毅力号', '祝融号とパーシビアランス', 'Zhurong and Perseverance'], d: ['2021 年中国天问一号着陆器携祝融号、美国毅力号相继着陆火星。', '2021年、中国の天問1号の着陸機が祝融号を、米国のパーシビアランスも相次いで火星に着陸させた。', 'In 2021 China\'s Tianwen-1 lander with the Zhurong rover and NASA\'s Perseverance both land on Mars.'] },
