@@ -136,8 +136,12 @@ const FLIGHT = (() => {
   const uAt = t => { const g = seg.find(q => t <= q[1]) || seg[4]; return g.f(t) + uGap * clamp((t - T.insEnd) / (T.deoStart - T.insEnd), 0, 1); };
 
   // ---------- 飞船 ----------
+  const ascPhi = t => t < 6 ? 90 : 90 + (gAsc(t) - 90) * smooth(6, 14, t);                           // 上升段机头仰角,两级共用
   function shipPos(t) {
-    if (t <= T.seco) { const s = Math.max(0, t); return mul(gc(siteU, dirUp, dAsc(s)), R + MOUNT + BLEN + hAsc(s)); }
+    if (t <= T.seco) {                                               // 飞船底部 = 助推器底部 + 沿箭体轴线一个助推器的长度(箭体倾斜时不能只往上加);分离后慢慢过渡到轨道段的起点
+      const s = Math.max(0, t), u = gc(siteU, dirUp, dAsc(s)), f = norm(add(dirUp, u, -dot(dirUp, u))), g = ascPhi(s), q = (g + (90 - g) * smooth(T.sep + 60, T.seco, s)) * RAD;
+      return add(mul(u, R + MOUNT + hAsc(s) + BLEN * Math.sin(q)), f, BLEN * Math.cos(q));
+    }
     if (t <= T.entry) return mul(onPlane(uAt(t), t), R + hOrb(t));
     if (t <= T.sCatch) return mul(entGround(remain(t)), R + hEnt(t - TE));
     return mul(siteU, R + S_HANG - 0.012 * smooth(T.sCatch + 40, T.sCatch + 200, t));
@@ -161,7 +165,10 @@ const FLIGHT = (() => {
   }
   function boosterPos(t) {
     if (t <= T.sep) { const s = Math.max(0, t); return mul(gc(siteU, dirUp, dAsc(s)), R + MOUNT + hAsc(s)); }
-    if (t <= T.bCatch) return mul(gc(siteU, dirUp, bD(t)), R + bH(t));
+    if (t <= T.bCatch) {                                             // 刚分离时先沿箭体轴线退开约 45 m 再翻身,免得两级相撞;返推结束前并回自己的曲线
+      const u = gc(siteU, dirUp, bD(t)), k = 0.045 * smooth(T.sep, T.sep + 5, t) * (1 - smooth(T.bbStart + 5, T.bbEnd, t)), g = ascPhi(T.sep) * RAD, p = mul(u, R + bH(t) - k * Math.sin(g));
+      return k > 0 ? add(p, norm(add(dirUp, u, -dot(dirUp, u))), -k * Math.cos(g)) : p;
+    }
     if (t < T.lift0) return mul(siteU, R + B_HANG + (MOUNT - B_HANG) * smooth(T.low0, T.low1, t));
     if (t < T.moveStart) { const q = 1.4 * smooth(T.lift1, T.swing1, t), up = MOUNT + 0.007 * smooth(T.lift0, T.lift1, t); return mul(fromEN(TOWER_E - TOWER_E * Math.cos(q), -TOWER_E * Math.sin(q)), R + up + (STAND - up) * smooth(T.swing1, T.stand1, t)); }
     const c = convoy(t); return mul(fromEN(c.e, c.n), R + STAND + (c.e * c.e + c.n * c.n) / (2 * R));   // 场地模型是平面,3 km 外比球面高约 0.7 m
@@ -169,7 +176,7 @@ const FLIGHT = (() => {
 
   // ---------- 姿态:机头仰角 φ(度):0=沿航向水平,90=竖直向上,180=朝后 ----------
   const shipPhi = pchip([[488, 1.48], [600, 0], [T.deoStart - 900, 0], [T.deoStart - 300, 180], [T.deoEnd + 120, 180], [T.deoEnd + 500, 62], [T.entry + 700, 64], [T.entry + 950, 60], [T.entry + 1060, 45], [T.entry + 1145, 18], [T.entry + 1200, 6], [T.slStart, 3], [T.slStart + 2.5, 45], [T.slStart + 5, 97], [T.slStart + 8, 93], [T.slStart + 13, 90], [T.end, 90]]);
-  const boosterPhi = pchip([[140, 28.6], [142, 42], [149, 172], [182, 172], [200, 140], [225, 105], [250, 98], [320, 95], [350, 93], [370, 91], [385, 90], [389, 90]]);
+  const boosterPhi = pchip([[140, ascPhi(T.sep)], [142.5, 30], [150, 172], [182, 172], [200, 140], [225, 105], [250, 98], [320, 95], [350, 93], [370, 91], [385, 90], [389, 90]]);
   function state(posF, t, phi, fwdHint) {
     const e = 0.05, p = posF(t), a = posF(t - e), b = posF(t + e), v = mul(add(b, a, -1), 1000 / (2 * e)), f = enu(p);
     const vs = dot(v, f.u), vh = add(v, f.u, -vs); let fwd = len(vh) > 2 && !fwdHint ? norm(vh) : null;
@@ -179,8 +186,8 @@ const FLIGHT = (() => {
     return { t, pos: p, vel: v, speed: len(v), vs, alt, phi, nose, belly, up: f.u, fwd, lat: Math.asin(f.u[2]) / RAD, lon: Math.atan2(f.u[1], f.u[0]) / RAD };
   }
   const landFwd = (() => { const a = shipPos(T.slStart), b = shipPos(T.slStart + 1); return norm(add(b, a, -1)); })();
-  const ship = t => state(shipPos, t, t < T.seco ? (t < 9 ? 90 : gAsc(t)) : shipPhi(t), t > T.slStart || t < 12 ? (t < 12 ? dirUp : landFwd) : null);
-  const booster = t => state(boosterPos, t, t < T.sep ? (t < 9 ? 90 : gAsc(t)) : boosterPhi(t), dirUp);
+  const ship = t => state(shipPos, t, t < T.seco ? ascPhi(t) : shipPhi(t), t < T.sep ? dirUp : t > T.slStart ? landFwd : null);
+  const booster = t => state(boosterPos, t, t < T.sep ? ascPhi(t) : boosterPhi(t), dirUp);
 
   // ---------- 发动机点火数(示意) ----------
   const engS = t => t >= T.sep - 1.5 && t < T.seco ? 6 : t >= T.insStart && t < T.insEnd ? 1 : t >= T.deoStart && t < T.deoEnd ? 1 : t >= T.slStart && t < T.slStart + 9 ? 3 : t >= T.slStart + 9 && t < T.slStart + 16 ? 2 : t >= T.slStart + 16 && t < T.sCatch ? 1 : 0;

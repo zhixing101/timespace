@@ -172,9 +172,9 @@
 
   // ==================== 主循环 ====================
   // 画中画:起飞、分离、两次接住时,右侧小窗切到观众或员工(点一下可放大)
-  const PIP = [[-12, 46, 'fans'], [139, 158, 'crew'], [362, 396, 'fans'], [396, 422, 'crew'], [T.slStart - 14, T.sCatch + 14, 'crew'], [T.sCatch + 14, T.sCatch + 60, 'fans']]; let pipNow = null;
+  const PIP = [[-12, 46, 'fans'], [139, 158, 'crew', 900], [362, 396, 'fans'], [396, 422, 'crew'], [T.slStart - 14, T.sCatch + 14, 'crew'], [T.sCatch + 14, T.sCatch + 60, 'fans']]; let pipNow = null;
   function pip(S, B, real) {
-    const q = PIP.find(p => st.t >= p[0] && st.t < p[1]), on = q && !(st.view === 'god' && st.gm !== 'wide') && $('list').hidden && $('about').hidden && quality > 0.5 && H > 480, e = $('pip'); pipNow = on ? q[2] : null; e.hidden = !on; if (!on) return;
+    const q = PIP.find(p => st.t >= p[0] && st.t < p[1] && W >= (p[3] || 0)), on = q && !(st.view === 'god' && st.gm !== 'wide') && $('list').hidden && $('about').hidden && quality > 0.5 && H > 480, e = $('pip'); pipNow = on ? q[2] : null; e.hidden = !on; if (!on) return;
     const w = Math.round(Math.min(340, W * 0.4)), h = Math.round(w * 0.6), x = W - w - 14, y = W < 760 ? 128 : 64, s = e.style; s.left = x + 'px'; s.top = y + 'px'; s.width = w + 'px'; s.height = h + 'px'; txt(e.firstElementChild, ui(q[2] + 'L')); VIEW3D.render(crowdCam(q[2], S, B, 1), { t: st.t, S, B, real }, { x: x + 2, y: y + 2, w: w - 4, h: h - 4 });
   }
   let last = 0, slowN = 0, frames = 0;
