@@ -76,8 +76,6 @@
     const s = $('src'); s.textContent = ui('src') + pk([':', ':', ': ']); SOURCES.forEach(([n, u], i) => { const a = el('a', '', n); a.href = u; a.target = '_blank'; a.rel = 'noopener'; s.append(i ? ' · ' : '', a); }); hero(Date.now()); list(); stat(); beat();
   }
   async function update(force) { const p = STORE.refresh(force); stat(); if (await p) build(); else stat(); }
-  // 页面一直开着或切回来时,超过 30 分钟自动再取一次
-  let tried = Date.now(); const again = () => { if (document.hidden || Date.now() - tried < 10 * 60e3 || Date.now() - STORE.at < 30 * 60e3) return; tried = Date.now(); update(); }; setInterval(again, 60e3); document.addEventListener('visibilitychange', again);
   let key = '';
   function beat() {                                                 // 每秒:更新数字;窗口开启/关闭或换到下一次发射时重画
     const now = Date.now(), hc = $('hero').querySelector('.cd'); if (hc) tick(hc, now); ticks.forEach(w => tick(w, now));
