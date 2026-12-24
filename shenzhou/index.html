@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   时空漫游 · 天宫载人任务全过程:神舟二十四号发射(2026-11-25)→ 对接、会师、实验 → 神舟二十三号返回(2026-11-30)
-  mission.js(轨道计算)  crew.js(六名航天员的日程)  data.js(事件与三语文字)  tex.js(酒泉一带贴图)  models.js(舱外模型)  cabin.js(舱内与人物)  scene.js(渲染)  app.js(播放器)
+  mission.js(轨道计算)  human.js(头、手)  talk.js(采访问答、字幕、朗读)  crew.js(六名航天员的日程)  data.js(事件与三语文字)  tex.js(酒泉一带贴图)  models.js(舱外模型)  cabin.js(舱内与人物)  scene.js(渲染)  app.js(播放器)
   与 ../starship/ 共用 lib/three.min.js、tex.js(全球昼夜贴图)、people.js(地面人员)。网址可带 ?t=任务秒&view=auto|god|ship|cabin|crew&who=tang|wu|ali|zhu|zhang|lai&cam=eye|face&pause=1
 -->
 <html lang="zh-CN"><head><meta charset="utf-8">
@@ -17,9 +17,10 @@
 </header>
 <nav id="views"><span class="seg" id="vMain"><button data-v="auto" data-i="auto"></button><button data-v="god" data-i="god"></button><button data-v="ship" data-i="ship"></button><button data-v="cabin" data-i="cabin"></button><button data-v="crew" data-i="crew"></button></span>
   <div id="who"></div>
-  <span class="seg" id="vSub"><button data-m="eye" data-i="eye"></button><button data-m="face" data-i="face"></button></span></nav>
+  <span class="seg" id="vSub"><button data-m="eye" data-i="eye"></button><button data-m="face" data-i="face"></button></span>
+  <span class="seg" id="vCab"><button data-c="in" data-i="cabIn"></button><button data-c="gnd" data-i="cabOut"></button></span></nav>
 <div id="card" aria-live="polite"></div>
-<div id="cap" aria-live="polite"></div>
+<div id="cap" aria-live="polite"></div><div id="sub" aria-live="polite" hidden></div>
 <aside id="list" hidden></aside><aside id="about" hidden></aside>
 <div id="load"></div>
 <footer>
@@ -32,5 +33,5 @@
   <div id="ctl"><button id="play" aria-label="play"></button><button id="prev" aria-label="previous">⏮</button><button id="next" aria-label="next">⏭</button><select id="rate" aria-label="speed"></select><span id="rnow"></span><span class="grow"></span><span id="hint" data-i="hint"></span><button id="snd"></button><button id="rst" data-i="reset"></button><button id="fs" data-i="full"></button></div>
 </footer>
 <script src="../starship/lib/three.min.js"></script><script src="../starship/tex.js"></script><script src="../starship/people.js"></script>
-<script src="mission.js"></script><script src="crew.js"></script><script src="data.js"></script><script src="tex.js"></script><script src="models.js"></script><script src="cabin.js"></script><script src="scene.js"></script><script src="app.js"></script>
+<script src="human.js"></script><script src="mission.js"></script><script src="talk.js"></script><script src="crew.js"></script><script src="data.js"></script><script src="tex.js"></script><script src="models.js"></script><script src="cabin.js"></script><script src="scene.js"></script><script src="app.js"></script>
 </body></html>

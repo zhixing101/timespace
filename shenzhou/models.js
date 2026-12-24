@@ -1,7 +1,7 @@
 /**
  * shenzhou/models.js — 舱外模型:长征二号F、神舟飞船、天宫空间站、发射场、主伞、着陆场(单位米,简化外形)
  * 飞船坐标:原点=推进舱底,y=机头(轨道舱对接环)。空间站坐标:原点=节点舱中心,x 飞行方向,y 天顶,z 右侧。
- * 依赖:lib/three.min.js, mission.js, crew.js, people.js。提供(全局):MODELS
+ * 依赖:lib/three.min.js, mission.js, crew.js, people.js, human.js。提供(全局):MODELS
  */
 const MODELS = (() => {
   const RAD = Math.PI / 180, TAU = Math.PI * 2, mix = (a, b, k) => a + (b - a) * k;
@@ -136,12 +136,12 @@ const MODELS = (() => {
     const chairs = CREW.AMB.map(() => { const c = new THREE.Group(), bl = std(0x2456a8, 0, 0.8), al = std(0xb9bec6, 0.6, 0.4); c.add(box(0.66, 0.1, 0.62, bl, 0, 0.52, 0.12), box(0.66, 0.85, 0.1, bl, 0, 0.98, -0.23), box(0.6, 0.05, 0.28, dk, 0, 0.12, 0.62)); for (const s of [1, -1]) { c.add(box(0.07, 0.07, 0.6, dk, s * 0.37, 0.8, 0.1)); c.add(box(0.05, 0.52, 0.05, dk, s * 0.33, 0.26, 0.38)); c.add(box(0.05, 0.52, 0.05, dk, s * 0.33, 0.26, -0.2)); c.add(box(0.045, 0.045, 2.0, al, s * 0.44, 0.50, 0.05)); } g.add(c); return c; });
     const cloth = (c) => new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8, map: cvs(300, 200, x => flag(x, 0, 0, 300, c)) }); const fl = new THREE.Group(); [['CN', -4.7], ['PK', -2.9]].forEach(([c, x]) => { fl.add(mesh(new THREE.CylinderGeometry(0.025, 0.025, 3.2, 8), wh, x, 1.6, 4.4)); fl.add(mesh(new THREE.PlaneGeometry(1.5, 1.0), cloth(c), x + 0.78, 2.65, 4.4)); }); g.add(fl);
     const vest = { helmet: true, film: 0, shirts: [0xe2702c, 0xe2702c, 0x2f6fd0, 0xf0f0ec], pants: [0x2a3346, 0x3a3a3c, 0x4a4234] }, face = (x, z, tx, tz) => [x, z, Math.atan2((tx || 0) - x, (tz || 0) - z)];
-    const early = PEOPLE.make(14, Object.assign({ seed: 31, spots: [face(-1.2, 3.0), face(3.2, 2.2), face(-2.9, -2.0), face(3.6, -1.4), face(-1.6, -3.2), face(1.4, -3.4), face(5.4, 3.4), face(6.3, -3), face(-1.9, 7.2), face(7.4, 6.6), face(-10.4, -3.4), face(8.6, 0.6), face(-4.4, -6), face(4.6, -6.6)] }, vest));
-    // 出舱保障:0–3 抬椅子,4–5 在舱口接人,6 拿大衣,7 随行医生;另有一名记者
-    const team = PEOPLE.make(8, { seed: 52, film: 0, staff: true, helmet: true, shirts: [0xe2702c], pants: [0x2a3346], spots: [[0, 0, 0]] }), rep = PEOPLE.make(1, { seed: 71, film: 0, staff: true, shirts: [0x24406e], pants: [0x2b2d33], spots: [[0, 0, 0]] }); for (const p of [...team.P, ...rep.P]) { p.pose = 0; p.h = 0.98 + (p.h - 1) * 0.3; }
-    const mic = new THREE.Group(); mic.add(mesh(new THREE.CylinderGeometry(0.014, 0.012, 0.2, 10), dk, 0, 0, 0), mesh(new THREE.SphereGeometry(0.034, 14, 10), std(0x1b1d22, 0, 0.9), 0, 0.12, 0), box(0.075, 0.06, 0.075, std(0xd2291f, 0, 0.6), 0, 0.055, 0)); g.add(mic); const fold = new THREE.Group(); fold.add(box(0.46, 0.14, 0.34, std(0x4d6138, 0, 0.95), 0, 0, 0), box(0.46, 0.05, 0.1, std(0x6b4a30, 0, 1), 0, 0.08, 0.1)); g.add(fold);
-    const press = PEOPLE.make(14, { seed: 71, film: 0.75, staff: true, shirts: [0x24406e, 0x2b2d33, 0xc43a32, 0x3f5b46], pants: [0x2a3346, 0x3a3a3c], spots: Array.from({ length: 14 }, (_, i) => face(-10.4 + i * 0.72, 10.9 + (i % 2) * 0.9, CREW.SPOT[0], CREW.SPOT[1])) }); for (const q of [early, team, rep, press]) g.add(q.g);
-    g.userData = { helis, rot, lights, chairs, ambs, late, fl, early, team, rep, mic, fold, press }; return g;
+    const early = PEOPLE.make(14, Object.assign({ seed: 31, spots: [face(-1.2, 3.0), face(3.2, 2.2), face(-2.9, -2.0), face(3.6, -1.4), face(-1.6, -3.2), face(1.4, -3.4), face(5.4, 3.4), face(6.3, -3), face(-1.9, 7.2), face(7.4, 6.6), face(-10.4, -3.4), face(8.6, 0.6), face(-4.4, -6), face(4.6, -6.6)], kit: { head: HUMAN.headLow(), hand: HUMAN.handLow } }, vest));
+    // 出舱保障:0–3 抬椅子,4–5 在舱口接人,6 拿大衣,7 随行医生
+    const kit = { head: HUMAN.headLow(), hand: HUMAN.handLow }, team = PEOPLE.make(8, { kit, seed: 52, film: 0, staff: true, helmet: true, shirts: [0xe2702c], pants: [0x2a3346], spots: [[0, 0, 0]] }); for (const p of team.P) { p.pose = 0; p.h = 0.98 + (p.h - 1) * 0.3; }
+    const fold = new THREE.Group(); fold.add(box(0.46, 0.14, 0.34, std(0x4d6138, 0, 0.95), 0, 0, 0), box(0.46, 0.05, 0.1, std(0x6b4a30, 0, 1), 0, 0.08, 0.1)); g.add(fold);
+    const press = PEOPLE.make(14, { kit, seed: 71, film: 0.75, staff: true, shirts: [0x24406e, 0x2b2d33, 0xc43a32, 0x3f5b46], pants: [0x2a3346, 0x3a3a3c], spots: Array.from({ length: 14 }, (_, i) => face(-10.4 + i * 0.72, 10.9 + (i % 2) * 0.9, CREW.SPOT[0], CREW.SPOT[1])) }); for (const q of [early, team, press]) g.add(q.g);
+    g.userData = { helis, rot, lights, chairs, ambs, late, fl, early, team, fold, press }; return g;
   }
 
   // ==================== 火焰(圆柱面叠加,着色器逐像素) ====================
