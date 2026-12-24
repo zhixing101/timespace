@@ -1,5 +1,5 @@
 /**
- * starship/people.js — 人群(观众 / SpaceX 员工 / 地面人员):低多边形小人,实例化绘制
+ * starship/people.js — 人群(观众 / SpaceX 员工 / 地面人员 / 搜救人员):低多边形小人,实例化绘制
  * 每人由 腿×2、躯干、头、头发(或安全帽)、上臂×2、前臂×2、手机 组成;面朝局部 +z,姿势由时间与欢呼强度直接算出。
  * 依赖:lib/three.min.js。提供(全局):PEOPLE = { make(n, opt) } → { g, update(real, cheer) }
  */
@@ -34,14 +34,15 @@ const PEOPLE = (() => {
     function update(tt, cheer, walk) {
       P.forEach((p, i) => {
         const c = Math.max(0, Math.min(1, cheer * 1.35 - p.late)), t = tt * p.sp, film = p.pose === 1 && !(c > 0.8 && p.jump > 0.72), up = film ? c * 0.15 : c, hop = up > 0.3 && p.jump > 0.35 ? Math.abs(Math.sin(t * 7 + p.ph)) * 0.16 * up : 0, sway = Math.sin(t * 1.1 + p.ph) * 0.025 + Math.sin(t * 6 + p.ph) * 0.04 * up;
-        O = { h: p.h, X: p.x, Y: hop, Z: p.z }; const yaw = p.yaw + Math.sin(t * 0.4 + p.ph) * 0.08; cs = Math.cos(yaw); sn = Math.sin(yaw); const st = walk ? Math.sin(tt * 5 + p.ph) * 0.2 : 0, w = p.w;
+        O = { h: p.h, X: p.x, Y: hop, Z: p.z }; const yaw = p.yaw + Math.sin(t * 0.4 + p.ph) * 0.08; cs = Math.cos(yaw); sn = Math.sin(yaw); const st = walk || p.walk ? Math.sin(tt * 5 + p.ph) * 0.2 : 0, w = p.w;
         put(legs, i * 2, -0.10, 0, st, -0.09, 0.84, 0, 0.085, 0.09); put(legs, i * 2 + 1, 0.10, 0, -st, 0.09, 0.84, 0, 0.085, 0.09);
         put(torso, i, 0, 0.78, 0, sway, 1.44, 0, 0.215 * w, 0.13 * w); put(head, i, sway * 1.4, 1.60 - 0.5, 0.015, sway * 1.4, 1.60 + 0.5, 0.015, 0.098, 0.108); { const y = 1.625; put(hair, i, sway * 1.4, y - 0.5, -0.008, sway * 1.4, y + 0.5, -0.008, opt.helmet ? 0.135 : 0.108, opt.helmet ? 0.15 : 0.118); }
         // 头和头发是球体:把 y 方向的缩放改回半径大小
         fixBall(head, i, 0.128); fixBall(hair, i, opt.helmet ? 0.125 : 0.122);
         let px = 0, py = -9, pz = 0;
         for (const k of [0, 1]) { const s = k ? 1 : -1, sx = s * 0.205 * w + sway, sy = 1.355; let ex, ey, ez, hx, hy, hz;
-          if (film) { ex = s * 0.25; ey = 1.24 + up * 0.2; ez = 0.24; hx = s * 0.05; hy = 1.58 + up * 0.25 + Math.sin(t + p.ph) * 0.01; hz = 0.40; }
+          if (p.reach) { ex = s * 0.27; ey = (1.355 + p.reach) / 2 - 0.1; ez = 0.2; hx = s * 0.17; hy = p.reach; hz = 0.46; }   // 双手前伸:搀扶、递话筒
+          else if (film) { ex = s * 0.25; ey = 1.24 + up * 0.2; ez = 0.24; hx = s * 0.05; hy = 1.58 + up * 0.25 + Math.sin(t + p.ph) * 0.01; hz = 0.40; }
           else if (p.pose === 2 && c < 0.3 && k) { ex = 0.42; ey = 1.45; ez = 0.14; hx = 0.12; hy = 1.69; hz = 0.15; }
           else { const wv = Math.sin(t * 9 + p.ph + k * 1.7), dn = 1 - up; ex = s * (0.29 + 0.08 * up); ey = 1.09 * dn + (1.60 + 0.05 * wv) * up; ez = -0.02 + 0.06 * up + (walk ? -st * s * 0.7 : 0); hx = s * (0.27 * dn + (0.30 + 0.10 * wv) * up); hy = 0.83 * dn + (1.90 + 0.05 * wv) * up; hz = 0.07 + 0.04 * up + (walk ? -st * s : 0); }
           put(arms, i * 4 + k * 2, sx, sy, 0, ex, ey, ez, 0.056, 0.056); put(arms, i * 4 + k * 2 + 1, ex, ey, ez, hx, hy, hz, 0.045, 0.045); if (film) { px = 0; py = hy + 0.05; pz = hz + 0.03; } }
