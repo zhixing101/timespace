@@ -15,6 +15,7 @@ const SITES = {
   wallops: { n: ['沃洛普斯岛', 'ワロップス島', 'Wallops Island'], c: ['美国 弗吉尼亚', 'アメリカ バージニア', 'Virginia, USA'], cc: 'US', tz: 'America/New_York', la: 37.834, lo: -75.488, k: 'coast', sea: [125, 0.35] },
   spam: { n: ['美国太空港', 'スペースポート・アメリカ', 'Spaceport America'], c: ['美国 新墨西哥', 'アメリカ ニューメキシコ', 'New Mexico, USA'], cc: 'US', tz: 'America/Denver', la: 32.99, lo: -106.972, k: 'desert' },
   mahia: { n: ['玛希亚半岛 1 号发射场', 'マヒア半島 第1発射場', 'Mahia Peninsula LC-1'], c: ['新西兰', 'ニュージーランド', 'New Zealand'], cc: 'NZ', tz: 'Pacific/Auckland', la: -39.2609, lo: 177.8658, k: 'coast', sea: [165, 0.25] },
+  etlaq: { n: ['埃特拉克航天港', 'エトラク宇宙港', 'Etlaq Spaceport'], c: ['阿曼 杜库姆', 'オマーン ドゥクム', 'Duqm, Oman'], cc: 'OM', tz: 'Asia/Muscat', la: 18.786, lo: 56.822, k: 'desert', sea: [120, 1.5] },
   kourou: { n: ['圭亚那航天中心', 'ギアナ宇宙センター', 'Guiana Space Centre'], c: ['法属圭亚那 库鲁', '仏領ギアナ クールー', 'Kourou, French Guiana'], cc: 'EU', tz: 'America/Cayenne', la: 5.236, lo: -52.775, k: 'coast', sea: [35, 2.6] },
   xichang: { n: ['西昌卫星发射中心', '西昌衛星発射センター', 'Xichang Satellite Launch Center'], c: ['中国 四川', '中国 四川省', 'Sichuan, China'], cc: 'CN', tz: 'Asia/Shanghai', la: 28.247, lo: 102.029, k: 'hills' },
   jiuquan: { n: ['酒泉卫星发射中心', '酒泉衛星発射センター', 'Jiuquan Satellite Launch Center'], c: ['中国 内蒙古/甘肃', '中国 内モンゴル/甘粛', 'Inner Mongolia / Gansu, China'], cc: 'CN', tz: 'Asia/Shanghai', la: 40.96, lo: 100.298, k: 'desert' },
@@ -43,7 +44,7 @@ const PADS = {
   '4E': ['vsfb', 'SLC-4E', 34.632, -120.611], '3E': ['vsfb', 'SLC-3E', 34.64, -120.5895], '2W': ['vsfb', 'SLC-2W', 34.7556, -120.6224], S8: ['vsfb', 'SLC-8', 34.57635, -120.63245],
   40: ['cape', 'SLC-40', 28.56194, -80.57736], 41: ['cape', 'SLC-41', 28.58341, -80.58304], 36: ['cape', 'LC-36A', 28.47056, -80.54219], 14: ['cape', 'SLC-14', 28.49103, -80.54687], 16: ['cape', 'LC-16', 28.50163, -80.5518], CC: ['cape', ''],
   '39A': ['ksc', 'LC-39A', 28.60823, -80.60428], SS: ['ksc', 'LC-39A Starship', 28.60823, -80.60428], '39B': ['ksc', 'LC-39B', 28.62711, -80.62102],
-  M: ['mahia', ''], A4: ['kourou', 'ELA-4', 5.25632, -52.78684], ELV: ['kourou', 'ELV (ELA-1)', 5.236, -52.775], A3: ['kourou', 'ELA-3', 5.239, -52.768], DI: ['kourou', 'Diamant', 5.22222, -52.77581], ELS: ['kourou', 'ELS', 5.3019, -52.8346],
+  M: ['mahia', ''], ET3: ['etlaq', 'LC-3', 18.7862, 56.822], A4: ['kourou', 'ELA-4', 5.25632, -52.78684], ELV: ['kourou', 'ELV (ELA-1)', 5.236, -52.775], A3: ['kourou', 'ELA-3', 5.239, -52.768], DI: ['kourou', 'Diamant', 5.22222, -52.77581], ELS: ['kourou', 'ELS', 5.3019, -52.8346],
   X3: ['xichang', 'LC-3', 28.24706, 102.02901], J94: ['jiuquan', 'SLS-2 / 94', 40.96048, 100.29806], J12: ['jiuquan', 'LM-12 pad', 40.8916, 100.21729], HS: ['haiyang', '海上平台 / Offshore', 36.63133, 121.19836], HU: ['haiyang', '', 36.67679, 121.2351], HL: ['haiyang', 'Land Pad 1', 36.66431, 121.18833],
   W101: ['wenchang', 'LC-101', 19.61433, 110.95101], W301: ['wenchang', 'LC-301', 19.61002, 110.94444], WC2: ['wenchang', '商业 2 号 / Commercial LC-2', 19.59755, 110.93648],
   T2: ['tane', 'LP-2', 30.40094, 130.97564], UC: ['uchi', 'Mu Center', 31.25098, 131.08213], KI: ['kii', 'Space One Pad', 33.54422, 135.8895], TK: ['taiki', 'LC-1'],
@@ -76,7 +77,7 @@ de3d5d91|Falcon 9 Block 5|Axiom Space Mission 5|2027-01-31|||M|TBD|40|LEO|crew
 d3bd7fb2|Falcon Heavy|Griffin Mission One|2027-01-31|||M|TBD|39A|LO|lun
 e59ff9a4|SSLV|AayulSAT-1A & others|2027-01-31|||M|TBD|F1|LEO|tech
 edede59d|Starship|Starlink Group 30-1 (Starship Flight 17)|2027-01-31|||M|TBD|SS|LEO|com
-3ac1bd74|Astra Rocket 4|Maiden Flight|2027-03-31|||Q|TBD|WU|LEO|test
+3ac1bd74|Astra Rocket 4|Maiden Flight|2027-01-31|||Q|TBD|WU|LEO|test
 cb0c27fd|Epsilon S|Demo Flight|2027-02-01T03:30:00Z|2027-02-01T03:30:00Z|2027-02-01T08:00:00Z|I|Go|UC|SSO|test
 d1a3807e|Firefly Alpha Block 2|QuickSounder|2027-02-15|||D|TBD|2W|SSO|eo
 2cbdca30|H3-22|JSDF SDA satellite|2027-02-27T06:50:00Z|2027-02-27T06:50:00Z|2027-02-27T08:30:00Z|I|Go|T2|GTO|gov
@@ -283,7 +284,7 @@ dc5b8553|Vega-E|Maiden flight|2027-12-31|||Y|TBD|A3|SSO|test
 0a8cb805|Vulcan|NROL-56|2027-12-31|||Y|TBD|41|?|gov
 ac92d963|Vulcan|NROL-64|2027-12-31|||Y|TBD|41|?|gov
 57109ff0|Vulcan|NROL-73|2027-12-31|||Y|TBD|3E|?|gov
-be192717|Vulcan|NROL-83|2027-12-31|||Y|TBD|41|?|gov
+be192717|Vulcan|NROL-83|2027-12-31|||Y|TBD|3E|?|gov
 317a2749|Vulcan|SDA Tranche 1 Tracking Layer B|2027-12-31|||Y|TBD|3E|PO|gov
 fcbc4550|Vulcan|SDA Tranche 1 Tracking Layer E|2027-12-31|||Y|TBD|3E|PO|gov
 1e74ee8f|Vulcan|SDA Tranche 2 Transport Layer B|2027-12-31|||Y|TBD|3E|PO|gov
@@ -296,7 +297,7 @@ d055f3cc|Vulcan|USSF-43|2027-12-31|||Y|TBD|41|?|gov
 b32689fe|Vulcan|USSF-57|2027-12-31|||Y|TBD|41|GTO|gov
 d55d90ff|Vulcan VC4L|Dream Chaser CRS 2 Flight 2|2027-12-31|||Y|TBD|41|LEO|sup
 649bf8ed|Vulcan|WGS-11|2027-12-31|||Y|TBD|41|GTO|gov
-ed2bf159|Zéphyr|Maiden Flight|2027-12-31|||Y|TBD|DI|SSO|test
+ed2bf159|Zéphyr|Maiden Flight|2027-12-31|||Y|TBD|ET3|LEO|test
 4f68b074|ZERO|Maiden Flight|2027-12-31|||Y|TBD|TK|LEO|test`;
 
 // 已公布的专属直播、任务页、时间表与助推器(快照时刻);[发布者, 网址, 是否官方]

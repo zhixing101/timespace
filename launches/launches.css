@@ -12,7 +12,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 /* 下一次发射 */
 #hero { display:grid; grid-template-columns:minmax(200px,300px) 1fr; gap:28px; align-items:center; background:var(--card); border-radius:16px; padding:18px; }
 #hero .art { aspect-ratio:200/260; } #hero h2 { margin:2px 0 0; font-size:30px; line-height:1.2; text-wrap:balance; } #hero .rk { font-size:16px; color:var(--mut); }
-.secs { font-variant-numeric:tabular-nums; font-weight:700; letter-spacing:-.01em; line-height:1.05; white-space:nowrap; } .secs small { font-size:.36em; font-weight:500; letter-spacing:0; margin-left:.3em; color:var(--mut); }
+.secs { font-variant-numeric:tabular-nums; font-weight:700; letter-spacing:-.01em; line-height:1.05; white-space:nowrap; } .secs small { font-size:max(.36em,13px); font-weight:500; letter-spacing:0; margin-left:.3em; color:var(--mut); }
 #hero .secs { font-size:clamp(40px,8.2vw,88px); margin:14px 0 2px; color:var(--acc); } .dhms { font-variant-numeric:tabular-nums; color:var(--mut); }
 .open .secs, #hero.open .secs { color:var(--live); }
 .lead { font-size:13px; color:var(--mut); }

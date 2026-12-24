@@ -14,7 +14,7 @@
     q: ['搜索任务、火箭、公司', '任務・ロケットを検索', 'Search mission or rocket'], anyC: ['所有国家/地区', 'すべての国・地域', 'All countries'], anyT: ['所有类型', 'すべての種類', 'All types'], none: ['没有符合条件的发射。', '条件に合う打ち上げはありません。', 'No launches match these filters.'], reset: ['清除筛选', '条件をクリア', 'Clear filters'], yr: ['年内,日期未定', '年内、日付未定', ', date open'], again: ['重新获取', '再取得', 'Try again'],
     foot: ['发射时间经常变动,以官方公告为准。“日期未定”的任务只有大致时段,倒计时指到该时段结束。火箭插图按公开尺寸绘制,为示意图;“捷龙”“长征”等未公布载荷的任务,时间由航行警告推算。', '打ち上げ時刻はよく変わります。正式な発表をご確認ください。「日付未定」はおおよその時期だけが決まっており、カウントダウンはその期間の終わりまでです。イラストは公表寸法をもとにした略図です。ペイロード未公表の中国の打ち上げは、航行警報から時刻を推定しています。', 'Launch times change often; check official announcements. "Date open" missions only have a rough period, and their countdown runs to the end of it. Drawings are schematic, based on published dimensions. Times for undisclosed Chinese payloads are inferred from navigation warnings.']
   };
-  const CC = { US: ['美国', 'アメリカ', 'United States'], CN: ['中国', '中国', 'China'], EU: ['欧洲', 'ヨーロッパ', 'Europe'], JP: ['日本', '日本', 'Japan'], IN: ['印度', 'インド', 'India'], RU: ['俄罗斯', 'ロシア', 'Russia'], NZ: ['新西兰', 'ニュージーランド', 'New Zealand'], KR: ['韩国', '韓国', 'South Korea'], AU: ['澳大利亚', 'オーストラリア', 'Australia'], BR: ['巴西', 'ブラジル', 'Brazil'] };
+  const CC = { US: ['美国', 'アメリカ', 'United States'], CN: ['中国', '中国', 'China'], EU: ['欧洲', 'ヨーロッパ', 'Europe'], JP: ['日本', '日本', 'Japan'], IN: ['印度', 'インド', 'India'], RU: ['俄罗斯', 'ロシア', 'Russia'], NZ: ['新西兰', 'ニュージーランド', 'New Zealand'], KR: ['韩国', '韓国', 'South Korea'], AU: ['澳大利亚', 'オーストラリア', 'Australia'], BR: ['巴西', 'ブラジル', 'Brazil'], OM: ['阿曼', 'オマーン', 'Oman'] };
   const ui = k => pk(U[k]), F = { w: 'all', q: '', cc: '', ty: '' }, num = n => Math.floor(n).toLocaleString('en-US');
   const isOpen = (l, now) => l.exact && !/Success|Failure/i.test(l.st) && now >= Math.min(l.ws, l.net) && now <= Math.max(l.we, l.net + 6e4);
   const status = (l, now) => /Success/i.test(l.st) ? ['ok', 'go'] : /Fail/i.test(l.st) ? ['bad', ''] : /Flight/i.test(l.st) ? ['fly', 'win'] : isOpen(l, now) ? ['open', 'win'] : /Hold/i.test(l.st) ? ['hold', ''] : l.st === 'Go' ? ['go', 'go'] : l.st === 'TBC' ? ['tbc', ''] : ['tb', ''];
@@ -76,6 +76,8 @@
     const s = $('src'); s.textContent = ui('src') + pk([':', ':', ': ']); SOURCES.forEach(([n, u], i) => { const a = el('a', '', n); a.href = u; a.target = '_blank'; a.rel = 'noopener'; s.append(i ? ' · ' : '', a); }); hero(Date.now()); list(); stat(); beat();
   }
   async function update(force) { const p = STORE.refresh(force); stat(); if (await p) build(); else stat(); }
+  // 页面一直开着或切回来时,超过 30 分钟自动再取一次
+  let tried = Date.now(); const again = () => { if (document.hidden || Date.now() - tried < 10 * 60e3 || Date.now() - STORE.at < 30 * 60e3) return; tried = Date.now(); update(); }; setInterval(again, 60e3); document.addEventListener('visibilitychange', again);
   let key = '';
   function beat() {                                                 // 每秒:更新数字;窗口开启/关闭或换到下一次发射时重画
     const now = Date.now(), hc = $('hero').querySelector('.cd'); if (hc) tick(hc, now); ticks.forEach(w => tick(w, now));

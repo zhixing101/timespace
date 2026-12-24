@@ -37,7 +37,7 @@ const STORE = (() => {
 
   function finish(l) {                                               // 补上发射场、火箭、说明
     const p = PADS[l.pad]; l.site = p ? p[0] : l.site; const s = SITES[l.site] || l.ds; l.s = s; l.padName = p ? p[1] : l.padName || ''; l.la = p && p[2] != null ? p[2] : l.la != null ? l.la : s.la; l.lo = p && p[3] != null ? p[3] : l.lo != null ? l.lo : s.lo;
-    l.r = rocketOf(l.rocket, l.name); l.exact = TM.exact(l.prec); l.target = l.exact ? l.net : TM.end(l.net, l.prec); const e = EXTRA[l.id] || {}; l.vids = l.vids && l.vids.length ? l.vids : e.v || []; l.infos = l.infos && l.infos.length ? l.infos : e.i || []; l.T = l.T || e.T; l.land = l.land || e.land;
+    l.r = rocketOf(l.rocket, l.name); if (l.r.id === 'haste') l.orbit = 'Sub'; if (l.orbit === 'LO' && l.type === 'sci') l.type = 'lun'; l.exact = TM.exact(l.prec); l.target = l.exact ? l.net : TM.end(l.net, l.prec); const e = EXTRA[l.id] || {}; l.vids = l.vids && l.vids.length ? l.vids : e.v || []; l.infos = l.infos && l.infos.length ? l.infos : e.i || []; l.T = l.T || e.T; l.land = l.land || e.land;
     l.crew = l.type === 'crew'; return l;
   }
   function snapshot() {

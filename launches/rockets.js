@@ -23,7 +23,7 @@ const ROCKETS = [
   { id: 'nt', m: /^Neutron/, o: 'rl', n: ['中子号', 'ニュートロン', 'Neutron'], D: 7, s: [[33, 9, _K]], f: [10, 6, 'og', _K], T: _t(65, 0, 145, 143, 520), v1: 2100, rec: 'asds', tw: 'te', pr: 'm', legs: 1 },
   { id: 'av', m: /^Atlas V/, o: 'ula', n: ['宇宙神 5', 'アトラスV', 'Atlas V'], D: 3.8, s: [[32.5, 2, _O], [12.7, 2, _W]], f: [7.2, 4.6, 'capsule', _W], b: [2, 20, 1.6, _W, 1], T: _t(41, 141, 269, 0, 717), v1: 4300, tw: 'umb', pr: 'k', a0: 5 },
   { id: 'vc', m: /^Vulcan/, o: 'ula', n: ['火神·半人马座', 'ヴァルカン', 'Vulcan Centaur'], D: 5.4, s: [[33.5, 2, _W], [12.5, 2, '#b4552b']], f: [15.5, 5.4, 'og', _W], b: [2, 22, 1.6, _W, 1], T: _t(62, 110, 299, 310, 920), v1: 4500, tw: 'umb', pr: 'm', acc: '#c8372d' },
-  { id: 'sls', m: /^SLS/, o: 'nasa', n: ['SLS 登月火箭', 'SLSロケット', 'Space Launch System'], D: 8.4, s: [[64.6, 4, _O], [13.7, 1, _W, 5.1]], f: [19.7, 5, 'orion', _W], b: [2, 54, 3.7, _W, 1], T: _t(72, 132, 486, 192, 500), v1: 7100, tw: 'umb', pr: 'h', a0: 5 },
+  { id: 'sls', m: /^(SLS|Space Launch System)/, o: 'nasa', n: ['SLS 登月火箭', 'SLSロケット', 'Space Launch System'], D: 8.4, s: [[64.6, 4, _O], [13.7, 1, _W, 5.1]], f: [19.7, 5, 'orion', _W], b: [2, 54, 3.7, _W, 1], T: _t(72, 132, 486, 192, 500), v1: 7100, tw: 'umb', pr: 'h', a0: 5 },
   { id: 'a6', m: /^Ariane 6/, o: 'ae', n: ['阿丽亚娜 6', 'アリアン6', 'Ariane 6'], D: 5.4, s: [[31, 1, _W], [11.6, 1, _W]], f: [14, 5.4, 'og', _W], b: [2, 22, 3.4, _W, 1], T: _t(70, 136, 470, 190, 1090), v1: 5400, tw: 'umb', pr: 'h', a0: 5, acc: '#2f5fa8' },
   { id: 've', m: /^Vega-E/, o: 'av', n: ['织女星 E', 'ヴェガE', 'Vega-E'], D: 3.4, s: [[14, 1, _W], [8.5, 1, _W, 2.3], [6, 1, _W, 2.3]], f: [9.3, 3.3, 'og', _W], T: _t(55, 0, 140, 250, 780), v1: 1900, tw: 'umb', pr: 's', a0: 9, acc: '#c8372d' },
   { id: 'vg', m: /^Vega/, o: 'av', n: ['织女星 C', 'ヴェガC', 'Vega-C'], D: 3.4, s: [[14, 1, _W], [8.5, 1, _W, 2.3], [4.5, 1, _W, 1.9]], f: [9.3, 3.3, 'og', _W], T: _t(55, 0, 140, 240, 900), v1: 1900, tw: 'umb', pr: 's', a0: 9, acc: '#c8372d' },
@@ -31,7 +31,7 @@ const ROCKETS = [
   { id: 'ang', m: /^Angara|^Proton/, o: 'ros', n: ['安加拉/质子号', 'アンガラ/プロトン', 'Angara / Proton'], D: 4.1, s: [[26, 1, _W], [14, 1, _W]], f: [15, 4.3, 'og', _W], b: [4, 25, 2.9, _W, 1], T: _t(75, 212, 320, 340, 580), v1: 4000, tw: 'umb', pr: 'k' },
   { id: 'h3', m: /^H3/, o: 'mhi', n: ['H3 火箭', 'H3ロケット', 'H3'], D: 5.2, s: [[37, 2, _O], [12, 1, _W]], f: [10.4, 5.2, 'og', _W], b: [2, 14.6, 2.5, _W, 1], T: _t(70, 116, 298, 211, 1000), v1: 4900, tw: 'umb', pr: 'h', a0: 5 },
   { id: 'eps', m: /^Epsilon/, o: 'jaxa', n: ['艾普斯龙 S', 'イプシロンS', 'Epsilon S'], D: 2.6, s: [[13.5, 1, _W], [5, 1, _W], [1.5, 1, _W]], f: [7.2, 2.6, 'og', _W], T: _t(50, 0, 108, 150, 620), v1: 2300, tw: 'umb', pr: 's', a0: 11, acc: '#c8372d' },
-  { id: 'kai', m: /^KAIROS/i, o: 'so', n: ['开罗斯', 'カイロス', 'KAIROS'], D: 1.35, s: [[9, 1, _W], [3.5, 1, _W], [2, 1, _W]], f: [3.5, 1.35, 'og', _W], T: _t(45, 0, 112, 155, 560), v1: 2300, tw: 'umb', pr: 's', a0: 11, acc: '#c8372d' },
+  { id: 'kai', m: /^(KAIROS|Kii-based)/i, o: 'so', n: ['开罗斯', 'カイロス', 'KAIROS'], D: 1.35, s: [[9, 1, _W], [3.5, 1, _W], [2, 1, _W]], f: [3.5, 1.35, 'og', _W], T: _t(45, 0, 112, 155, 560), v1: 2300, tw: 'umb', pr: 's', a0: 11, acc: '#c8372d' },
   { id: 'zero', m: /^ZERO/, o: 'ist', n: ['ZERO', 'ZERO', 'ZERO'], D: 2.3, s: [[21, 9, _W], [5, 1, _W]], f: [6, 2.3, 'og', _W], T: _t(68, 0, 155, 190, 520), v1: 2200, tw: 'te', pr: 'm' },
   { id: 'lm5b', m: /^Long March 5B/, o: 'casc', n: ['长征五号 B', '長征5号B', 'Long March 5B'], D: 5, s: [[33.2, 2, _W]], f: [20.5, 5.2, 'og', _W], b: [4, 27.6, 3.35, _W, 2, 'slant'], T: { maxq: 72, bsep: 175, meco: 485, sep: 489, ses: 0, fair: 215, seco: 487 }, v1: 7600, one: 1, tw: 'umb', pr: 'h', acc: '#c8372d' },
   { id: 'lm5', m: /^Long March 5/, o: 'casc', n: ['长征五号', '長征5号', 'Long March 5'], D: 5, s: [[33.2, 2, _W], [11.5, 2, _W]], f: [12.3, 5.2, 'og', _W], b: [4, 27.6, 3.35, _W, 2, 'slant'], T: _t(72, 174, 460, 285, 740), v1: 5600, tw: 'umb', pr: 'h', acc: '#c8372d' },
@@ -48,7 +48,7 @@ const ROCKETS = [
   { id: 'gr2', m: /^Gravity/, o: 'ori', n: ['引力二号', '引力2号', 'Gravity-2'], D: 4.2, s: [[38, 9, _W], [12, 1, _W]], f: [15, 5.2, 'og', _W], b: [4, 20, 2.65, _W, 1], T: _t(65, 100, 180, 220, 580), v1: 2800, tw: 'umb', pr: 'k', acc: '#e08a2c' },
   { id: 'hy3', m: /^Hyperbola/, o: 'isp', n: ['双曲线三号', '双曲線3号', 'Hyperbola-3'], D: 4.2, s: [[43, 9, _W], [12, 1, _W]], f: [14, 5.2, 'og', _W], T: _t(70, 0, 155, 190, 520), v1: 2250, rec: 'asds', tw: 'umb', pr: 'm', fins: 1, legs: 1 },
   { id: 'neb', m: /^Nebula/, o: 'db', n: ['星云一号', '星雲1号', 'Nebula-1'], D: 3.35, s: [[23, 9, _W], [6, 1, _W]], f: [5, 3.35, 'og', _W], T: _t(65, 0, 130, 150, 200), v1: 1500, rec: 'rtls', tw: 'umb', pr: 'k', fins: 1, legs: 1 },
-  { id: 'lvm', m: /^LVM/, o: 'isro', n: ['LVM3', 'LVM3', 'LVM3'], D: 4, s: [[21.4, 2, _W], [13.5, 1, _W]], f: [8.6, 5, 'og', _W], b: [2, 26.2, 3.2, _W, 1], T: _t(60, 134, 306, 200, 960), v1: 4600, tw: 'umb', pr: 's', a0: 6, acc: '#d9822b' },
+  { id: 'lvm', m: /^(LVM|Launch Vehicle Mark)/, o: 'isro', n: ['LVM3', 'LVM3', 'LVM3'], D: 4, s: [[21.4, 2, _W], [13.5, 1, _W]], f: [8.6, 5, 'og', _W], b: [2, 26.2, 3.2, _W, 1], T: _t(60, 134, 306, 200, 960), v1: 4600, tw: 'umb', pr: 's', a0: 6, acc: '#d9822b' },
   { id: 'gslv', m: /^GSLV/, o: 'isro', n: ['GSLV Mk II', 'GSLV Mk II', 'GSLV Mk II'], D: 2.8, s: [[20, 1, _W], [11.6, 1, _W], [8.7, 1, _W]], f: [8.4, 4, 'og', _W], b: [4, 19.7, 2.1, _W, 1], T: _t(60, 149, 152, 230, 1020), v1: 2400, tw: 'umb', pr: 's', a0: 5, acc: '#d9822b' },
   { id: 'pslv', m: /^PSLV/, o: 'isro', n: ['PSLV', 'PSLV', 'PSLV'], D: 2.8, s: [[20, 1, _W], [12.8, 1, _W], [3.6, 1, _W, 2]], f: [8.3, 3.2, 'og', _W], b: [6, 12, 1, '#b9553a', 1], T: _t(50, 90, 110, 160, 1000), v1: 1900, tw: 'umb', pr: 's', a0: 6, acc: '#b9553a' },
   { id: 'sslv', m: /^SSLV/, o: 'isro', n: ['SSLV', 'SSLV', 'SSLV'], D: 2, s: [[18, 1, _W], [5, 1, _W], [4, 1, _W]], f: [7, 2.5, 'og', _W], T: _t(48, 0, 127, 160, 700), v1: 2300, tw: 'umb', pr: 's', a0: 8, acc: '#d9822b' },
@@ -66,7 +66,7 @@ const ROCKETS = [
   { id: 'miu', m: /^Miura/, o: 'pld', n: ['缪拉 5 号', 'ミウラ5', 'Miura 5'], D: 2, s: [[25, 5, _W], [6, 1, _W]], f: [4.7, 2, 'og', '#c8372d'], T: _t(70, 0, 160, 195, 540), v1: 2300, tw: 'te', pr: 'k', acc: '#c8372d' },
   { id: 'maia', m: /^Maia/, o: 'maia', n: ['Maia', 'Maia', 'Maia'], D: 3.5, s: [[34, 3, _W], [9, 1, _W]], f: [8, 3.5, 'og', _W], T: _t(70, 0, 145, 180, 520), v1: 2100, rec: 'asds', tw: 'umb', pr: 'm', legs: 1, acc: '#2f5fa8' },
   { id: 'mir', m: /^Mir\b/, o: 'add', n: ['韩国固体小卫星火箭', '韓国固体小型ロケット', 'Mir (ADD solid launcher)'], D: 2.2, s: [[9, 1, _W], [6, 1, _W], [3, 1, _W]], f: [6, 2.2, 'og', _W], T: _t(45, 0, 100, 170, 700), v1: 2300, tw: 'sea', pr: 's', a0: 10 },
-  { id: 'nuri', m: /^Nuri/, o: 'kari', n: ['世界号', 'ヌリ号', 'Nuri'], D: 3.5, s: [[22.6, 4, _W], [13.6, 1, _W, 2.6], [3.5, 1, _W, 2.6]], f: [7.5, 2.6, 'og', _W], T: _t(68, 0, 125, 234, 760), v1: 1800, tw: 'umb', pr: 'k', acc: '#2f5fa8' },
+  { id: 'nuri', m: /^(KSLV-2 ?)?Nuri/, o: 'kari', n: ['世界号', 'ヌリ号', 'Nuri'], D: 3.5, s: [[22.6, 4, _W], [13.6, 1, _W, 2.6], [3.5, 1, _W, 2.6]], f: [7.5, 2.6, 'og', _W], T: _t(68, 0, 125, 234, 760), v1: 1800, tw: 'umb', pr: 'k', acc: '#2f5fa8' },
   { id: 'rfa', m: /^RFA/, o: 'rfa', n: ['RFA One', 'RFA One', 'RFA One'], D: 2, s: [[20, 9, _G], [6, 1, _G]], f: [4, 2, 'og', _W], T: _t(70, 0, 155, 190, 520), v1: 2300, tw: 'umb', pr: 'k' },
   { id: 'skx', m: /^Skyrora/, o: 'skyr', n: ['Skyrora XL', 'Skyrora XL', 'Skyrora XL'], D: 2.2, s: [[13, 9, _K], [6, 1, _K]], f: [4, 2.2, 'og', _K], T: _t(70, 0, 150, 190, 540), v1: 2200, tw: 'te', pr: 'k', acc: '#7a5bb0' },
   { id: 'ss2', m: /^SpaceShip/, o: 'vg', n: ['太空船二号', 'スペースシップツー', 'SpaceShipTwo'], D: 2.3, s: [[10, 1, _W]], f: [8.3, 2.3, 'plane', _W], T: _t(25, 0, 60, 0, 61), v1: 850, sub: [88, 88, 1100, 6], air: 13.5, tw: 'none', pr: 'k', a0: 14 },
@@ -77,6 +77,7 @@ const ROCKETS = [
 ];
 /** 按名称取火箭;name 的型号后缀会改变助推器数量或飞船样式。mission 用于判断是否为龙飞船等。 */
 function rocketOf(name, mission) {
+  if (/^Electron/.test(name) && /HASTE|Leidos/i.test(mission || '')) name = 'HASTE';   // 在线数据把亚轨道型也叫 Electron
   const q = ROCKETS.find(r => r.m.test(name)), r = { ...q, T: { ...q.T }, f: [...q.f] }, mi = mission || '';
   if (r.id === 'gen') r.generic = 1;
   if (r.id === 'f9' && /Crew|Axiom|PAM-1|SpX-\d|Dragon/i.test(mi)) { r.f = [8.1, 4, 'dragon', _W]; r.T.fair = 0; r.rec = 'rtls'; }
