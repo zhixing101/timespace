@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!--
+  时空漫游 · 全球火箭发射一览(未来一年)
+  data.js(计划快照、发射场)  rockets.js(火箭外形)  store.js(读取与在线更新)  art.js(手绘图)  app.js(列表与倒计时)
+  每张卡片的“模拟发射”进入 sim.html?id=…
+-->
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>全球火箭发射一览 · 时空漫游</title>
+<script src="../js/theme.js"></script>
+<link rel="stylesheet" href="../css/base.css"><link rel="stylesheet" href="launches.css">
+</head><body>
+<header class="bar">
+  <a class="back" href="../index.html" data-i="back"></a><h1 data-i="title"></h1><span class="grow"></span>
+  <span class="langs"><button data-l="zh">中</button><button data-l="ja">日</button><button data-l="en">EN</button></span><span data-theme-slot></span>
+</header>
+<main>
+  <section id="hero" aria-live="off"></section>
+  <section class="tools">
+    <div id="when" class="chips" role="group"></div>
+    <div class="sel"><input id="q" type="search"><select id="cc"></select><select id="ty"></select></div>
+    <p id="stat" class="mut"></p>
+  </section>
+  <div id="list"></div>
+  <footer class="mut"><p data-i="foot"></p><p id="src"></p></footer>
+</main>
+<script src="data.js"></script><script src="rockets.js"></script><script src="store.js"></script><script src="art.js"></script><script src="app.js"></script>
+</body></html>

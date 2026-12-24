@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<!--
+  时空漫游 · 模拟发射:按一次任务的公开数据,推算并播放整段飞行(sim.html?id=任务号)
+  data.js / rockets.js / store.js(与一览页共用的数据)  sim-flight.js(轨迹计算)  sim-scene.js(三维画面)  sim-app.js(播放器:多视角、时间轴、仪表)
+  three.js、地球贴图、观众人物与 ../starship/ 共用。网址可带 &t=任务秒&view=ship|booster|god&cam=board
+-->
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>模拟发射 · 时空漫游</title>
+<link rel="stylesheet" href="sim.css">
+</head><body>
+<canvas id="gl"></canvas><canvas id="ov"></canvas><div id="fade"></div>
+<header>
+  <a id="back" href="index.html" data-i="back"></a><h1></h1><span class="grow"></span>
+  <button id="bEv" data-i="events"></button><button id="bAbout" data-i="about"></button>
+  <span class="seg langs"><button data-l="zh">中</button><button data-l="ja">日</button><button data-l="en">EN</button></span>
+</header>
+<nav id="views"><span class="seg" id="vMain"><button data-v="ship" data-i="ship"></button><button data-v="booster" data-i="booster"></button><button data-v="god" data-i="god"></button></span>
+  <span class="seg" id="vGod"><button data-m="wide" data-i="wide"></button><button data-m="pad" data-i="padcam"></button><button data-m="fans" data-i="fans"></button></span>
+  <span class="seg" id="vSub"><button data-m="chase" data-i="chase"></button><button data-m="board" data-i="board"></button></span>
+  <span id="real"></span></nav>
+<div id="cap" aria-live="polite"></div>
+<aside id="list" hidden></aside><aside id="about" hidden></aside>
+<button id="pip" hidden><span></span></button>
+<div id="load"></div>
+<footer>
+  <div id="dash">
+    <div class="veh" id="pB"><canvas class="eng" width="120" height="120"></canvas><div><div><b class="vn" data-i="boosterN"></b> <span class="ec"></span></div><div class="nums"><span><i data-i="speed"></i><strong></strong><em>km/h</em></span><span><i data-i="alt"></i><strong></strong><em></em></span><span><i data-i="down"></i><strong></strong><em></em></span></div><div class="fuel"><i></i></div><div class="note"></div></div></div>
+    <div id="clock"><div id="tplus"></div><div id="utc"></div><div id="evname"></div></div>
+    <div class="veh" id="pS"><div><div><b class="vn" data-i="shipN"></b> <span class="ec"></span></div><div class="nums"><span><i data-i="speed"></i><strong></strong><em>km/h</em></span><span><i data-i="alt"></i><strong></strong><em></em></span><span><i data-i="down"></i><strong></strong><em></em></span></div><div class="fuel"><i></i></div><div class="note"></div></div><canvas class="eng" width="120" height="120"></canvas></div>
+  </div>
+  <div id="bar"><div id="track"><div id="fill"></div><div id="marks"></div><div id="knob"></div></div></div>
+  <div id="ctl"><button id="play" aria-label="play"></button><button id="prev" aria-label="previous">⏮</button><button id="next" aria-label="next">⏭</button><select id="rate"></select><span id="rnow"></span><span class="grow"></span><span id="hint" data-i="hint"></span><button id="snd"></button><button id="rst" data-i="reset"></button><button id="fs" data-i="full"></button></div>
+</footer>
+<script src="../starship/lib/three.min.js"></script><script src="../starship/tex.js"></script><script src="../starship/people.js"></script>
+<script src="data.js"></script><script src="rockets.js"></script><script src="store.js"></script><script src="sim-flight.js"></script><script src="sim-scene.js"></script><script src="sim-app.js"></script>
+</body></html>
