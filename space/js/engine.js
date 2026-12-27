@@ -11,6 +11,7 @@ const Space = (function () {
   const keys = { left: false, right: false, gas: false, brake: false, boost: false };
   let W = 0, H = 0, dpr = 1, raf = 0, run = null;
   const TAU = Math.PI * 2, hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >> 13)) * 1274126177 | 0; return ((h ^ (h >> 16)) >>> 0) / 4294967296; };
+  const GEARS = [1, 30, 600, 12000], GEARTHR = [0, 2500, 20000, 200000], GEARNAME = ['巡航 ×1', '曲速 ×30', '曲速 ×600', '曲速 ×12000'];
   const avatars = {};
   function avatar(d) { if (d.img && !avatars[d.id]) { const i = new Image(); i.src = d.img; avatars[d.id] = i; } return avatars[d.id]; }
   function resize() { dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; }
@@ -54,7 +55,7 @@ const Space = (function () {
     const world = buildWorld(missionId), st = world.start, co = DRIVERS.filter(d => d !== drv)[1];
     if (opts && opts.from) { const b = world.objs.find(o => o.id === opts.from); if (b) { const a = Math.atan2(b.y, b.x), d = b.r + (b.k === 'sun' ? 700 : 420); st.x = b.x + Math.cos(a) * d; st.y = b.y + Math.sin(a) * d; st.a = a; if (b.id === 'moon') { st.x = b.x + 120; st.y = b.y - 60; } } }   // 从指定天体附近出发
     run = { C, C0, drv, co, world, opts: opts || {}, view: (opts && opts.view) || 'god', t: 0, time: 0, count: 3, last: performance.now(), score: 0, learned: [], toast: 0, hit: 0, shake: 0, flash: 0,
-      me: { x: st.x, y: st.y, a: st.a, vx: 0, vy: 0, speed: 0 }, shield: C.shield, fuel: C.fuel, boosting: false, dead: 0, cp: { x: st.x, y: st.y, a: st.a }, done: false, sky: [], missionId, rot: 0 };
+      me: { x: st.x, y: st.y, a: st.a, vx: 0, vy: 0, speed: 0 }, shield: C.shield, fuel: C.fuel, boosting: false, dead: 0, cp: { x: st.x, y: st.y, a: st.a }, done: false, sky: [], missionId, rot: 0, gear: 0, gearReq: 0, zoom: 0.5, landing: null, canLand: null };
     for (let i = 0; i < 260; i++) run.sky.push([Math.random() * TAU, (Math.random() - 0.5) * 1.1, Math.random() * 1.6 + 0.4, Math.random()]);
     run.stops = world.objs.filter(o => o.stop); run.stops.forEach(o => { o.visited = false; });
     DRIVERS.forEach(avatar);
@@ -68,18 +69,33 @@ const Space = (function () {
     const me = run.me, C = run.C;
     if (keys.left) me.a -= C.turn * 2.1 * dt; if (keys.right) me.a += C.turn * 2.1 * dt;
     run.boosting = keys.boost && run.fuel > 2 && keys.gas;
-    const pw = C.thrust * 330 * (run.boosting ? C.boost : 1);
+    const G = GEARS[run.gear], pw = C.thrust * 330 * (run.boosting ? C.boost : 1) * G;
     if (keys.gas) { me.vx += Math.cos(me.a) * pw * dt; me.vy += Math.sin(me.a) * pw * dt; }
-    if (keys.brake) { const k = Math.exp(-2.2 * C.brake * dt); me.vx *= k; me.vy *= k; }
+    if (keys.brake) { const k = Math.exp(-2.2 * C.brake * (run.gear ? 2.5 : 1) * dt); me.vx *= k; me.vy *= k; }
     const dr = Math.exp(-0.10 * dt); me.vx *= dr; me.vy *= dr;          // 太空里几乎没有阻力:松开油门会一直滑行
-    const sp = Math.hypot(me.vx, me.vy), vmax = C.maxv * (run.boosting ? 1.7 : 1);
+    const sp = Math.hypot(me.vx, me.vy), vmax = C.maxv * (run.boosting ? 1.7 : 1) * G;
     if (sp > vmax) { const k = 1 - Math.min(1, 3 * dt) * (1 - vmax / sp); me.vx *= k; me.vy *= k; }
     if (run.boosting) run.fuel = Math.max(0, run.fuel - 26 * dt); else run.fuel = Math.min(C.fuel, run.fuel + 9 * dt);
     me.x += me.vx * dt; me.y += me.vy * dt; me.speed = Math.hypot(me.vx, me.vy);
   }
   function damage(n) { run.shield = Math.max(0, run.shield - n * run.C.dmg); run.hit = 0.6; run.shake = 0.3; run.flash = 1; }
+  function limitGear() {                    // 宇宙漫游:离天体越近,允许的曲速挡位越低
+    if (run.missionId !== 'universe') { run.gear = 0; return; }
+    const me = run.me; let D = 1e12;
+    for (const o of run.world.objs) { if (o.k === 'rock' || o.k === 'belt' || o.k === 'label' || !(o.stop || o.k === 'sun')) continue; const d = Math.hypot(me.x - o.x, me.y - o.y) - o.r * (o.k === 'galaxy' || o.k === 'neb' ? 0.1 : 1); if (d < D) D = d; }
+    let ok = 0; for (let g = 1; g < GEARS.length; g++) if (D > GEARTHR[g]) ok = g;
+    const want = Math.min(run.gearReq, ok);
+    if (run.gearReq > ok && run.gear > ok) toast('🛑 接近天体,自动减速到 ' + GEARNAME[ok], 1800);
+    run.gear = want;
+  }
+  function gearSet(g) { if (!run) return; if (run.missionId !== 'universe') { toast('⚡ 曲速在「宇宙漫游」任务里才能用', 2200); return; } run.gearReq = Math.max(0, Math.min(GEARS.length - 1, g)); }
+  function gearUp() { if (run) gearSet(run.gearReq >= GEARS.length - 1 ? 0 : run.gearReq + 1); }
+  function land() {
+    if (!run || run.landing || !run.canLand) { if (run && !run.landing) toast('🛬 先飞到行星旁边,并把速度降到很慢,再按 L 着陆', 2600); return; }
+    run.landing = { o: run.canLand, t: 0 }; toast('🛬 着陆 <b>' + run.canLand.name.zh + '</b>!落地后,火箭变成赛车', 3000);
+  }
   function interact(dt) {
-    const me = run.me; run.hit = Math.max(0, run.hit - dt); run.flash = Math.max(0, run.flash - dt * 2.5);
+    const me = run.me; run.canLand = null; run.hit = Math.max(0, run.hit - dt); run.flash = Math.max(0, run.flash - dt * 2.5);
     for (const o of run.world.objs) {
       if (o.k === 'rock' || o.k === 'planet' || o.k === 'sun') {
         const dx = me.x - o.x, dy = me.y - o.y, d = Math.hypot(dx, dy) || 1, R = o.r + 16;
@@ -89,6 +105,7 @@ const Space = (function () {
           if (run.hit <= 0) { damage(o.k === 'sun' ? 40 : Math.min(40, 6 + me.speed * (o.k === 'rock' ? .035 : .05))); if (o.k !== 'sun') run.score = Math.max(0, run.score - 5); toast('💥 撞到了' + (o.name ? o.name.zh : '岩石') + '!护盾 −', 1200); } }
         if (o.k === 'sun' && d < R + 380 && run.hit <= 0 && d >= R) { damage(2 * dt * 30); run.hit = 0.1; }   // 太阳附近很烫:护盾持续下降
       }
+      if (o.land) { const e = Math.hypot(me.x - o.x, me.y - o.y) - o.r; if (e < 170 && me.speed < 160 && run.gear === 0) run.canLand = o; }
       if (o.stop && !o.visited) {
         let near = false;
         if (o.k === 'belt') { const d = Math.hypot(me.x, me.y); near = d > o.r0 && d < o.r1; }
@@ -119,8 +136,9 @@ const Space = (function () {
     ctx.restore();
   }
   function god() {
-    const me = run.me, z = 0.5 - Math.min(0.2, me.speed / 3300), cx = me.x, cy = me.y, w2s = (x, y) => [(x - cx) * z + W / 2, (y - cy) * z + H / 2];
+    const me = run.me, z = run.missionId === 'universe' ? (run.zoom += (0.5 / (1 + Math.pow(me.speed / 700, 0.9)) - run.zoom) * Math.min(1, 0.05 * 60 * 0.05 * 3), run.zoom) : 0.5 - Math.min(0.2, me.speed / 3300), cx = me.x, cy = me.y, w2s = (x, y) => [(x - cx) * z + W / 2, (y - cy) * z + H / 2];
     ctx.fillStyle = '#02030a'; ctx.fillRect(0, 0, W, H); sky2d(cx, cy);
+    if (run.gear > 0 && me.speed > 800) { const L = Math.min(260, 40 + Math.log10(me.speed) * 40), ux = me.vx / me.speed, uy = me.vy / me.speed; ctx.strokeStyle = 'rgba(190,210,255,.5)'; ctx.lineWidth = 1.5; for (let i = 0; i < 46; i++) { const h1 = hash(i, 3), h2 = hash(i, 9), x = h1 * W, y = h2 * H; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - ux * L * (.4 + h1), y - uy * L * (.4 + h1)); ctx.stroke(); } }
     const sx = run.shake > 0 ? (Math.random() - .5) * 14 : 0; ctx.save(); ctx.translate(sx, sx);
     // 轨道线
     run.world.orbits.forEach(r => { const [x, y] = w2s(0, 0); ctx.strokeStyle = 'rgba(120,140,200,.16)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, r * z, 0, 7); ctx.stroke(); });
@@ -133,7 +151,7 @@ const Space = (function () {
       if (o.k === 'belt') continue; const [x, y] = w2s(o.x, o.y), r = Math.max(o.k === 'star' ? 5 : 1.5, o.r * z), pad = r * 2.2 + 80; if (x < -pad || x > W + pad || y < -pad || y > H + pad) continue;
       if (o.k === 'label') { ctx.font = '700 22px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = o.col; ctx.globalAlpha = .8; ctx.fillText(o.name.zh + ' ' + o.name.en, x, y); ctx.globalAlpha = 1; continue; }
       body(o, x, y, r);
-      if (o.name && o.k !== 'rock') label(o, x, y + r + 20, o.k === 'sun' || o.k === 'planet' ? 15 : 14);
+      if (o.name && o.k !== 'rock' && !(run.missionId === 'universe' && (o.k === 'planet' || o.k === 'sun') && z < 0.12)) label(o, x, y + r + 20, o.k === 'sun' || o.k === 'planet' ? 15 : 14);
       if (tgt && tgt.o === o) { ctx.strokeStyle = '#ffb454'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r + 14 + 4 * Math.sin(run.t * 6), 0, 7); ctx.stroke(); }
     }
     shipShape(run.C0, me.a, W / 2, H / 2, 1.15, keys.gas ? (run.boosting ? 1.6 : 0.8) : 0);
@@ -142,7 +160,17 @@ const Space = (function () {
     if (tgt) { const a = Math.atan2(tgt.y - me.y, tgt.x - me.x); ctx.save(); ctx.translate(W / 2 + Math.cos(a) * 90, H / 2 + Math.sin(a) * 90); ctx.rotate(a); ctx.fillStyle = '#ffb454'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -9); ctx.lineTo(-8, 9); ctx.fill(); ctx.restore(); }
     minimap(tgt);
   }
+  function minimapU(tgt) {
+    const R = Math.min(80, W * .16), cx0 = W - R - 12, cy0 = 58 + R, LM = Math.log10(1 + 8e6), pt = (x, y) => { const d = Math.hypot(x, y), a = Math.atan2(y, x), r = Math.log10(1 + d) / LM * R; return [cx0 + Math.cos(a) * r, cy0 + Math.sin(a) * r]; };
+    ctx.fillStyle = 'rgba(4,8,24,.72)'; ctx.strokeStyle = 'rgba(120,150,230,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx0, cy0, R, 0, 7); ctx.fill(); ctx.stroke();
+    [1e4, 1e5, 1e6].forEach(d => { ctx.strokeStyle = 'rgba(120,150,230,.22)'; ctx.beginPath(); ctx.arc(cx0, cy0, Math.log10(1 + d) / LM * R, 0, 7); ctx.stroke(); });
+    run.world.objs.forEach(o => { if (!o.stop || o.k === 'belt' || o.k === 'rock') return; const [x, y] = pt(o.x, o.y); ctx.fillStyle = o.visited ? '#7CFFB2' : (o.k === 'galaxy' ? '#b9c4ff' : o.k === 'neb' ? '#ff7ac0' : o.k === 'star' ? '#ffe9a8' : '#9aa7c7'); ctx.fillRect(x - 1.5, y - 1.5, 3, 3); });
+    if (tgt && Math.floor(run.t * 3) % 2) { const [x, y] = pt(tgt.x, tgt.y); ctx.strokeStyle = '#ffb454'; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.stroke(); }
+    const [mx, my] = pt(run.me.x, run.me.y); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(mx, my, 3, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(190,205,240,.8)'; ctx.font = '11px system-ui'; ctx.textAlign = 'center'; ctx.fillText('对数地图', cx0, cy0 + R + 12);
+  }
   function minimap(tgt) {
+    if (run.missionId === 'universe') return minimapU(tgt);
     const E = run.world.extent, w = Math.min(170, W * .32), h = w * (E.y1 - E.y0) / (E.x1 - E.x0), x0 = W - w - 12, y0 = 58, mx = x => x0 + (x - E.x0) / (E.x1 - E.x0) * w, my = y => y0 + (y - E.y0) / (E.y1 - E.y0) * h;
     ctx.fillStyle = 'rgba(4,8,24,.72)'; ctx.strokeStyle = 'rgba(120,150,230,.6)'; ctx.lineWidth = 1.5; ctx.fillRect(x0, y0, w, h); ctx.strokeRect(x0, y0, w, h);
     run.world.objs.forEach(o => { if (o.k === 'rock' || o.k === 'belt' || o.k === 'label') return; ctx.fillStyle = o.visited ? '#7CFFB2' : (o.k === 'sun' ? '#ffcc44' : o.k === 'star' ? '#ffe9a8' : o.k === 'neb' ? '#ff7ac0' : o.k === 'galaxy' ? '#b9c6ff' : '#9fc3ff'); ctx.beginPath(); ctx.arc(mx(o.x), my(o.y), o.k === 'sun' ? 3 : 2, 0, 7); ctx.fill(); });
@@ -162,7 +190,7 @@ const Space = (function () {
     ctx.save(); ctx.beginPath(); ctx.moveTo(W * .08, wn.t); ctx.lineTo(W * .92, wn.t); ctx.lineTo(W * .985, wn.b); ctx.lineTo(W * .015, wn.b); ctx.closePath(); ctx.clip();
     ctx.fillStyle = '#02030a'; ctx.fillRect(0, 0, W, H);
     const bg = ctx.createLinearGradient(0, hz - 120, 0, hz + 120); bg.addColorStop(0, 'rgba(60,70,140,0)'); bg.addColorStop(.5, 'rgba(90,100,180,.12)'); bg.addColorStop(1, 'rgba(60,70,140,0)'); ctx.fillStyle = bg; ctx.fillRect(0, hz - 120, W, 240);   // 银河光带
-    const spd = me.speed / run.C.maxv, streak = spd * (run.boosting ? 60 : 24);
+    const spd = Math.min(2, me.speed / run.C.maxv), streak = spd * (run.boosting ? 60 : 24);
     for (const s of run.sky) { let d = s[0] - me.a; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > 1.2) continue; const x = W / 2 + d * fo, y = hz - s[1] * fo * .9; ctx.globalAlpha = .4 + .6 * s[3]; ctx.fillStyle = s[3] > .8 ? '#ffe9b0' : '#fff';
       if (streak > 3) { const dx = x - W / 2, dy = y - hz, L = Math.hypot(dx, dy) || 1; ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = s[2] * .8; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + dx / L * streak * s[2], y + dy / L * streak * s[2]); ctx.stroke(); } else ctx.fillRect(x, y, s[2], s[2]); }
     ctx.globalAlpha = 1;
@@ -172,7 +200,7 @@ const Space = (function () {
     const tgt = nextTarget();
     for (const [o, p] of list) { const r = Math.min(2400, Math.max(o.k === 'star' ? 6 : 1.2, o.r * fo / p.f)); if (p.sx < -r - 60 || p.sx > W + r + 60 || p.sy < -r - 60 || p.sy > H + r + 60) continue;
       body(o, p.sx, p.sy, r);
-      if (o.name && o.k !== 'rock' && p.f < 9000 && r > 4) label(o, p.sx, Math.max(wn.t + 34, p.sy - Math.min(r, 400) - 14), Math.max(16, Math.min(40, 16 + r / 8)));
+      if (o.name && o.k !== 'rock' && p.f < (run.missionId === 'universe' ? 1e8 : 9000) && r > 4) label(o, p.sx, Math.max(wn.t + 34, p.sy - Math.min(r, 400) - 14), Math.max(16, Math.min(40, 16 + r / 8)));
       if (tgt && tgt.o === o) { ctx.strokeStyle = '#ffb454'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.arc(p.sx, p.sy, Math.min(500, r + 22), 0, 7); ctx.stroke(); ctx.setLineDash([]); } }
     // 星座连线(两端都在前方时)
     run.world.lines.forEach(l => { const a = proj(me, l[0].x, l[0].y, l[0].z, fo, hz), b = proj(me, l[1].x, l[1].y, l[1].z, fo, hz); if (!a || !b) return; const on = l[0].visited && l[1].visited; ctx.strokeStyle = on ? 'rgba(255,240,160,.9)' : 'rgba(180,200,255,.22)'; ctx.lineWidth = on ? 3 : 1; ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke(); });
@@ -224,16 +252,18 @@ const Space = (function () {
   // ---------- 5. 主循环 ----------
   function hud() {
     const tgt = nextTarget(), left = run.stops.filter(o => !o.visited).length;
-    document.getElementById('hud').innerHTML = '<span>' + run.C0.name + ' · ' + Math.round(run.me.speed * 8) + ' km/s</span><span>' + run.time.toFixed(0) + ' 秒</span><span>得分 ' + run.score + '</span><span>已到访 ' + (run.stops.length - left) + ' / ' + run.stops.length + '</span><span>🎯 ' + (tgt ? tgt.o.name.zh + '(' + Math.round(tgt.d / 10) * 10 + ')' : '全部完成!') + '</span>';
+    document.getElementById('hud').innerHTML = '<span>' + run.C0.name + ' · ' + Math.round(run.me.speed * 8).toLocaleString() + ' km/s</span>' + (run.missionId === 'universe' ? '<span>⚡ ' + GEARNAME[run.gear] + '</span>' : '') + (run.canLand ? '<span style="background:#16a34a;color:#fff">🛬 按 L 着陆 ' + run.canLand.name.zh + '</span>' : '') + '<span>' + run.time.toFixed(0) + ' 秒</span><span>得分 ' + run.score + '</span><span>已到访 ' + (run.stops.length - left) + ' / ' + run.stops.length + '</span><span>🎯 ' + (tgt ? tgt.o.name.zh + '(' + Math.round(tgt.d / 10) * 10 + ')' : '全部完成!') + '</span>';
   }
   function frame(now) {
     const dt = Math.min(0.05, (now - run.last) / 1000); run.last = now; run.t += dt;
     if (run.count > 0) { run.count -= dt; document.getElementById('count').textContent = run.count > 0 ? Math.ceil(run.count) : 'GO!'; }
     else { run.time += dt; run.count -= dt; document.getElementById('count').textContent = run.count > -0.8 ? 'GO!' : ''; }
-    if (run.count <= 0 && !run.done) { physics(dt); interact(dt); } else if (run.done) { run.me.vx *= .98; run.me.vy *= .98; run.me.x += run.me.vx * dt; run.me.y += run.me.vy * dt; run.me.speed = Math.hypot(run.me.vx, run.me.vy); }
+    if (run.landing) { const L = run.landing, o = L.o; L.t += dt; run.me.x += (o.x - run.me.x) * dt * 1.4; run.me.y += (o.y - run.me.y) * dt * 1.4; run.me.vx *= .9; run.me.vy *= .9; run.me.speed *= .9; }
+    else if (run.count <= 0 && !run.done) { limitGear(); physics(dt); interact(dt); } else if (run.done) { run.me.vx *= .98; run.me.vy *= .98; run.me.x += run.me.vx * dt; run.me.y += run.me.vy * dt; run.me.speed = Math.hypot(run.me.vx, run.me.vy); }
     if (run.shake > 0) run.shake -= dt;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     run.view === 'driver' ? driver() : god();
+    if (run.landing) { const a = Math.min(1, run.landing.t / 1.5); ctx.fillStyle = 'rgba(0,0,0,' + a + ')'; ctx.fillRect(0, 0, W, H); if (run.landing.t > 1.6 && !run.landing.go) { run.landing.go = true; if (run.opts.onLand) run.opts.onLand(run.landing.o.id); } }
     hud(); document.getElementById('env').style.display = run.view === 'driver' ? 'none' : '';
     if (run.done && !run.ended) { run.doneT -= dt; if (run.doneT <= 0) { run.ended = true; endMission(); } }
     raf = requestAnimationFrame(frame);
@@ -247,5 +277,5 @@ const Space = (function () {
   }
   function stop() { cancelAnimationFrame(raf); run = null; }
   function setView(v) { if (run) run.view = v; }
-  return { start, stop, keys, setView, getView: () => run ? run.view : 'god', debug: () => run };
+  return { start, stop, keys, setView, land, gearUp, gearSet, getView: () => run ? run.view : 'god', debug: () => run };
 })();

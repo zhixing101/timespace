@@ -228,10 +228,19 @@ const Race = (function () {
     ctx.save(); ctx.scale(CS, CS);
     if (c.def.hover) { ctx.fillStyle = 'rgba(56,189,248,.35)'; ctx.beginPath(); ctx.ellipse(0, 0, 34, 20, 0, 0, 7); ctx.fill(); }
     ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(-23, -10, 48, 26);                              // 影子
+    if (c.def.id === 'rocket') {                                                                    // 火箭车:火箭箭身 + 四个轮子 + 尾翼
+      ctx.fillStyle = '#1f2937'; [[-18, -17], [10, -17], [-18, 12], [10, 12]].forEach(q => ctx.fillRect(q[0], q[1], 13, 5));
+      ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(-22, -11); ctx.lineTo(-30, -20); ctx.lineTo(-12, -11); ctx.fill(); ctx.beginPath(); ctx.moveTo(-22, 11); ctx.lineTo(-30, 20); ctx.lineTo(-12, 11); ctx.fill();
+      ctx.fillStyle = c.def.color; ctx.strokeStyle = '#0b1220'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(32, 0); ctx.quadraticCurveTo(16, -14, -24, -11); ctx.lineTo(-24, 11); ctx.quadraticCurveTo(16, 14, 32, 0); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(32, 0); ctx.quadraticCurveTo(26, -7, 18, -8); ctx.lineTo(18, 8); ctx.quadraticCurveTo(26, 7, 32, 0); ctx.fill();
+      ctx.fillStyle = '#0b1220'; ctx.beginPath(); ctx.arc(4, 0, 8, 0, 7); ctx.fill();
+      if (Math.hypot(c.vx, c.vy) > 80) { ctx.fillStyle = 'rgba(255,170,60,.85)'; ctx.beginPath(); ctx.moveTo(-24, -6); ctx.lineTo(-24 - 10 - Math.random() * 8, 0); ctx.lineTo(-24, 6); ctx.fill(); }
+    } else {
     ctx.fillStyle = c.def.color; ctx.fillRect(-24, -13, 48, 26);
     ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(-24, -13, 48, 5);                         // 车身高光
     ctx.fillStyle = '#0b1220'; ctx.fillRect(2, -9, 14, 18); ctx.fillStyle = '#fff3a0'; ctx.fillRect(22, -10, 3, 5); ctx.fillRect(22, 5, 3, 5);
     ctx.fillStyle = '#ff3b3b'; ctx.fillRect(-25, -11, 2, 4); ctx.fillRect(-25, 7, 2, 4);             // 尾灯
+    }
     if (c.isPlayer) { ctx.strokeStyle = PCOL[c.pidx]; ctx.lineWidth = 3; ctx.strokeRect(-24, -13, 48, 26); }
     ctx.restore();
     if (c.driver) { ctx.rotate(-c.a - run.rot); ctx.translate(-3, 0); drawAvatar(c.driver, run.view === 'driver' ? 24 : 20); }   // 头像保持正立

@@ -4,13 +4,15 @@
  */
 (function () {
   const $ = id => document.getElementById(id);
-  let car = 'spark';
+  const QS = new URLSearchParams(location.search), RET = QS.get('ret') === 'space';
+  let car = 'spark'; if (CARS.some(c => c.id === QS.get('car'))) car = QS.get('car');
   let planet = new URLSearchParams(location.search).get('planet');
   if (!PLANETS[planet]) planet = 'earth';                 // 从“时空漫游”跳转时可带 ?planet=mars
 
   // 驾驶员卡片(小鸟用照片头像,其余用 emoji)与视角
   let driver = 'bird', view = 'god';
   try { driver = localStorage.getItem('race-driver') || driver; view = localStorage.getItem('race-view') || view; } catch (e) {}
+  if (DRIVERS.some(d => d.id === QS.get('driver'))) driver = QS.get('driver');
   if (!DRIVERS.some(d => d.id === driver)) driver = 'bird';
   if (view !== 'god' && view !== 'driver') view = 'god';
   DRIVERS.forEach(d => {
@@ -132,4 +134,12 @@
     b.onpointerdown = e => { Race.keys[k] = true; e.preventDefault(); };
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, () => { Race.keys[k] = false; }));
   });
+  // 从「星际旅行」着陆而来:显示“起飞回太空”,并自动开始(?auto=1)
+  if (RET) {
+    const back = '../space/index.html?resume=1&from=' + planet + '&craft=' + (QS.get('craft') || 'rocket') + '&driver=' + driver + '&mission=' + (QS.get('mission') || 'solar') + '&view=' + (QS.get('view') || 'god');
+    const go = () => { Race.stop(); Music.stop(); location.href = back; };
+    $('lift').hidden = false; $('lift').onclick = go; $('liftEnd').hidden = false; $('liftEnd').href = back;
+    const n = document.createElement('p'); n.style.cssText = 'background:#14532d;color:#fff;border-radius:10px;padding:8px 12px'; n.textContent = '🚀 你驾驶火箭降落在「' + PLANETS[planet].name + '」!火箭现在是一辆赛车(火箭车),开一圈再起飞吧。'; $('setup').insertBefore(n, $('setup').children[1]);
+  }
+  if (QS.get('auto') === '1') begin();
 })();
