@@ -5,8 +5,10 @@
  */
 const IUI = {
   title: ['室内漫游', '室内めぐり', 'Indoor Tour'], back: ['← 回到街上', '← 街へ戻る', '← Back to street'], home: ['🏠 进入室内', '🏠 室内へ', '🏠 Go indoors'],
+  view1: ['👁 第一人称', '👁 一人称', '👁 First person'], view3: ['🧍 跟拍', '🧍 三人称', '🧍 Follow cam'], goto: ['去哪里', '行き先', 'Go to'],
+  lapName: ['💻 笔记本电脑(点我)', '💻 ノートPC(タップ)', '💻 Laptop (tap)'], pnoName: ['🎹 钢琴(点我)', '🎹 ピアノ(タップ)', '🎹 Piano (tap)'], birdName: ['🐤 小鸟', '🐤 小鳥', '🐤 Bird'],
   skyLive: ['当地实时', '現地の今', 'Local now'], skyDay: ['☀ 白天', '☀ 昼', '☀ Day'], skyNight: ['🌙 夜晚', '🌙 夜', '🌙 Night'],
-  help: ['拖动看四周 · W A S D / 方向键走动 · 点钢琴弹奏 · 点笔记本电脑 · 点小鸟听叫声', 'ドラッグで見回す · W A S D / 矢印で歩く · ピアノ/ノートPC/小鳥をタップ', 'Drag to look · WASD / arrows to walk · Tap the piano, the laptop, the bird'],
+  help: ['拖动看四周 · W A S D / 方向键走动 · V 切换第一人称/跟拍 · 右侧平面图点一下可瞬移 · 点钢琴弹奏 · 点笔记本电脑 · 点小鸟听叫声', 'ドラッグで見回す · W A S D / 矢印で歩く · V で視点切替 · 右の間取り図をタップで移動 · ピアノ/ノートPC/小鳥をタップ', 'Drag to look · WASD / arrows to walk · V = switch view · tap the floor plan to jump · Tap the piano, the laptop, the bird'],
   sound: ['🔊 点一下页面开启声音', '🔊 画面をタップして音を出す', '🔊 Tap the page to turn on sound'],
   room: { living: ['客厅', 'リビング', 'Living room'], dining: ['餐厅', 'ダイニング', 'Dining room'], kitchen: ['厨房', 'キッチン', 'Kitchen'], hall: ['走廊', '廊下', 'Hallway'],
     bed1: ['卧室 1', '寝室 1', 'Bedroom 1'], bed2: ['卧室 2', '寝室 2', 'Bedroom 2'], study: ['书房', '書斎', 'Study'], bath: ['洗手间', 'お手洗い・浴室', 'Bathroom'], outside: ['室外', '屋外', 'Outside'] },

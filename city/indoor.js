@@ -15,7 +15,7 @@
   const cv = $('cv'), ctx = cv.getContext('2d');
   const cam = { pos: [4.2, 1.6, 4.3], yaw: Math.PI * 0.9, pitch: -0.04, fov: 1.2, near: 0.08 };
   let cid = (location.hash.slice(1) || '').toLowerCase(); if (!HOMES[cid]) cid = 'tokyo';
-  let H = null, parts = [], cols = [], night = false, sky = 'live', mode = 'walk', fly = null, roomNow = 'living';
+  let H = null, parts = [], cols = [], night = false, sky = 'live', mode = 'walk', fly = null, roomNow = 'living', view = 'third', moving = false, walkT = 0, avatar = null;
   const keys = {};
   const IN = window.IN = { M3D, cam, keys, T, P, LL, get LANG() { return LANG; }, get cid() { return cid; }, get H() { return H; }, get parts() { return parts; }, get night() { return night; }, get mode() { return mode; }, set mode(v) { mode = v; }, toast, flyTo, rooms: null };
 
@@ -226,9 +226,10 @@
     wall('x', 5.2, 0, 14, [[4.6, 5.8, 'arch'], [7.2, 8.8, 'arch'], [11, 12.2, 'door']], wc);
     wall('x', 6.4, 0, 14, [[1.6, 2.6, 'door'], [5.6, 6.6, 'door'], [9.4, 10.4, 'door'], [12.5, 13.5, 'door']], wc);
     wall('z', 4.2, 6.4, 10, [], wc); wall('z', 8.2, 6.4, 10, [], wc); wall('z', 11.6, 6.4, 10, [], wc); wall('z', 9.5, 0, 5.2, [[1.5, 3.7, 'arch']], wc);
+    avatar = add('avatar', [[]], [214, 70, 70], { solid: false, pick: false });
     if (IN.buildPlay) IN.buildPlay();
     updateSky();
-    cam.pos = [4.4, 1.6, 4.4]; cam.yaw = Math.PI * 0.85; cam.pitch = -0.03;
+    cam.pos = [3.0, 1.6, 2.8]; cam.yaw = -Math.PI / 2; cam.pitch = -0.1;
     ui();
   }
 
@@ -243,18 +244,69 @@
     });
   }
 
+
+  // ---------- 跟拍视角:小人 ----------
+  function avatarFaces() {
+    const sw = moving ? Math.sin(walkT * 9) * 0.4 : 0, g = [], limb = (x, y0, len, ang, w, col) => { const c = Math.cos(ang), sn = Math.sin(ang), d = [0, -c * len, sn * len]; g.push(tint(obox([x + 0, y0 + d[1], d[2]], [w, 0, 0], d, [0, sn * w, c * w]), col)); };
+    limb(-.09, .86, .43, sw, .07, [60, 90, 160]); limb(.09, .86, .43, -sw, .07, [60, 90, 160]);
+    g.push(tint(Bx(-.2, .85, -.1, .2, 1.4, .1), [214, 70, 70]));
+    limb(-.27, 1.36, .36, -sw, .05, [214, 70, 70]); limb(.27, 1.36, .36, sw, .05, [214, 70, 70]);
+    g.push(tint(Sp(0, 1.55, 0, .13, .14, .13, 8), [244, 206, 170]), tint(Sp(0, 1.6, -.025, .14, .13, .14, 8), [60, 40, 30]));
+    return [].concat(...g);
+  }
+  function renderCam() {
+    if (view === 'third' && mode === 'walk' && !fly) {
+      const bx = -Math.sin(cam.yaw), bz = -Math.cos(cam.yaw); let d = 2.2; for (let t = 0.2; t <= 2.2; t += 0.1) if (blocked(cam.pos[0] + bx * t, cam.pos[2] + bz * t)) { d = t - 0.15; break; }
+      if (avatar) avatar.visible = d > 0.9;
+      return { pos: [cam.pos[0] + bx * d, 1.95, cam.pos[2] + bz * d], yaw: cam.yaw, pitch: cam.pitch - 0.14, fov: cam.fov, near: cam.near };
+    }
+    if (avatar) avatar.visible = false; return cam;
+  }
+  function updateAvatar() { if (avatar && avatar.visible) avatar.faces = rotF(avatarFaces(), cam.yaw, cam.pos[0], cam.pos[2]); }
+  function drawLabels(rc) {
+    if (mode !== 'walk') return;
+    const W = cv.width, Hh = cv.height, f = Hh / 2 / Math.tan(rc.fov / 2), { fwd, right, up } = M3D.camBasis(rc), d = cv.width / innerWidth;
+    ctx.font = (13 * d) + 'px system-ui,sans-serif'; ctx.textAlign = 'center';
+    const items = [[IN.lapPos, T('lapName')], [IN.pianoPos, T('pnoName')], [IN.bird && IN.bird.pos.map((v, i) => i === 1 ? v + .45 : v), T('birdName')]];
+    items.forEach(([p, s]) => { if (!p) return; const q = [p[0] - rc.pos[0], p[1] - rc.pos[1], p[2] - rc.pos[2]], z = q[0] * fwd[0] + q[1] * fwd[1] + q[2] * fwd[2]; if (z < .4 || Math.hypot(q[0], q[2]) > 9 || roomAt(p[0], p[2]) !== roomAt(cam.pos[0], cam.pos[2])) return;
+      const x = W / 2 + (q[0] * right[0] + q[1] * right[1] + q[2] * right[2]) / z * f, y = Hh / 2 - (q[0] * up[0] + q[1] * up[1] + q[2] * up[2]) / z * f, tw = ctx.measureText(s).width + 12 * d;
+      ctx.fillStyle = '#fffd'; ctx.fillRect(x - tw / 2, y - 18 * d, tw, 20 * d); ctx.fillStyle = '#1b2440'; ctx.fillText(s, x, y - 4 * d); });
+  }
+  // ---------- 平面图(点击瞬移)----------
+  const mini = $('mini'), mctx = mini.getContext('2d'), MK = 20;
+  function drawMini() {
+    mctx.clearRect(0, 0, 280, 200); mctx.fillStyle = night ? '#141824ee' : '#f2f4f8ee'; mctx.fillRect(0, 0, 280, 200);
+    const fillC = { living: '#f6e9c8', dining: '#f3dcc0', kitchen: '#dbe8f2', hall: '#e8e8e8', bed1: '#e4dcf3', bed2: '#dcecdc', study: '#f2e0e0', bath: '#d0ecf0' };
+    mctx.font = '11px system-ui,sans-serif'; mctx.textAlign = 'center';
+    Object.keys(R).forEach(k => { const r = R[k]; mctx.fillStyle = fillC[k]; mctx.fillRect(r[0] * MK, r[1] * MK, (r[2] - r[0]) * MK, (r[3] - r[1]) * MK); mctx.strokeStyle = '#556'; mctx.lineWidth = 1.5; mctx.strokeRect(r[0] * MK, r[1] * MK, (r[2] - r[0]) * MK, (r[3] - r[1]) * MK);
+      if (k !== 'hall') { mctx.fillStyle = '#334'; mctx.fillText(P(IUI.room[k]), (r[0] + r[2]) / 2 * MK, (r[1] + r[3]) / 2 * MK - 6); } });
+    mctx.font = '15px system-ui,sans-serif'; mctx.fillText('💻', 9.7 * MK, 9.4 * MK); if (IN.pianoPos) mctx.fillText('🎹', IN.pianoPos[0] * MK + 6, IN.pianoPos[2] * MK + 5); if (IN.bird) mctx.fillText('🐤', IN.bird.pos[0] * MK, IN.bird.pos[2] * MK + 5);
+    const x = cam.pos[0] * MK, y = cam.pos[2] * MK, a = cam.yaw; mctx.fillStyle = '#e0392e'; mctx.strokeStyle = '#fff'; mctx.lineWidth = 2; mctx.beginPath();
+    mctx.moveTo(x + Math.sin(a) * 9, y + Math.cos(a) * 9); mctx.lineTo(x + Math.sin(a + 2.5) * 6, y + Math.cos(a + 2.5) * 6); mctx.lineTo(x + Math.sin(a - 2.5) * 6, y + Math.cos(a - 2.5) * 6); mctx.closePath(); mctx.fill(); mctx.stroke();
+  }
+  mini.addEventListener('click', e => { if (mode !== 'walk') return; const r = mini.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 14, z = (e.clientY - r.top) / r.height * 10; teleport(x, z); });
+  function freeNear(x, z) { for (let r = 0; r < 2; r += .2) for (let a = 0; a < 6.3; a += .6) { const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (!blocked(px, pz)) return [px, pz]; } return [x, z]; }
+  function teleport(x, z, look, after) { const [px, pz] = freeNear(x, z), yaw = look ? Math.atan2(look[0] - px, look[1] - pz) : cam.yaw; flyTo([px, 1.6, pz], yaw, -0.12, after, 1.0); }
+  const GOTO = [['living', 4.6, 4.3, [0.4, 1.4]], ['dining', 7.7, 4.4, [7.7, 2.4]], ['kitchen', 11.6, 4.3, [11.6, 0.3]], ['bed1', 2.6, 7.2, [1.2, 9.5]], ['bed2', 6.3, 7.2, [5.4, 9.5]], ['study', 9.75, 7.9, [9.75, 9.6]], ['bath', 12.4, 7.0, [12.7, 9.8]]];
+  function fillGoto() {
+    const sel = $('goto'); sel.innerHTML = '<option value="">' + T('goto') + '…</option>' + GOTO.map((g, i) => `<option value="r${i}">${P(IUI.room[g[0]])}</option>`).join('') + `<option value="lap">${T('lapName').replace(/\(.*\)/, '')}</option><option value="pno">${T('pnoName').replace(/\(.*\)/, '')}</option><option value="bird">${T('birdName')}</option>`;
+    sel.onchange = e => { const v = e.target.value; e.target.value = ''; e.target.blur(); if (mode !== 'walk') return; if (v[0] === 'r') { const g = GOTO[+v.slice(1)]; teleport(g[1], g[2], g[3]); }
+      else if (v === 'lap') teleport(9.75, 8.6, [9.7, 9.55], () => IN.enterLaptop && IN.enterLaptop()); else if (v === 'pno') teleport(IN.pianoPos[0] + .9, IN.pianoPos[2], [IN.pianoPos[0], IN.pianoPos[2]], () => IN.enterPiano && IN.enterPiano());
+      else if (v === 'bird') { const b = IN.bird.pos; teleport(b[0] - 1.4, b[2] - 1.4, [b[0], b[2]]); } };
+  }
+
   // ---------- 绘制 ----------
   function resize() { const d = Math.min(devicePixelRatio || 1, 1.5); cv.width = innerWidth * d; cv.height = innerHeight * d; }
   addEventListener('resize', resize); resize();
-  function drawSky() {
+  function drawSky(cam) {
     const W = cv.width, Hh = cv.height, f = Hh / 2 / Math.tan(cam.fov / 2), hy = Hh / 2 + Math.tan(cam.pitch) * f;
     const top = night ? '#050a1c' : '#5aa6ee', fog = night ? '#1a2038' : '#cfe3f4';
     const g = ctx.createLinearGradient(0, hy - Hh, 0, hy); g.addColorStop(0, top); g.addColorStop(1, fog);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh);
   }
   function frame() {
-    drawSky();
-    M3D.render(ctx, parts, cam, { ambient: night ? 0.62 : 0.7, headlight: true });
+    const rc = renderCam(); drawSky(rc); updateAvatar();
+    M3D.render(ctx, parts, rc, { ambient: night ? 0.62 : 0.7, headlight: true }); drawLabels(rc); drawMini();
   }
 
   // ---------- 移动 ----------
@@ -272,6 +324,7 @@
     if (keys.w || keys.ArrowUp || keys.fwd) f++; if (keys.s || keys.ArrowDown || keys.back) f--; if (keys.a) s--; if (keys.d) s++;
     if (keys.ArrowLeft || keys.left) t--; if (keys.ArrowRight || keys.right) t++;
     cam.yaw += t * 1.5 * dt;
+    moving = !!(f || s); if (moving) walkT += dt;
     if (f || s) {
       const nx = cam.pos[0] + (Math.sin(cam.yaw) * f + Math.cos(cam.yaw) * s) * sp, nz = cam.pos[2] + (Math.cos(cam.yaw) * f - Math.sin(cam.yaw) * s) * sp;
       if (!blocked(nx, nz)) { cam.pos[0] = nx; cam.pos[2] = nz; } else if (!blocked(nx, cam.pos[2])) cam.pos[0] = nx; else if (!blocked(cam.pos[0], nz)) cam.pos[2] = nz;
@@ -300,7 +353,7 @@
   addEventListener('keydown', e => {
     if (IN.onKey && IN.onKey(e, true)) return;
     if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
-    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; keys[k] = true; if (k.startsWith('Arrow') || k === ' ') e.preventDefault();
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (k === 'v' && mode === 'walk') { view = view === 'third' ? 'first' : 'third'; ui(); } keys[k] = true; if (k.startsWith('Arrow') || k === ' ') e.preventDefault();
   });
   addEventListener('keyup', e => { if (IN.onKey && IN.onKey(e, false)) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; keys[k] = false; });
   addEventListener('blur', () => Object.keys(keys).forEach(k => keys[k] = false));
@@ -315,6 +368,7 @@
     $('cities').querySelectorAll('button').forEach(b => b.onclick = () => { if (IN.closeAll) IN.closeAll(); build(b.dataset.c); location.hash = b.dataset.c; });
     $('skies').innerHTML = ['live', 'day', 'night'].map(k => `<button data-s="${k}" class="${k === sky ? 'on' : ''}">${T('sky' + k[0].toUpperCase() + k.slice(1))}</button>`).join('');
     $('skies').querySelectorAll('button').forEach(b => b.onclick = () => { sky = b.dataset.s; updateSky(); ui(); });
+    $('vw').textContent = view === 'third' ? T('view3') : T('view1'); $('vw').onclick = () => { view = view === 'third' ? 'first' : 'third'; ui(); }; fillGoto();
     if (IN.uiPlay) IN.uiPlay();
   }
   document.querySelectorAll('.langs button').forEach(b => b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('ts-lang', LANG); } catch (e) {} ui(); });

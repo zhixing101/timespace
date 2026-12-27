@@ -11,6 +11,8 @@
 <link rel="stylesheet" href="../css/m3d.css">
 <style>
   #cv { cursor: grab; }
+  #mini { width:280px; height:200px; right:10px; top:calc(100px + env(safe-area-inset-top,0px)); cursor:pointer; }
+  @media (max-width:640px) { #mini { display:block !important; width:170px; height:122px; top:auto; bottom:150px; } }
   #pno { position:fixed; z-index:7; left:0; right:0; bottom:0; padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px)); background:var(--card); border-top:1px solid var(--bd); }
   #pno .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:6px; }
   #pno .row .mut { flex:1 1 260px; }
@@ -51,11 +53,14 @@
   <a href="index.html" id="back" class="btnlink"></a>
   <h1>🏠 <span id="ttl"></span></h1>
   <span class="bar" id="cities"></span>
+  <span class="bar"><button id="vw"></button></span>
+  <select id="goto"></select>
   <span class="bar" id="skies"></span>
   <span class="sp"></span>
   <span class="langs"><button data-l="zh">中</button><button data-l="ja">日</button><button data-l="en">EN</button></span>
   <span data-theme-slot></span>
 </header>
+<canvas id="mini" width="280" height="200"></canvas>
 <div id="hud"></div>
 <div id="card" hidden></div>
 <div id="touch">

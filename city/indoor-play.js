@@ -37,7 +37,7 @@
 
   function buildPiano() {
     const kind = IN.H.piano.kind, col = IN.H.piano.col, fx = kind === 'upright' ? 0.66 : 2.5, fz = kind === 'upright' ? 1.25 : 1.4;
-    pi = { kind, fx, fz, open: 0, target: 0, keys: {}, col };
+    IN.pianoPos = [fx - .3, 1.35, fz]; pi = { kind, fx, fz, open: 0, target: 0, keys: {}, col };
     if (kind === 'upright') add('piano', [Bx(fx - .62, 0, fz - .75, fx, 1.25, fz + .75), Bx(fx, .5, fz - .72, fx + .27, .9, fz - .68), Bx(fx, .5, fz + .68, fx + .27, .9, fz + .72), Bx(fx, .5, fz - .7, fx + .27, .7, fz + .7)], col, { tip: IN.H.piano.name });
     else {
       add('piano', [Bx(fx - 1.1, .62, fz - .75, fx, .85, fz + .75), Bx(fx - 2.0, .62, fz - .55, fx - 1.1, .85, fz + .55), Bx(fx, .5, fz - .7, fx + .27, .7, fz + .7), Bx(fx, .5, fz - .72, fx + .27, .86, fz - .68), Bx(fx, .5, fz + .68, fx + .27, .86, fz + .72),
@@ -178,7 +178,7 @@
   const IUIb = IUI; // 别名,避免被覆盖
 
   // ================= 挂钩 =================
-  IN.bird = bird;
+  IN.bird = bird; IN.enterLaptop = enterLaptop; IN.enterPiano = enterPiano; IN.lapPos = [LX, 1.05, LZ];
   IN.buildPlay = () => { stopSong(); buildPiano(); buildLaptop(); buildBird(); buildKb(); songBtns(); laptopUi(); };
   IN.tick = (dt, t) => {
     if (pi) { const o = pi.open; pi.open += Math.sign(pi.target - o) * Math.min(Math.abs(pi.target - o), dt * 1.3); if (pi.open !== o) setLid(); }
