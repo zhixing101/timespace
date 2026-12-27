@@ -266,6 +266,7 @@
     $('cities').querySelectorAll('button').forEach(b => b.onclick = () => { build(CITIES[+b.dataset.c]); location.hash = CITIES[+b.dataset.c].id; });
     $('skies').innerHTML = ['live', 'day', 'night'].map(k => `<button data-s="${k}" class="${k === sky ? 'on' : ''}">${T('sky' + k[0].toUpperCase() + k.slice(1))}</button>`).join('');
     $('skies').querySelectorAll('button').forEach(b => b.onclick = () => { sky = b.dataset.s; parts._nightSet = false; updateSky(); ui(); if (card) showCard(card); });
+    $('goIn').textContent = T('home'); $('goIn').href = 'indoor.html#' + city.id;
     $('mWalk').classList.toggle('on', mode === 'walk'); $('mDrone').classList.toggle('on', mode === 'drone');
   }
   document.querySelectorAll('.langs button').forEach(b => b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('ts-lang', LANG); } catch (e) {} ui(); fillGoto(); if (card) showCard(card); });

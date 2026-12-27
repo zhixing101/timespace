@@ -30,3 +30,6 @@ button.on { background:var(--acc); color:var(--onacc); border-color:var(--acc); 
 #touch { position:fixed; z-index:4; left:10px; bottom:calc(90px + env(safe-area-inset-bottom,0px)); display:none; grid-template-columns:repeat(3,48px); gap:6px; }
 #touch button { height:48px; font-size:18px; padding:0; opacity:.85; }
 @media (pointer:coarse) { #touch { display:grid; } }
+
+.btnlink { display:inline-block; padding:5px 10px; border:1px solid var(--bd); border-radius:9px; background:var(--btn); color:var(--fg); text-decoration:none; }
+.btnlink:hover { background:var(--btnh); }

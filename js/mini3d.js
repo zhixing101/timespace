@@ -112,7 +112,7 @@ const M3D = (() => {
         const lit = amb + (1 - amb) * Math.max(0, dot(q.n, LIGHT)) + (o.headlight ? 0.25 * Math.max(0, -dot(q.n, fwd)) : 0);
         let col = (q.col || p.color).map(x => Math.min(255, x * lit + p.glow * 90));
         if (fogFar) { const t = Math.min(1, Math.pow(z / fogFar, 1.4)); col = col.map((x, i) => x + (fog[i] - x) * t); }
-        list.push({ z, sp, col, a: p.alpha, p });
+        list.push({ z: z + (p.zb || 0), sp, col, a: p.alpha, p });   // p.zb:深度偏移(室内的地板/墙面/远景排在家具后面)
       }
     }
     list.sort((a, b) => b.z - a.z);

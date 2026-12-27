@@ -159,6 +159,7 @@ const CITIES = [
 ];
 
 const CUI = {
+  home: ['🏠 进入室内', '🏠 室内へ', '🏠 Go indoors'],
   title: ['城市漫游', '街めぐり', 'City Walk'], back: ['← 时空漫游', '← 時空めぐり', '← Space-Time Tour'],
   walk: ['🚶 步行', '🚶 歩く', '🚶 Walk'], drone: ['🚁 无人机', '🚁 ドローン', '🚁 Drone'],
   skyLive: ['当地实时', '現地の今', 'Local now'], skyDay: ['☀ 白天', '☀ 昼', '☀ Day'], skyNight: ['🌙 夜晚', '🌙 夜', '🌙 Night'],
