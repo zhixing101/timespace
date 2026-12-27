@@ -153,6 +153,7 @@ const Race = (function () {
     }
     for (const c of run.cars) {
       if (c.cool > 0) c.cool -= dt; if (c.ccool > 0) c.ccool -= dt; if (c.shake > 0) c.shake -= dt;
+      if (c.remote) continue;
       for (const o of run.obst) for (const q of circles(c)) {
         const dx = q[0] - o.x, dy = q[1] - o.y, d = Math.hypot(dx, dy), R = o.r + RC;
         if (d < R) {
@@ -235,6 +236,10 @@ const Race = (function () {
     ctx.restore();
     if (c.driver) { ctx.rotate(-c.a - run.rot); ctx.translate(-3, 0); drawAvatar(c.driver, run.view === 'driver' ? 24 : 20); }   // 头像保持正立
     ctx.restore();
+    if (c.remote || (run.net && c.isPlayer)) {
+      ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(run.cr); ctx.translate(0, -48); ctx.fillStyle = c.remote ? '#fbbf24' : '#ff5d5d'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+      ctx.font = '800 18px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const nm = c.remote ? '🌐 ' + c.driver.name : '我'; ctx.strokeText(nm, 0, 0); ctx.fillText(nm, 0, 0); ctx.restore();
+    }
     if (c.isPlayer && run.players.length > 1) {                                                      // P1/P2… 标签(屏幕正向)
       ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(run.cr); ctx.translate(0, -48); ctx.fillStyle = PCOL[c.pidx]; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
       ctx.font = '800 20px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.strokeText('P' + (c.pidx + 1), 0, 0); ctx.fillText('P' + (c.pidx + 1), 0, 0); ctx.restore();
@@ -322,6 +327,20 @@ const Race = (function () {
     if (nPl === 1 && run.view === 'driver' && me.driver) { ctx.save(); ctx.translate(58, H - 140); drawAvatar(me.driver, 38); ctx.fillStyle = '#fff'; ctx.font = '700 14px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(me.driver.name, 0, 56); ctx.restore(); }
     ctx.restore();
   }
+  /** 联网对手:根据最近收到的状态做“航位推算”(用速度往前猜一小段),再平滑靠过去 */
+  function remoteStep(c, dt) {
+    const s = c.snap; if (!s) return;
+    const age = Math.min(0.3, (performance.now() - s.at) / 1000), tx = s.x + s.vx * age, ty = s.y + s.vy * age, ta = s.a + s.sp * age;
+    if (Math.hypot(tx - c.x, ty - c.y) > 300) { c.x = tx; c.y = ty; c.a = ta; }
+    else { const k = 1 - Math.exp(-14 * dt); c.x += (tx - c.x) * k; c.y += (ty - c.y) * k; let da = ta - c.a; da = Math.atan2(Math.sin(da), Math.cos(da)); c.a += da * k; }
+    c.vx = s.vx; c.vy = s.vy; c.speed = Math.hypot(c.vx, c.vy); c.prog = s.prog; c.lap = s.lap; c.idx = s.idx;
+    if (s.done && !c.done) { c.done = true; c.time = s.time || run.time; run.finish.push(c); if (run.endAt == null) run.endAt = run.time + 15; }
+  }
+  function onNet(m) {
+    if (!run || !run.net) return;
+    if (m.t === 's') { const c = run.remote.find(r => r.slot === (m.slot != null ? m.slot : r.slot)); if (c) { m.at = performance.now(); c.snap = m; } }
+  }
+  function netLost() { if (!run) return; run.remote.forEach(r => { r.lost = true; r.done = r.done || false; }); if (run.players[0]) toast(run.players[0], '⚠ 对手断开了连接', 4000); }
   function frame(now) {
     const dt = Math.min(0.05, (now - run.last) / 1000); run.last = now; run.t += dt; run.dt = dt;
     const env = run.env, N = run.track.length;
@@ -329,6 +348,7 @@ const Race = (function () {
     else { run.time += dt; run.count -= dt; if (run.count > -0.8) document.getElementById('count').textContent = 'GO!'; else document.getElementById('count').textContent = ''; }
     const go = run.count <= 0;
     for (const c of run.cars) {
+      if (c.remote) { remoteStep(c, dt); continue; }
       if (c.done) { physics(c, dt, { gas: false, brake: true }, env); continue; }
       const input = c.isPlayer ? inputOf(c) : ai(c);
       if (go) physics(c, dt, input, env); else { c.speed = 0; }
@@ -336,6 +356,7 @@ const Race = (function () {
       if (go && !c.done && c.prog >= LAPS * N) { c.done = true; c.time = run.time; run.finish.push(c); if (c.isPlayer && run.endAt == null) run.endAt = run.time + 15; }
     }
     interact(dt); updateFx(env, dt);
+    if (run.net) { run.netT += dt; if (run.netT >= 0.05) { run.netT = 0; const m = run.players[0]; run.net.send({ t: 's', x: Math.round(m.x * 10) / 10, y: Math.round(m.y * 10) / 10, a: Math.round(m.a * 1000) / 1000, vx: Math.round(m.vx), vy: Math.round(m.vy), sp: Math.round((m.spin || 0) * 100) / 100, prog: m.prog, lap: m.lap, idx: m.idx, done: m.done, time: m.time, rt: Math.round(run.time * 100) / 100 }); } }
     const order = run.cars.slice().sort((a, b) => b.prog - a.prog);
     run.players.forEach(p => hud(p, order.indexOf(p) + 1, order.length));
     // 绘制
@@ -347,14 +368,14 @@ const Race = (function () {
       if (n === 3) { ctx.fillStyle = '#0b1220'; ctx.fillRect(W / 2, H / 2, W / 2, H / 2); ctx.fillStyle = '#fff'; ctx.font = '700 18px system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
         ctx.fillText('实时排名', W / 2 + 20, H / 2 + 16); order.forEach((c, k) => { ctx.fillStyle = c.isPlayer ? PCOL[c.pidx] : '#cbd5e1'; ctx.fillText((k + 1) + '. ' + (c.isPlayer ? 'P' + (c.pidx + 1) + ' ' : '电脑 ') + c.driver.name + (c.done ? ' ✔' : ''), W / 2 + 20, H / 2 + 50 + k * 28); }); }
     }
-    const humansDone = run.players.every(p => p.done);
+    const humansDone = run.players.every(p => p.done) && run.remote.every(r => r.done || r.lost);
     if (!run.ended && (humansDone || (run.endAt != null && run.time > run.endAt))) { run.ended = true; setTimeout(endRace, 900); }
     raf = requestAnimationFrame(frame);
   }
   function endRace() {
     if (!run) return;
     const list = run.cars.slice().sort((a, b) => (b.done - a.done) || (a.done ? a.time - b.time : b.prog - a.prog));
-    document.getElementById('endlist').innerHTML = list.map(c => '<li>' + (c.isPlayer ? '<b style="color:' + PCOL[c.pidx] + '">' : '') + (c.isPlayer ? 'P' + (c.pidx + 1) + ' ' + c.driver.name + ' · ' : '') + c.def.name + (c.isPlayer && run.players.length === 1 ? '(你)' : '') + (c.isPlayer ? '</b>' : '') + ' — ' + (c.done ? c.time.toFixed(1) + ' 秒' : '未完赛') + '</li>').join('');
+    document.getElementById('endlist').innerHTML = list.map(c => '<li>' + (c.isPlayer ? '<b style="color:' + PCOL[c.pidx] + '">' : '') + (c.isPlayer ? (run.net ? '你 ' : 'P' + (c.pidx + 1) + ' ') + c.driver.name + ' · ' : (c.remote ? '🌐 ' + c.driver.name + ' · ' : '')) + c.def.name + (c.isPlayer && run.players.length === 1 ? '(你)' : '') + (c.isPlayer ? '</b>' : '') + ' — ' + (c.done ? c.time.toFixed(1) + ' 秒' : '未完赛') + '</li>').join('');
     const key = 'race-best-' + run.trackId; let best = 0, lines = [], allWords = [];
     run.players.forEach(p => {
       const rank = list.indexOf(p) + 1, bonus = [0, 50, 30, 15, 0][rank] || 0, total = p.score + bonus; if (total > best) best = total; allWords = allWords.concat(p.got);
@@ -372,14 +393,18 @@ const Race = (function () {
   function start(carId, planetKey, trackId, opts) {
     stop(); resize(); opts = opts || {};
     const env = PLANETS[planetKey], trk = TRACKS[trackId] || TRACKS.easy, track = buildTrack(trk.ctrl), N = track.length;
-    const plist = (opts.players && opts.players.length ? opts.players : [{ driver: opts.driver, car: carId }]).slice(0, 4);
-    run = { env, track, road: trk.road, trackId, opts, t: 0, time: 0, dt: 0, count: 3.5, last: performance.now(), flash: 0, finish: [], cars: [], craters: [], parts: [], sparks: [], obst: [], words: [], view: opts.view || 'god', rot: 0, cr: 0, players: [], viewer: null, endAt: null };
+    const NET = opts.net || null, plist = NET ? [{ driver: opts.driver, car: carId }] : (opts.players && opts.players.length ? opts.players : [{ driver: opts.driver, car: carId }]).slice(0, 4);
+    run = { env, track, road: trk.road, trackId, opts, t: 0, time: 0, dt: 0, count: 3.5, last: performance.now(), flash: 0, finish: [], cars: [], craters: [], parts: [], sparks: [], obst: [], words: [], view: opts.view || 'god', rot: 0, cr: 0, players: [], viewer: null, endAt: null, net: NET, remote: [], netT: 0 };
     const used = [];
     plist.forEach((pl, i) => {
       const def = CARS.find(c => c.id === pl.car) || CARS[i % CARS.length], drv = DRIVERS.find(d => d.id === pl.driver) || DRIVERS[i % DRIVERS.length];
-      used.push(drv); const c = makeCar(def, N - 2 - i * 4, (i % 2 ? 1 : -1) * 55, true, 1, drv, i); run.cars.push(c); run.players.push(c);
+      const sl = NET ? NET.slot : i; used.push(drv); const c = makeCar(def, N - 2 - sl * 4, (sl % 2 ? 1 : -1) * 55, true, 1, drv, i); c.slot = sl; run.cars.push(c); run.players.push(c);
     });
-    const nAI = opts.ai === false ? 0 : Math.max(0, 4 - plist.length), otherDrv = DRIVERS.filter(d => !used.includes(d)), pool = CARS.filter(c => !plist.some(p => p.car === c.id));
+    if (NET) NET.peers.forEach(pr => {                                                    // 联网对手:本机不算物理,只按收到的状态移动
+      const def = CARS.find(c => c.id === pr.car) || CARS[0], drv = DRIVERS.find(d => d.id === pr.driver) || DRIVERS[0];
+      const c = makeCar(def, N - 2 - pr.slot * 4, (pr.slot % 2 ? 1 : -1) * 55, false, 1, drv, -1); c.remote = true; c.slot = pr.slot; run.cars.push(c); run.remote.push(c);
+    });
+    const nAI = (opts.ai === false || NET) ? 0 : Math.max(0, 4 - plist.length), otherDrv = DRIVERS.filter(d => !used.includes(d)), pool = CARS.filter(c => !plist.some(p => p.car === c.id));
     for (let i = 0; i < nAI; i++) run.cars.push(makeCar((pool.length ? pool : CARS)[i % (pool.length ? pool.length : CARS.length)], N - 2 - (plist.length + i) * 4, ((plist.length + i) % 2 ? 1 : -1) * 55, false, 0.8 + i * 0.05, (otherDrv.length ? otherDrv : DRIVERS)[i % (otherDrv.length ? otherDrv.length : DRIVERS.length)], -1));
     DRIVERS.forEach(avatar);
     let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;           // 固定种子:每次环形山位置相同
@@ -393,5 +418,5 @@ const Race = (function () {
   function stop() { cancelAnimationFrame(raf); run = null; const b = document.getElementById('vpui'); if (b) b.innerHTML = ''; }
   function setView(v) { if (run) run.view = v; }
   function getView() { return run ? run.view : 'god'; }
-  return { start, stop, keys, pk, LAPS, setView, getView, debug: () => run };   // debug 仅供测试使用
+  return { start, stop, onNet, netLost, keys, pk, LAPS, setView, getView, debug: () => run };   // debug 仅供测试使用
 })();

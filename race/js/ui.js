@@ -106,9 +106,14 @@
   mark();
 
   // 开始 / 返回
-  function begin() { $('setup').hidden = true; $('game').hidden = false; delete $('mtest').dataset.on; $('mtest').textContent = '▶ 试听'; Music.play(music); Race.start(car, planet, track, { speak: $('speak').checked, driver, view, ai: $('aifill').checked, players: nPl === 1 ? [{ driver, car }] : pl.slice(0, nPl).map(p => ({ driver: p.driver, car: p.car })) }); }
-  $('start').onclick = begin;
-  $('again').onclick = begin;
+  function begin(netOpts) {
+    const net = netOpts && netOpts.peers ? netOpts : null; if (net && nPl !== 1) { nPl = 1; mark(); }
+    $('setup').hidden = true; $('game').hidden = false; delete $('mtest').dataset.on; $('mtest').textContent = '▶ 试听'; Music.play(music);
+    Race.start(car, planet, track, { speak: $('speak').checked, driver, view, ai: $('aifill').checked, net, players: nPl === 1 ? [{ driver, car }] : pl.slice(0, nPl).map(p => ({ driver: p.driver, car: p.car })) });
+  }
+  window.RaceUI = { cfg: () => ({ car, driver, planet, track }), apply: c => { if (PLANETS[c.planet]) planet = c.planet; if (TRACKS[c.track]) track = c.track; mark(); }, begin };
+  $('start').onclick = () => begin();
+  $('again').onclick = () => { if (window.Online && Online.active()) Online.again(); else begin(); };
   $('back').onclick = $('back2').onclick = () => { Race.stop(); Music.stop(); $('game').hidden = true; $('setup').hidden = false; };
 
   // 键盘:单人 = WASD + 方向键 + 空格;多人 P1 WASD / P2 方向键 / P3 IJKL / P4 TFGH
