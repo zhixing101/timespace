@@ -5,10 +5,11 @@
  */
 const IUI = {
   title: ['室内漫游', '室内めぐり', 'Indoor Tour'], back: ['← 回到街上', '← 街へ戻る', '← Back to street'], home: ['🏠 进入室内', '🏠 室内へ', '🏠 Go indoors'],
+  viewF: ['🤳 正面', '🤳 正面', '🤳 Face cam'], mood: ['表情', '表情', 'Mood'], full: ['⛶ 全屏', '⛶ 全画面', '⛶ Full screen'], fullExit: ['✕ 退出全屏(Esc)', '✕ 全画面を終了(Esc)', '✕ Exit full screen (Esc)'],
   view1: ['👁 第一人称', '👁 一人称', '👁 First person'], view3: ['🧍 跟拍', '🧍 三人称', '🧍 Follow cam'], goto: ['去哪里', '行き先', 'Go to'],
   lapName: ['💻 笔记本电脑(点我)', '💻 ノートPC(タップ)', '💻 Laptop (tap)'], pnoName: ['🎹 钢琴(点我)', '🎹 ピアノ(タップ)', '🎹 Piano (tap)'], birdName: ['🐤 小鸟', '🐤 小鳥', '🐤 Bird'],
   skyLive: ['当地实时', '現地の今', 'Local now'], skyDay: ['☀ 白天', '☀ 昼', '☀ Day'], skyNight: ['🌙 夜晚', '🌙 夜', '🌙 Night'],
-  help: ['拖动看四周 · W A S D / 方向键走动 · V 切换第一人称/跟拍 · 右侧平面图点一下可瞬移 · 点钢琴弹奏 · 点笔记本电脑 · 点小鸟听叫声', 'ドラッグで見回す · W A S D / 矢印で歩く · V で視点切替 · 右の間取り図をタップで移動 · ピアノ/ノートPC/小鳥をタップ', 'Drag to look · WASD / arrows to walk · V = switch view · tap the floor plan to jump · Tap the piano, the laptop, the bird'],
+  help: ['拖动看四周 · W A S D / 方向键走动 · V 切换跟拍/正面/第一人称 · 右侧平面图点一下可瞬移 · 点钢琴弹奏 · 点笔记本电脑 · 点小鸟听叫声', 'ドラッグで見回す · W A S D / 矢印で歩く · V で視点切替 · 右の間取り図をタップで移動 · ピアノ/ノートPC/小鳥をタップ', 'Drag to look · WASD / arrows to walk · V = switch view · tap the floor plan to jump · Tap the piano, the laptop, the bird'],
   sound: ['🔊 点一下页面开启声音', '🔊 画面をタップして音を出す', '🔊 Tap the page to turn on sound'],
   room: { living: ['客厅', 'リビング', 'Living room'], dining: ['餐厅', 'ダイニング', 'Dining room'], kitchen: ['厨房', 'キッチン', 'Kitchen'], hall: ['走廊', '廊下', 'Hallway'],
     bed1: ['卧室 1', '寝室 1', 'Bedroom 1'], bed2: ['卧室 2', '寝室 2', 'Bedroom 2'], study: ['书房', '書斎', 'Study'], bath: ['洗手间', 'お手洗い・浴室', 'Bathroom'], outside: ['室外', '屋外', 'Outside'] },
@@ -16,7 +17,7 @@ const IUI = {
   songs: ['自动演奏', '自動演奏', 'Auto-play'], stop: ['■ 停止', '■ 停止', '■ Stop'], close: ['✕ 离开', '✕ 閉じる', '✕ Leave'],
   power: ['⏻ 开机', '⏻ 電源', '⏻ Power on'], booting: ['正在启动…', '起動中…', 'Starting…'], browser: ['浏览器', 'ブラウザ', 'Browser'], urlHint: ['输入网址,按回车', 'URL を入力して Enter', 'Type a URL, press Enter'],
   frameNote: ['有些网站不允许嵌在小窗口里,请点 ↗ 在新窗口打开。', '埋め込みを禁止しているサイトは ↗ で新しいウィンドウで開いてください。', 'Some sites refuse to be embedded — use ↗ to open in a new tab.'],
-  laptopHint: ['现在可以敲键盘了:下面三维键盘上的键会跟着亮', 'キーボードを打つと、下の 3D キーが光ります', 'Type — the 3D keys below light up'],
+  laptopHint: ['敲你的键盘,桌上电脑的同一个键会按下去;也可以直接点电脑上的键 · Esc 离开', 'キーボードを打つと机の上のPCの同じキーが沈みます。PCのキーをタップしてもOK · Esc で離れる', 'Type and the same key on the laptop goes down; you can tap its keys too · Esc to leave'],
   bird: ['玄凤鹦鹉小鸟', 'オカメインコの小鳥', 'The cockatiel']
 };
 // 歌曲:events = [[开始拍, MIDI 音高, 时长拍], …]

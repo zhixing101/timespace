@@ -55,7 +55,7 @@
     setLid();
   }
   function setLid() {
-    const a = pi.open, th = a * 1.75, fx = pi.fx, fz = pi.fz, c = Math.cos(th), s = Math.sin(th);
+    const a = pi.open, th = a * (pi.kind === 'upright' ? 1.5 : 1.75), fx = pi.fx, fz = pi.fz, c = Math.cos(th), s = Math.sin(th);
     pi.lid.faces = obox([fx + .135 * c, .8 + .135 * s, fz], [.135 * c, .135 * s, 0], [0, 0, .62], [-.015 * s, .015 * c, 0]);
     if (pi.top) { const ph = a * 0.9, d = [0, Math.sin(ph), Math.cos(ph)], cx = fx - .975; pi.top.faces = obox([cx, .87 + d[1] * .72, fz - .75 + d[2] * .72], [.975, 0, 0], [0, d[1] * .72, d[2] * .72], [0, Math.cos(ph) * .012, -Math.sin(ph) * .012]); }
   }
@@ -91,30 +91,92 @@
 
   // ================= 笔记本电脑 =================
   let lp = null, osState = 'off', bootT = 0;
-  const LX = 9.7, LZ = 9.55;
+  const LX = 9.75, LZ = 9.52, HW = .21, HD = .118, DY = .778, LID = .285;           // 机身半宽、半深、键盘面高度、屏幕长
+  // 真实键盘排布(按 KeyboardEvent.code 对应;每行总宽 15 格)
+  const F = 15 / 14, KROWS = [
+    [['Escape', 'Esc', F], ...Array.from({ length: 12 }, (_, i) => ['F' + (i + 1), 'F' + (i + 1), F]), ['Delete', 'Del', F]],
+    [['Backquote', '`', 1], ...'1234567890'.split('').map(c => ['Digit' + c, c, 1]), ['Minus', '-', 1], ['Equal', '=', 1], ['Backspace', '⌫', 2]],
+    [['Tab', 'Tab', 1.5], ...'QWERTYUIOP'.split('').map(c => ['Key' + c, c, 1]), ['BracketLeft', '[', 1], ['BracketRight', ']', 1], ['Backslash', '\\', 1.5]],
+    [['CapsLock', 'Caps', 1.75], ...'ASDFGHJKL'.split('').map(c => ['Key' + c, c, 1]), ['Semicolon', ';', 1], ['Quote', "'", 1], ['Enter', 'Enter ↵', 2.25]],
+    [['ShiftLeft', 'Shift', 2.25], ...'ZXCVBNM'.split('').map(c => ['Key' + c, c, 1]), ['Comma', ',', 1], ['Period', '.', 1], ['Slash', '/', 1], ['ShiftRight', 'Shift', 2.75]],
+    [['ControlLeft', 'Ctrl', 1.25], ['MetaLeft', '⊞', 1.25], ['AltLeft', 'Alt', 1.25], ['Space', ' ', 6.25], ['AltRight', 'Alt', 1], ['ArrowLeft', '◀', 1], ['ArrowUp', '▲', 1], ['ArrowDown', '▼', 1], ['ArrowRight', '▶', 1]]];
+  const SHIFTED = { '`': '~', 1: '!', 2: '@', 3: '#', 4: '$', 5: '%', 6: '^', 7: '&', 8: '*', 9: '(', 0: ')', '-': '_', '=': '+', '[': '{', ']': '}', '\\': '|', ';': ':', "'": '"', ',': '<', '.': '>', '/': '?' };
+  const KW = .39, KU = KW / 15, KH = .0245, KZ = LZ + HD - .012, KX = LX - KW / 2, KPX = 60, KPH = KPX * KH / KU;   // 键盘区:宽、每格、行高、最远一行、左边
+  const KEYC = [46, 48, 56], KEYON = [255, 206, 74]; let shift = false;
   function buildLaptop() {
     lp = { open: 0, target: 0, keys: {}, on: false };
-    add('laptop', [Bx(LX - .17, .75, LZ - .12, LX + .17, .77, LZ + .12)], [190, 192, 198], { solid: false, lap: 1 });
-    const rows = [['1234567890', .075, -.108], ['qwertyuiop', .052, -.099], ['asdfghjkl', .03, -.09], ['zxcvbnm', .008, -.072]], kg = [];
-    rows.forEach(([r, dz, x0]) => r.split('').forEach((ch, i) => { const g = Bx(LX + x0 + i * .0225, .77, LZ + dz - .009, LX + x0 + i * .0225 + .02, .776, LZ + dz + .009); tint(g, [48, 50, 58]); lp.keys[ch] = g; kg.push(g); }));
-    const sp = Bx(LX - .07, .77, LZ - .026, LX + .07, .776, LZ - .008); tint(sp, [48, 50, 58]); lp.keys[' '] = sp; kg.push(sp);
-    lp.kp = add('lapkeys', kg, [48, 50, 58], { solid: false, lap: 1 });
+    add('laptop', [Bx(LX - HW, .752, LZ - HD, LX + HW, .77, LZ + HD)], [188, 191, 198], { solid: false, lap: 1 });
+    add('laptop', [Bx(KX - .004, .77, KZ - KH * 6 - .002, KX + KW + .004, .7712, KZ + .002), Bx(LX - .065, .77, LZ - HD + .012, LX + .065, .7708, KZ - KH * 6 - .014)], [150, 154, 162], { solid: false, lap: 1 });
+    const kb = $('kbd'); kb.innerHTML = ''; kb.style.width = 15 * KPX + 'px'; kb.style.height = 6 * KPH + 'px';
+    KROWS.forEach((row, r) => { let u = 0; row.forEach(([code, lab, w]) => {
+      const x1 = KX + u * KU + .0011, x2 = KX + (u + w) * KU - .0011, z2 = KZ - r * KH - .0011, z1 = KZ - (r + 1) * KH + .0011;
+      const k = lp.keys[code] = { part: add('lapkey', [[]], KEYC, { solid: false, lap: 1 }), geo: y => Bx(x1, .7705, z1, x2, y, z2), lab }; k.part.faces = k.geo(DY);
+      const e = k.el = document.createElement('span'); e.textContent = lab; e.dataset.c = code; if (lab.length > 1) e.className = 's'; Object.assign(e.style, { left: u * KPX + 2 + 'px', top: r * KPH + 2 + 'px', width: w * KPX - 4 + 'px', height: KPH - 4 + 'px' }); kb.appendChild(e); u += w; }); });
     lp.lid = add('lid', [[]], [200, 202, 208], { solid: false, lap: 1 }); setLapLid();
   }
+  // 屏幕盖:绕后沿转轴打开;scrPts = 屏幕四角(左上、右上、右下、左下)的世界坐标
   function setLapLid() {
-    const th = lp.open * 1.85, d = [0, Math.sin(th), -Math.cos(th)], n = [0, Math.cos(th), Math.sin(th)], h = [LX, .77, LZ + .12];
-    const f = obox([h[0], h[1] + d[1] * .125, h[2] + d[2] * .125], [.17, 0, 0], [0, d[1] * .125, d[2] * .125], [0, n[1] * .005, n[2] * .005]);
-    f[5].col = lp.on ? [40, 110, 215] : [18, 20, 26]; lp.lid.faces = f; lp.lid.glowScreen = lp.on;
+    const th = lp.open * 1.9, d = [0, Math.sin(th), -Math.cos(th)], n = [0, -Math.cos(th), -Math.sin(th)], h = [LX, .784, LZ + HD], at = (x, l, o) => [h[0] + x, h[1] + d[1] * l - n[1] * o, h[2] + d[2] * l - n[2] * o];
+    const g = obox(at(0, LID / 2, .003), [HW, 0, 0], d.map(v => v * LID / 2), n.map(v => v * .003)), a = HW - .01, b = .016, c = LID - .01;
+    lp.scr = [at(-a, c, -.0008), at(a, c, -.0008), at(a, b, -.0008), at(-a, b, -.0008)];
+    const q = (p, m, col) => ({ v: p, n: m, c: [0, 1, 2].map(i => (p[0][i] + p[2][i]) / 2), col });
+    lp.lid.faces = g.concat([q([at(-HW, LID, -.0004), at(HW, LID, -.0004), at(HW, 0, -.0004), at(-HW, 0, -.0004)], n, [22, 24, 30]), q(lp.scr, n, lp.on ? [44, 116, 220] : [12, 13, 17])]);
   }
-  function lightKey(ch, on) { const g = lp && lp.keys[ch]; if (!g) return; g.forEach(f => f.col = on ? [255, 214, 90] : [48, 50, 58]); }
+  function lightKey(code, on) { const k = lp && lp.keys[code]; if (!k || k.on === on) return; k.on = on; k.part.color = on ? KEYON : KEYC; k.part.glow = on ? .25 : 0; k.part.faces = k.geo(on ? DY - .004 : DY); k.el.classList.toggle('on', on); }
+  // 镜头位置:让屏幕和键盘刚好都装进画面(随窗口比例变化)
+  function lapCam() {
+    const pts = [[LX - HW, .77, LZ - HD], [LX + HW, .77, LZ - HD], [LX - HW, 1.07, LZ + .25], [LX + HW, 1.07, LZ + .25]], pitch = -.62, f = 1 / Math.tan(IN.cam.fov / 2), as = innerWidth / innerHeight, B = M3D.camBasis({ yaw: 0, pitch }), top = 1 - 2 * 14 / innerHeight, low = -1 + 2 * 56 / innerHeight;
+    for (let D = .3; D < 3; D += .01) for (let up = -.12; up < .2; up += .02) {
+      const c = [LX, .87 + up, LZ + .06].map((v, i) => v - B.fwd[i] * D);
+      if (pts.every(p => { const q = p.map((v, i) => v - c[i]), dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], z = dt(q, B.fwd), x = dt(q, B.right) / z * f / as, y = dt(q, B.up) / z * f; return z > .1 && Math.abs(x) < .97 && y < top && y > low; })) return [c, 0, pitch];
+    }
+    return [[LX, 1.4, LZ - .8], 0, pitch];
+  }
+  // 把一块 HTML(宽 w 高 h)贴到世界坐标的四边形上(单应变换 → matrix3d)
+  function pin(el, w, h, quad4) {
+    const c = IN.cam, B = M3D.camBasis(c), f = innerHeight / 2 / Math.tan(c.fov / 2), s = quad4.map(p => { const q = p.map((v, i) => v - c.pos[i]), dt = a => q[0] * a[0] + q[1] * a[1] + q[2] * a[2], z = dt(B.fwd); return [innerWidth / 2 + dt(B.right) / z * f, innerHeight / 2 - dt(B.up) / z * f]; });
+    const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = s, dx1 = x1 - x2, dx2 = x3 - x2, sx = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, sy = y0 - y1 + y2 - y3, D = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / D, k = (dx1 * sy - sx * dy1) / D;
+    el.style.transform = `matrix3d(${[(x1 - x0 + g * x1) / w, (y1 - y0 + g * y1) / w, 0, g / w, (x3 - x0 + k * x3) / h, (y3 - y0 + k * y3) / h, 0, k / h, 0, 0, 1, 0, x0, y0, 0, 1].map(v => +v.toFixed(9)).join(',')})`; return s;
+  }
+  let scrW = 0;
+  IN.after = () => {
+    if (IN.mode !== 'laptop' || $('lap').hidden) return; const r = (LID - .026) / (HW * 2 - .02);
+    if (!scrW) scrW = Math.max(420, Math.min(1100, Math.round((HW * 2) * innerHeight / 2 / Math.tan(IN.cam.fov / 2) / Math.hypot(...IN.cam.pos.map((v, i) => v - lp.scr[3][i])))));
+    const w = scrW, h = Math.round(w * r); $('scr').style.width = w + 'px'; $('scr').style.height = h + 'px';
+    pin($('scr'), w, h, lp.scr); const z1 = KZ - KH * 6; pin($('kbd'), 15 * KPX, 6 * KPH, [[KX, DY, KZ], [KX + KW, DY, KZ], [KX + KW, DY, z1], [KX, DY, z1]]);
+  };
+  addEventListener('resize', () => { scrW = 0; if (IN.mode === 'laptop' && !$('lap').hidden) { const [c, y, q] = lapCam(); IN.cam.pos = c; IN.cam.yaw = y; IN.cam.pitch = q; } });
   function enterLaptop() {
     if (IN.mode !== 'walk' || !lp) return; unlock(); saved = { pos: IN.cam.pos.slice(), yaw: IN.cam.yaw, pitch: IN.cam.pitch };
-    IN.mode = 'laptop'; lp.target = 1; IN.flyTo([LX, 1.3, LZ - .85], 0, -.3, () => { $('lap').hidden = false; setOs(osState); }, 1.2); IN.ui();
+    IN.mode = 'laptop'; lp.target = 1; scrW = 0; document.body.classList.add('atpc'); IN.flyTo(...lapCam(), () => { if (IN.mode === 'laptop') { $('lap').hidden = false; setOs(osState); } }, 1.2); IN.ui();
   }
-  function closeLaptop() { $('lap').hidden = true; if (IN.mode === 'laptop') { IN.mode = 'walk'; lp.target = 0; if (saved) IN.flyTo(saved.pos, saved.yaw, saved.pitch, null, 1); } }
+  function closeLaptop() { exitFull(); document.body.classList.remove('atpc'); $('lap').hidden = true; Object.keys(lp.keys).forEach(c => lightKey(c, false)); if (IN.mode === 'laptop') { IN.mode = 'walk'; lp.target = 0; if (saved) IN.flyTo(saved.pos, saved.yaw, saved.pitch, null, 1); } }
+  // 点电脑上的键 = 打字(写进地址栏)
+  function typeKey(code) {
+    const u = $('url'), lab = lp.keys[code].lab;
+    if (code.startsWith('Shift')) { shift = !shift; lightKey('ShiftLeft', shift); lightKey('ShiftRight', shift); return; }
+    if (code === 'Escape') { if (isFull()) exitFull(); else closeLaptop(); return; }
+    if (osState === 'off') { setOs('boot'); return; } if (osState === 'desk' && code === 'Enter') { $('icoBrw').onclick(); return; } if (osState !== 'brw') return;
+    let a = u.selectionStart, b = u.selectionEnd; const ins = t => { u.setRangeText(t, a, b, 'end'); };
+    if (code === 'Enter') go(u.value); else if (code === 'Backspace') { if (a === b && a) a--; ins(''); } else if (code === 'Delete') { if (a === b) b++; ins(''); }
+    else if (code === 'ArrowLeft' || code === 'ArrowRight') { const p = Math.max(0, a + (code === 'ArrowLeft' ? -1 : 1)); u.setSelectionRange(p, p); }
+    else if (code === 'Space') ins(' '); else if (lab.length === 1 && /^(Key|Digit|Back|Bracket|Minus|Equal|Semi|Quote|Comma|Period|Slash)/.test(code)) { ins(shift ? SHIFTED[lab] || lab : lab.toLowerCase()); if (shift) typeKey('ShiftLeft'); }
+  }
+  $('kbd').addEventListener('pointerdown', e => { const t = e.target.closest('[data-c]'); if (!t) return; e.preventDefault(); const c = t.dataset.c; if (!c.startsWith('Shift')) { lightKey(c, true); setTimeout(() => lightKey(c, false), 160); } typeKey(c); });
+  $('kbd').addEventListener('mousedown', e => e.preventDefault());   // 不抢走地址栏的光标
+
+  // ---- 网页全屏:优先用浏览器全屏(Esc 自动退出),不支持时(如 iPhone)铺满页面 ----
+  let fsAt = 0; const isFull = () => !!document.fullscreenElement || $('lap').classList.contains('fs');
+  function goFull() { const b = $('brw'); const soft = () => $('lap').classList.add('fs'); if (b.requestFullscreen) b.requestFullscreen().catch(soft); else soft(); }
+  function exitFull() { if (document.fullscreenElement) document.exitFullscreen(); $('lap').classList.remove('fs'); fsAt = performance.now(); }
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) fsAt = performance.now(); });
+  $('bFull').onclick = () => isFull() ? exitFull() : goFull(); $('fsx').onclick = exitFull;
+  // 同站网页里打字 / 按 Esc 也能收到(别的网站浏览器不允许)
+  $('frm').addEventListener('load', () => { try { const w = $('frm').contentWindow; if (!w.document) return; w.addEventListener('keydown', e => { lightKey(e.code, true); if (e.key === 'Escape' && isFull()) exitFull(); }); w.addEventListener('keyup', e => lightKey(e.code, false)); } catch (e) {} });
+
   function setOs(s) {
     osState = s; $('s-off').hidden = s !== 'off'; $('s-boot').hidden = s !== 'boot'; $('desk').hidden = !(s === 'desk' || s === 'brw'); $('brw').hidden = s !== 'brw';
-    lp.on = s !== 'off'; setLapLid(); if (s === 'boot') { bootT = setTimeout(() => setOs('desk'), 3200); }
+    lp.on = s !== 'off'; setLapLid(); clearTimeout(bootT); if (s === 'boot') { bootT = setTimeout(() => setOs('desk'), 3200); }
     if (s === 'brw') setTimeout(() => $('url').focus(), 50);
   }
   function normUrl(u) { u = u.trim(); if (!u) return ''; if (/^(https?:)?\/\//i.test(u) || u.startsWith('../') || u.startsWith('./')) return u.startsWith('//') ? 'https:' + u : u; if (!/\./.test(u) || /\s/.test(u)) return 'https://zh.wikipedia.org/wiki/Special:Search?search=' + encodeURIComponent(u); return 'https://' + u; }
@@ -122,7 +184,7 @@
   function go(u, nopush) { const url = normUrl(u); if (!url) return; $('url').value = url; $('frm').src = url; if (!nopush) { hist = hist.slice(0, hi + 1); hist.push(url); hi = hist.length - 1; } }
   function laptopUi() {
     $('pwr').textContent = T('power'); $('bootmsg').textContent = T('booting'); $('icoBrwT').textContent = T('browser'); $('tbBrw').textContent = '🌐 ' + T('browser'); $('lclose').textContent = T('close'); $('lhint').textContent = T('laptopHint');
-    $('url').placeholder = T('urlHint'); $('fnote').textContent = T('frameNote');
+    $('url').placeholder = T('urlHint'); $('bFull').textContent = T('full'); $('fsx').textContent = T('fullExit'); $('fnote').textContent = T('frameNote');
     $('marks').innerHTML = [['时空漫游', '../index.html'], ['Wikipedia', 'https://zh.wikipedia.org'], ['GitHub', 'https://github.com'], ['Example', 'https://example.com']].map(([n, u]) => `<a data-u="${u}">${n}</a>`).join('');
     $('marks').querySelectorAll('a').forEach(a => a.onclick = () => go(a.dataset.u));
   }
@@ -139,7 +201,7 @@
   // ================= 小鸟 =================
   const N = {}, ADJ = {}, link = (a, b) => { (ADJ[a] = ADJ[a] || []).push(b); (ADJ[b] = ADJ[b] || []).push(a); };
   const nd = (k, x, y, z) => N[k] = [x, y, z];
-  nd('liv', 3, 2.0, 2.4); nd('perch', 5.3, 1.6, .88); nd('ld', 6, 1.9, 2.6); nd('din', 7.7, 2.0, 2.6); nd('kd', 9.5, 1.9, 2.6); nd('kit', 11.7, 2.0, 2.6); nd('kitd', 11.6, 1.8, 5.2); nd('dind', 8, 1.8, 5.2); nd('livd', 5.2, 1.8, 5.2);
+  nd('liv', 3.5, 1.75, 1.9); nd('perch', 5.3, 1.6, .88); nd('ld', 6, 1.9, 2.6); nd('din', 7.7, 2.0, 2.6); nd('kd', 9.5, 1.9, 2.6); nd('kit', 11.7, 2.0, 2.6); nd('kitd', 11.6, 1.8, 5.2); nd('dind', 8, 1.8, 5.2); nd('livd', 5.2, 1.8, 5.2);
   [2.1, 5.2, 6.1, 8, 9.9, 11.6, 13].forEach(x => nd('h' + x, x, 1.8, 5.8));
   nd('b1d', 2.1, 1.8, 6.4); nd('b1', 2.1, 2.0, 8.2); nd('b2d', 6.1, 1.8, 6.4); nd('b2', 6.1, 2.0, 8.2); nd('sd', 9.9, 1.8, 6.4); nd('st', 9.9, 2.0, 8.2); nd('bd', 13, 1.8, 6.4); nd('ba', 13, 2.0, 8.2);
   [['liv', 'perch'], ['liv', 'ld'], ['ld', 'din'], ['din', 'kd'], ['kd', 'kit'], ['kit', 'kitd'], ['kitd', 'h11.6'], ['din', 'dind'], ['dind', 'h8'], ['liv', 'livd'], ['livd', 'h5.2'],
@@ -157,7 +219,7 @@
     [1, -1].forEach(s => { const c = Math.cos(fl), sn = Math.sin(fl), d = [s * c, sn, 0], n = [-s * sn, c, 0], h = [s * .05 * S, y + .02 * S, 0]; part(obox([h[0] + d[0] * .1 * S, h[1] + d[1] * .1 * S, 0], [d[0] * .1 * S, d[1] * .1 * S, 0], [0, 0, .06 * S], [n[0] * .007, n[1] * .007, 0]), [140, 140, 150]); });
     return [].concat(...g);
   }
-  function buildBird() { bird.pos = N.liv.slice(); bird.at = 'liv'; bird.to = 'ld'; bird.wait = 0; bird.perched = false; bird.part = add('bird', [[]], [200, 200, 180], { solid: false, bird: 1, tip: IUI.bird }); }
+  function buildBird() { bird.pos = N.liv.slice(); bird.at = 'liv'; bird.to = 'ld'; bird.wait = 0; bird.perched = false; bird.part = add('bird', [[]], [200, 200, 180], { solid: false, bird: 1, ghost: 0, tip: IUI.bird }); }
   function nextNode() {
     const opts = ADJ[bird.at].filter(k => k !== bird.prev); const pool = opts.length ? opts : ADJ[bird.at]; bird.prev = bird.at; bird.to = pool[Math.random() * pool.length | 0];
   }
@@ -178,7 +240,7 @@
   const IUIb = IUI; // 别名,避免被覆盖
 
   // ================= 挂钩 =================
-  IN.bird = bird; IN.enterLaptop = enterLaptop; IN.enterPiano = enterPiano; IN.lapPos = [LX, 1.05, LZ];
+  IN.bird = bird; IN.enterLaptop = enterLaptop; IN.enterPiano = enterPiano; IN.lapPos = [LX, 1.0, LZ];
   IN.buildPlay = () => { stopSong(); buildPiano(); buildLaptop(); buildBird(); buildKb(); songBtns(); laptopUi(); };
   IN.tick = (dt, t) => {
     if (pi) { const o = pi.open; pi.open += Math.sign(pi.target - o) * Math.min(Math.abs(pi.target - o), dt * 1.3); if (pi.open !== o) setLid(); }
@@ -199,12 +261,12 @@
       return false;
     }
     if (IN.mode === 'laptop') {
-      if (down && e.key === 'Escape') { closeLaptop(); return true; }
-      const ch = e.key === ' ' ? ' ' : (e.key || '').toLowerCase(); if (lp.keys[ch]) lightKey(ch, down); else if (e.key === 'Backspace' || e.key === 'Enter') { lightKey(' ', down); }
-      return false;
+      if (down && e.key === 'Escape') { lightKey('Escape', true); if (isFull()) exitFull(); else if (performance.now() - fsAt > 500) closeLaptop(); return true; }
+      lightKey(e.code, down); if (down && e.key === 'Enter' && osState === 'off') setOs('boot'); else if (down && e.key === 'Enter' && osState === 'desk' && e.target.tagName !== 'BUTTON') $('icoBrw').onclick();
+      return true;
     }
     return false;
   };
-  IN.closeAll = () => { $('pno').hidden = true; $('lap').hidden = true; stopSong(); IN.mode = 'walk'; };
+  IN.closeAll = () => { if (IN.mode === 'laptop') exitFull(); document.body.classList.remove('atpc'); $('pno').hidden = true; $('lap').hidden = true; stopSong(); IN.mode = 'walk'; };
   IN.uiPlay = () => { $('pname').textContent = '🎹 ' + (IN.H ? P(IN.H.piano.name) : ''); $('phint').textContent = T('pianoHint'); $('pclose').textContent = T('close'); songBtns(); laptopUi(); };
 })();

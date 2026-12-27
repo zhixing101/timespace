@@ -12,7 +12,7 @@
 <style>
   #cv { cursor: grab; }
   #mini { width:280px; height:200px; right:10px; top:calc(100px + env(safe-area-inset-top,0px)); cursor:pointer; }
-  @media (max-width:640px) { #mini { display:block !important; width:170px; height:122px; top:auto; bottom:150px; } }
+  @media (max-width:640px) { #hud { display:none !important; } #touch [data-k=fwd] { grid-area:1/2; } #touch [data-k=left] { grid-area:2/1; } #touch [data-k=back] { grid-area:2/2; } #touch [data-k=right] { grid-area:2/3; } #mini { display:block !important; width:170px; height:122px; top:auto; bottom:150px; } }
   #pno { position:fixed; z-index:7; left:0; right:0; bottom:0; padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px)); background:var(--card); border-top:1px solid var(--bd); }
   #pno .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:6px; }
   #pno .row .mut { flex:1 1 260px; }
@@ -20,9 +20,20 @@
   #kb .w { position:absolute; top:0; bottom:0; background:#f7f5ee; border:1px solid #888; border-radius:0 0 5px 5px; color:#555; font-size:11px; display:flex; align-items:flex-end; justify-content:center; padding-bottom:4px; }
   #kb .b { position:absolute; top:0; height:60%; background:#1c1c20; border-radius:0 0 4px 4px; z-index:2; }
   #kb .w.on { background:#ffd45a; } #kb .b.on { background:#ff9d2e; }
-  #lap { position:fixed; z-index:7; left:50%; top:calc(58px + env(safe-area-inset-top,0px)); transform:translateX(-50%); width:min(760px,94vw); }
-  #lap .bez { background:#16181d; border:3px solid #2b2e36; border-radius:12px 12px 4px 4px; padding:8px 8px 10px; box-shadow:0 8px 30px #000a; }
-  #scr { position:relative; height:min(44vh,400px); background:#000; border-radius:4px; overflow:hidden; color:#fff; font:13px/1.4 "Segoe UI",system-ui,sans-serif; }
+  #ov { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; }
+  #lap { position:fixed; inset:0; z-index:7; pointer-events:none; }
+  #lap > * { pointer-events:auto; }
+  #scr, #kbd { position:absolute; left:0; top:0; transform-origin:0 0; }
+  #scr { background:#000; overflow:hidden; color:#fff; font:13px/1.4 "Segoe UI",system-ui,sans-serif; border-radius:4px; }
+  #kbd span { position:absolute; display:flex; align-items:center; justify-content:center; color:#e8ecf5; font:600 27px/1 system-ui,sans-serif; border-radius:6px; cursor:pointer; user-select:none; touch-action:none; white-space:pre; text-align:center; }
+  #kbd span.s { font-size:19px; font-weight:500; }
+  .atpc .top, .atpc #mini, .atpc #touch, .atpc #card { display:none !important; } #kbd span.on { color:#1b1400; }
+  #lclose { position:absolute; right:10px; bottom:calc(12px + env(safe-area-inset-bottom,0px)); }
+  #lhint { position:absolute; left:10px; bottom:calc(12px + env(safe-area-inset-bottom,0px)); max-width:min(560px,68vw); padding:6px 10px; font-size:12.5px; background:var(--card); border:1px solid var(--bd); border-radius:10px; pointer-events:none; }
+  #brw:fullscreen { left:0; right:0; top:0; bottom:0; width:100%; height:100%; border-radius:0; }
+  #fsx { display:none; position:absolute; right:14px; bottom:14px; z-index:3; opacity:.85; }
+  #brw:fullscreen #fsx, .fs #fsx { display:block; } #brw:fullscreen .note, .fs .note { display:none; }
+  .fs #scr { transform:none !important; width:100% !important; height:100% !important; border-radius:0; } .fs #brw { inset:0; border-radius:0; z-index:2; } .fs #kbd, .fs #lhint, .fs #lclose { display:none; }
   #scr .center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; }
   .wlogo { display:grid; grid-template-columns:repeat(2,34px); gap:4px; transform:perspective(200px) rotateY(-8deg); }
   .wlogo i { display:block; width:34px; height:34px; background:linear-gradient(135deg,#4cc2ff,#0a64d8); }
@@ -43,17 +54,15 @@
   #brw .tools a { color:#1b5fc4; cursor:pointer; text-decoration:underline; }
   #frm { flex:1; border:0; width:100%; background:#fff; }
   #brw .note { padding:3px 8px; font-size:11px; color:#667; background:#fffbe8; }
-  #lap .hint { text-align:center; margin-top:4px; font-size:12px; }
-  #lap .bx { position:absolute; right:-6px; top:-14px; z-index:2; }
   #pnoBtns button { padding:3px 9px; }
 </style>
 </head><body>
-<canvas id="cv"></canvas>
+<canvas id="cv"></canvas><canvas id="ov"></canvas>
 <header class="top">
   <a href="index.html" id="back" class="btnlink"></a>
   <h1>🏠 <span id="ttl"></span></h1>
   <span class="bar" id="cities"></span>
-  <span class="bar"><button id="vw"></button></span>
+  <span class="bar"><button id="vw"></button><button id="md"></button></span>
   <select id="goto"></select>
   <span class="bar" id="skies"></span>
   <span class="sp"></span>
@@ -71,23 +80,25 @@
   <div id="kb"></div>
 </div>
 <div id="lap" hidden>
-  <button class="bx" id="lclose"></button>
-  <div class="bez"><div id="scr">
+  <button id="lclose"></button>
+  <div id="scr">
     <div id="s-off" class="center"><button id="pwr" style="font-size:18px;padding:10px 18px"></button></div>
     <div id="s-boot" class="center" hidden><div class="wlogo"><i></i><i></i><i></i><i></i></div><div class="dots"><b></b><b></b><b></b><b></b></div><div id="bootmsg" style="font-size:12px;opacity:.8"></div></div>
     <div id="desk" hidden>
       <div class="ico" id="icoBrw" style="left:14px;top:12px"><span>🌐</span><u id="icoBrwT"></u></div>
       <div class="ico" id="icoTs" style="left:14px;top:96px"><span>🚀</span>时空漫游</div>
       <div id="brw" hidden>
-        <div class="bar2"><button id="bBack">◀</button><button id="bReload">⟳</button><input id="url" spellcheck="false" autocomplete="off"><button id="bGo">↵</button><button id="bOut" title="↗">↗</button><button id="bClose">✕</button></div>
+        <button id="fsx"></button>
+        <div class="bar2"><button id="bBack">◀</button><button id="bReload">⟳</button><input id="url" spellcheck="false" autocomplete="off"><button id="bGo">↵</button><button id="bOut" title="↗">↗</button><button id="bFull"></button><button id="bClose">✕</button></div>
         <div class="tools" id="marks"></div>
-        <iframe id="frm" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+        <iframe id="frm" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" allow="fullscreen"></iframe>
         <div class="note" id="fnote"></div>
       </div>
       <div id="task"><span class="st"><i></i><i></i><i></i><i></i></span><span id="tbBrw"></span><span class="clk" id="clk"></span></div>
     </div>
-  </div></div>
-  <div class="hint mut" id="lhint"></div>
+  </div>
+  <div id="kbd"></div>
+  <div id="lhint"></div>
 </div>
-<script src="../js/mini3d.js"></script><script src="indoor-data.js"></script><script src="indoor.js"></script><script src="indoor-play.js"></script>
+<script src="../js/mini3d.js"></script><script src="../js/gl3d.js?v=3"></script><script src="indoor-data.js?v=3"></script><script src="avatar.js?v=3"></script><script src="indoor.js?v=3"></script><script src="indoor-play.js?v=3"></script>
 </body></html>
