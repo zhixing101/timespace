@@ -208,6 +208,18 @@ const CityModels = (function () {
       const p = person(0x1e3a8a, 0x1e293b, { sit: true }); p.position.set(-0.7, 0.6, 4.4); g.add(p);
       for (let i = 0; i < 5; i++) { const q = person([0xe57373, 0xffb74d, 0x64b5f6, 0xba68c8, 0x81c784][i], 0x333333, { sit: true }); q.position.set(i % 2 ? 0.7 : -0.7, 0.6, 2.5 - i * 1.8); g.add(q); }
       anim = (t, v, dt) => spin(ws, v * dt / 0.5);
+    } else if (id === 'drone') {
+      add(g, box(0.6, 0.18, 0.6, 0xf5f5f5, 0, 0, 0, { phong: true }), sph(0.12, 0x222222, 0, -0.02, 0.3), box(0.3, 0.06, 0.3, 0x1e88e5, 0, 0.18, 0));
+      const props = [];
+      for (const [x, z] of [[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55]]) {
+        const arm = box(0.08, 0.05, 0.8, 0x333333, x / 2, 0.08, z / 2); arm.rotation.y = Math.atan2(x, z); g.add(arm);
+        add(g, cyl(0.06, 0.06, 0.12, 0x333333, x, 0.08, z, 8));
+        const pr = new T.Group(); pr.position.set(x, 0.22, z); add(pr, box(0.7, 0.02, 0.07, 0x90a4ae, 0, 0, 0), box(0.07, 0.02, 0.7, 0x90a4ae, 0, 0, 0)); g.add(pr); props.push(pr);
+      }
+      add(g, box(0.05, 0.25, 0.05, 0x333333, -0.2, -0.3, 0), box(0.05, 0.25, 0.05, 0x333333, 0.2, -0.3, 0), box(0.04, 0.04, 0.6, 0x333333, -0.2, -0.32, 0), box(0.04, 0.04, 0.6, 0x333333, 0.2, -0.32, 0));
+      const led = sph(0.05, 0xff1744, 0, 0.1, -0.32, { basic: true });
+      g.add(led); g.scale.setScalar(2.2);
+      anim = (t, v, dt) => { props.forEach((p, i) => { p.rotation.y += dt * 40 * (i % 2 ? 1 : -1); }); led.visible = (t * 2 % 1) < 0.5; };
     }
     g.userData.anim = anim; g.traverse(o => { if (o.isMesh) o.castShadow = true; });
     return g;
@@ -266,6 +278,13 @@ const CityModels = (function () {
       return { g, h: 15 };
     },
     tower(o) {
+      if (o.eiffel) {
+        const g = new T.Group(), H = o.h, segs = [[0, 0.06, 64, 52], [0.06, 0.18, 52, 30], [0.18, 0.35, 30, 16], [0.35, 0.6, 16, 8], [0.6, 0.95, 8, 2.5]];
+        segs.forEach(s => { const h = (s[1] - s[0]) * H, m = new T.Mesh(new T.CylinderGeometry(s[3], s[2], h, 4, 1, true), latticeMat('#7a6248', 4, h / 8)); m.rotation.y = Math.PI / 4; m.position.y = s[0] * H + h / 2; g.add(m); });
+        for (let k = 0; k < 4; k++) { const a = at(mesh(new T.TorusGeometry(19, 3, 6, 16, Math.PI), M(0x7a6248)), 0, 0, 0); a.rotation.y = k * Math.PI / 2; a.position.set(Math.sin(k * Math.PI / 2) * 37, 0, Math.cos(k * Math.PI / 2) * 37); a.rotation.y = k * Math.PI / 2 + Math.PI / 2; g.add(a); }
+        add(g, box(62, 4, 62, 0x6e5a43, 0, H * 0.18, 0), box(32, 3, 32, 0x6e5a43, 0, H * 0.35, 0), box(10, 6, 10, 0x6e5a43, 0, H * 0.93, 0), cyl(0.6, 0.8, H * 0.05, 0x999999, 0, H * 0.95, 0, 6), ground(500, 160, 0x7aa85a).translateZ(-200), ground(120, 120, 0xcfc4a8));
+        return { g, h: H };
+      }
       const g = new T.Group(), H = o.h, segs = [[0, 0.4, 40, 22], [0.4, 0.68, 22, 10], [0.68, 1, 10, 2]];
       segs.forEach((s, i) => {
         const h = (s[1] - s[0]) * H, m = new T.Mesh(new T.CylinderGeometry(s[3], s[2], h, 4, 1, true), latticeMat(i % 2 ? '#ffffff' : '#ff5a1f', 4, h / 8));
@@ -293,8 +312,17 @@ const CityModels = (function () {
       if (o.sunmoon) { add(g, sph(26, 0xe8b830, -60, 30, 0, { phong: true, shininess: 120 })); const mo = at(mesh(new T.TorusGeometry(40, 10, 10, 30, Math.PI), 0xd8dee6), 60, 0, 0); g.add(mo); }
       return { g, h: 190 };
     },
-    park(o) {
-      const g = new T.Group(), R = o.obelisk ? 160 : 300;
+    park(o, L) {
+      if (o.long || o.flat) {
+        const g = new T.Group(), W = o.long ? 800 : 220, D = o.long ? 1500 : 200;
+        add(g, ground(W, D, 0x6aa84f));
+        if (o.long) { add(g, water(260, 160, true).translateZ(-120), water(120, 80, true).translateX(-150).translateZ(300)); add(g, forest(scatter(420, W * 0.48, D * 0.48, 101, (x, z) => Math.hypot(x, (z + 120) * 0.6) < 140 || Math.abs(x + 250) < 40 && Math.abs(z) < 300), 'round', [0x4f8a3a, 0x5c9a44, 0x6aa84f])); }
+        else { for (let i = 0; i <= 4; i++) add(g, box(0.15, 0.05, D, 0xffffff, -W / 2 + i * W / 4, 0.08, 0)); add(g, forest(scatter(30, W * 0.5, D * 0.5, 103, (x, z) => Math.abs(x) < W * 0.42 && Math.abs(z) < D * 0.42), 'round')); add(g, box(0.15, 2.4, 7.3, 0xffffff, 0, 0, -D * 0.3), box(0.15, 2.4, 7.3, 0xffffff, 0, 0, D * 0.3)); }
+        return { g, h: 25 };
+      }
+      const g = new T.Group(), R = o.obelisk ? 160 : (L && L.r ? Math.max(120, Math.min(380, L.r)) : 300);
+      if (o.ball) { const b = sph(9, 0xf5f5f5, 40, 9, -40, { phong: true }); g.add(b); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; add(g, sph(2.4, 0x111111, 40 + Math.cos(a) * 8.6, 9 + Math.sin(a) * 3.8, -40 + Math.sin(a) * 3.5)); } }
+      if (o.glasshouse) add(g, box(60, 10, 14, 0xcfe8f0, 30, 0, -50, { opacity: 0.6 }), at(mesh(new T.CylinderGeometry(7, 7, 60, 12, 1, false, 0, Math.PI), 0xcfe8f0, { opacity: 0.6 }), 30, 10, -50)).children.slice(-1)[0].rotation.z = Math.PI / 2;
       add(g, ground(R * 2, R * 1.7, 0x6aa84f, true), water(R * 0.5, R * 0.35, true).translateX(-R * 0.35).translateZ(R * 0.25));
       add(g, forest(scatter(o.sakura ? 160 : 90, R * 0.9, R * 0.75, 5, (x, z) => Math.hypot(x + R * 0.35, z - R * 0.25) < R * 0.3 || Math.hypot(x - R * 0.2, z + R * 0.2) < R * 0.2), 'round', o.sakura ? [0xf4b6c9, 0xf8c8d8, 0x4f8a3a] : [0x4f8a3a, 0x5c9a44]));
       if (o.museum) { add(g, box(80, 16, 30, 0xd6cbb6, R * 0.2, 0, -R * 0.2), roof(90, 8, 36, 0x3a3f46, 16).translateX(R * 0.2).translateZ(-R * 0.2)); }
@@ -361,6 +389,18 @@ const CityModels = (function () {
     },
     oldstreet(o) {
       const g = new T.Group(), r = TS3D.rng(o.style === 'grey' ? 51 : o.style === 'lantern' ? 53 : 55);
+      if (o.style === 'russian' || o.style === 'market') {
+        const ru = o.style === 'russian', cols = ru ? [0xe8d8b0, 0xd8b8a0, 0xc8d8c8, 0xe0c8a0] : [0xd8c8a8, 0xc8b8a0, 0xe0d8c8];
+        for (let i = 0; i < (ru ? 16 : 0); i++) {
+          const side = i % 2 ? 1 : -1, z = -140 + Math.floor(i / 2) * 36, h = 9 + r() * 5;
+          add(g, box(16, h, 26, cols[i % 4], side * 16, 0, z), at(mesh(new T.ConeGeometry(13, 5, 4), 0x3a7a5a, { flat: true }), side * 16, h + 2.5, z)).children.slice(-1)[0].rotation.y = Math.PI / 4;
+          if (i % 3 === 0) add(g, cyl(2.4, 2.4, 6, cols[(i + 1) % 4], side * 9, h, z + 10, 8), at(mesh(new T.ConeGeometry(2.8, 6, 8), 0x2e7d5a), side * 9, h + 9, z + 10));
+        }
+        if (!ru) { for (let i = 0; i < 24; i++) { const x = -36 + (i % 6) * 14, z = -30 + Math.floor(i / 6) * 16; add(g, box(8, 2.4, 6, 0x8d6e63, x, 0, z), at(mesh(new T.ConeGeometry(6, 2, 4), [0xe53935, 0x1e88e5, 0xfdd835, 0x43a047][i % 4], { flat: true }), x, 3.4, z)).children.slice(-1)[0].rotation.y = Math.PI / 4; }
+          add(g, box(30, 14, 60, 0xd8ccb0, 0, 0, -80), box(10, 34, 10, 0xd0c4a8, 0, 0, -115)); for (const x of [-4, 4]) for (const z of [-119, -111]) add(g, cyl(0.6, 0.6, 4, 0xd0c4a8, x, 34, z, 6)); }
+        add(g, ground(ru ? 12 : 110, ru ? 300 : 90, ru ? 0x8f8a80 : 0xb0a898));
+        return { g, h: ru ? 25 : 40 };
+      }
       const wall = o.style === 'machiya' ? 0x5a3e2b : o.style === 'grey' ? 0x8a8c8e : 0x8a6a4a, rc = o.style === 'machiya' ? 0x2f3338 : 0x3b3f46;
       for (let i = 0; i < 26; i++) {
         const side = i % 2 ? 1 : -1, z = -150 + Math.floor(i / 2) * 24, h = 6 + r() * 3;
@@ -402,6 +442,9 @@ const CityModels = (function () {
     },
     bridge(o) {
       const g = new T.Group(), len = o.len, n = o.arches || Math.round(len / 8);
+      if (o.lift) { const W = 0xf5f5f0; add(g, box(7, 0.8, len, W, 0, 3.5, 0)); for (const z of [-len / 4, len / 4]) { add(g, box(0.6, 9, 0.6, W, -3.5, 4, z), box(0.6, 9, 0.6, W, 3.5, 4, z), box(7.6, 0.6, 0.8, W, 0, 13, z)); add(g, box(0.3, 0.3, len / 2.2, W, -3.5, 12.5, z * 0.4), box(0.3, 0.3, len / 2.2, W, 3.5, 12.5, z * 0.4)); } return { g, h: 16 }; }
+      if (o.wood) { const n2 = 10; for (let i = 0; i <= n2; i++) { const t = i / n2, z = -len / 2 + t * len, y = 2.2 + Math.sin(t * Math.PI) * 2; add(g, box(4, 0.3, len / n2 + 0.3, 0x8a6a42, 0, y, z)); add(g, box(0.15, 1.3, 0.15, 0x6b4a2e, -2, y, z), box(0.15, 1.3, 0.15, 0x6b4a2e, 2, y, z)); } for (let k = 0; k < 2; k++) { const r = box(0.12, 0.12, len, 0x6b4a2e, k ? 2 : -2, 4.6, 0); g.add(r); } return { g, h: 8 }; }
+      if (o.covered) { const st = 0xcfc6b2; add(g, box(4, 0.6, len, st, 0, 3, 0), box(4.4, 3, 0.6, st, 0, 3.6, -len / 2), box(4.4, 3, 0.6, st, 0, 3.6, len / 2)); for (let i = 0; i < 5; i++) add(g, box(0.4, 3, len / 6, st, -2.1, 3.6, -len / 2 + (i + 0.5) * len / 5), box(0.4, 3, len / 6, st, 2.1, 3.6, -len / 2 + (i + 0.5) * len / 5)); add(g, roof(6, 1.8, len + 1, 0x5a5650, 6.6)); return { g, h: 10 }; }
       if (o.flat) { add(g, box(6, 0.6, len, 0x7a5a3a, 0, 4, 0)); for (let i = 0; i <= n; i++) add(g, cyl(0.25, 0.25, 4, 0x5a4028, -2.5, 0, -len / 2 + i * len / n, 6), cyl(0.25, 0.25, 4, 0x5a4028, 2.5, 0, -len / 2 + i * len / n, 6)); add(g, box(0.1, 1, len, 0x6b4a2e, -3, 4.6, 0), box(0.1, 1, len, 0x6b4a2e, 3, 4.6, 0)); }
       else {
         const span = len / n;
@@ -411,7 +454,13 @@ const CityModels = (function () {
       }
       return { g, h: 18 };
     },
-    square() {
+    square(o) {
+      if (o && o.big) {
+        const g = new T.Group(); add(g, ground(800, 600, 0xd8d2c4, true), ground(300, 300, 0x8fbf6a, true).translateZ(-120));
+        add(g, cyl(2.2, 2.6, 20, 0xf2efe6, 0, 2, 0, 8), cyl(4, 4, 2, 0xd8d0c0, 0, 0, 0, 8), box(10, 1, 1.2, 0xf2efe6, 0, 16, 0));
+        for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; add(g, cyl(0.6, 0.6, 6, 0xe0d8c8, Math.cos(a) * 140, 0, Math.sin(a) * 140, 6)); }
+        return { g, h: 25 };
+      }
       const g = new T.Group();
       add(g, ground(260, 260, 0xd8d2c4, true), water(70, 70, true));
       const sb = new T.Group(); add(sb, at(mesh(new T.TorusGeometry(14, 1.2, 8, 40), 0xe8b830, { phong: true, shininess: 120 }), 0, 0, 0));
@@ -482,5 +531,5 @@ const CityModels = (function () {
     res.g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
     return res;
   }
-  return { vehicle, landmark, roof, hall, pagoda, torii, tree, forest, scatter, person, walkAnim, pandaFig, lattice, box, cyl, sph };
+  return { vehicle, landmark, roof, hall, pagoda, torii, tree, forest, scatter, person, walkAnim, pandaFig, lattice, latticeMat, box, cyl, sph, mesh, at, add, ground, water, quad, LANDMARK };
 })();

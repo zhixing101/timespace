@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <!--
   时空漫游 · 城市漫游(3D)
-  data.js(城市、景点经纬度、交通工具)  quiz.js(题库)  js/models.js(3D 模型)  js/engine.js(引擎)  js/ui.js(界面)
-  复用:../lib/three.min.js(three.js r159)、../lib/ts3d.js(轨道相机/标签)、../race/js/music.js(背景音乐)、../race/css/race.css(样式)
+  geo.js(Natural Earth 国家与城市)  data.js + data-world.js(城市、景点经纬度、建造年代、交通工具)  quiz.js(题库)
+  js/globe.js(3D 地球)  js/models.js + js/models-world.js(3D 模型)  js/engine.js(城市引擎)  js/ui.js(界面、时间轴)
+  复用:../lib/three.min.js(three.js r159)、../lib/ts3d.js、../race/js/music.js、../race/css/race.css
 -->
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -10,42 +11,69 @@
 <script src="../js/theme.js"></script>
 <link rel="stylesheet" href="../race/css/race.css"><link rel="stylesheet" href="css/city.css"></head><body>
 
-<div id="setup">
-  <p><a href="../index.html">← 返回时空漫游</a> · <a href="../body/index.html">🫀 去人体探秘</a></p>
-  <h1>🏙 城市漫游 <small style="color:var(--mut);font-size:14px">3D · 真实距离</small> <span data-theme-slot style="float:right"></span></h1>
-  <h2>1. 选择城市</h2><div class="grid" id="cities"></div>
-  <h2>2. 交通工具</h2><div class="grid" id="vehicles"></div>
-  <h2>3. 视角</h2><div class="grid" id="views"></div>
-  <h2>4. 巡游方式</h2><div class="grid" id="modes"></div>
-  <h2>5. 路过景点时的知识问答</h2><div class="grid" id="banks"></div>
-  <h2>6. 标签语言</h2><div class="grid" id="langs"></div>
-  <h2>7. 背景音乐</h2><div class="grid" id="music"></div>
-  <div class="row">音量 <input type="range" id="vol" min="0" max="100" value="50" style="width:200px"> <button id="mtest">▶ 试听</button>
-    <label><input type="checkbox" id="speak" checked> 🔊 到达景点时读出名字</label></div>
-  <div class="row"><button class="go" id="start">🚀 出发</button>
-    <span style="color:var(--mut)">自动巡游:沿道路依次去每个景点 · 自由驾驶:← → 转向,↑ 前进,↓ 刹车/后退 · V 切换视角 · +/− 调快进倍数 · 点小地图上的景点直接前往</span></div>
-  <p style="color:var(--mut);font-size:13px">景点位置按真实经纬度换算(1 格 = 1 米),所以景点之间的距离和现实一样;速度按各交通工具的现实速度,再乘以“快进倍数”。街区、楼房由程序生成,只是示意。</p>
-</div>
+<div id="app">
+  <header id="top">
+    <a href="../index.html" class="home">←<span class="lt"> 时空漫游</span></a>
+    <b class="ttl">🏙 城市漫游</b>
+    <div id="chips"></div>
+    <button id="setbtn">⚙<span class="lt"> 设置</span></button>
+    <span data-theme-slot></span>
+  </header>
 
-<div id="game" hidden>
-  <canvas id="cv"></canvas>
-  <div id="hud"></div>
-  <canvas id="mini" width="240" height="200"></canvas>
-  <div id="side">
-    <button id="vbtn">👁 视角</button>
-    <button id="modebtn">🧭 自动</button>
-    <select id="goto"></select>
-    <div class="xrow"><button id="slow">−</button><span id="xlab">×10</span><button id="fast">+</button></div>
-    <button id="mbtn">🎵</button>
-    <button id="back">退出</button>
-  </div>
-  <div id="toast"></div>
-  <div id="qa" hidden></div>
-  <div id="touch"><button data-k="left">◀</button><button data-k="down">▼</button><button data-k="up">▲</button><button data-k="right">▶</button></div>
-  <div id="end" hidden><h1>🎉 城市巡游完成!</h1><div id="endsum"></div>
-    <div class="row"><button class="go" id="again">再玩一次</button><button id="back2">换城市 / 交通工具</button><a href="../index.html">返回时空漫游</a></div></div>
+  <main id="stage">
+    <canvas id="gl"></canvas>
+    <div id="ghud"></div>
+    <div id="ghint">🖱 拖动转地球 · 滚轮 / 双指放大缩小 · 点城市看介绍 · 一直放大到城市上空就会降落进 3D 城市</div>
+    <div class="gzoom"><button id="gin">＋</button><button id="gout">－</button></div>
+    <div id="pick" hidden></div>
+
+    <div id="game" hidden>
+      <canvas id="cv"></canvas>
+      <div id="hud"></div>
+      <canvas id="mini" width="240" height="200"></canvas>
+      <div id="side">
+        <button id="globebtn">🌍 回到地球</button>
+        <button id="vbtn">🎥 跟拍</button>
+        <button id="modebtn">🧭 自动</button>
+        <select id="vehsel"></select>
+        <select id="goto"></select>
+        <div class="xrow"><button id="slow">−</button><span id="xlab">×10</span><button id="fast">+</button></div>
+        <button id="mbtn">🎵</button>
+      </div>
+      <div id="toast"></div>
+      <div id="qa" hidden></div>
+      <div id="touch"><button data-k="left">◀</button><button data-k="down">▼</button><button data-k="up">▲</button><button data-k="right">▶</button></div>
+      <div id="end" hidden><h1>🎉 城市巡游完成!</h1><div id="endsum"></div>
+        <div class="row"><button class="go" id="again">再玩一次</button><button id="back2">🌍 回到地球</button></div></div>
+    </div>
+  </main>
+
+  <footer id="tbar">
+    <select id="preset" title="跳到某个年代"></select>
+    <button id="tplay" title="让时间流动">▶</button>
+    <select id="tspeed" title="每秒前进多少年"><option value="0.0027">1 天/秒</option><option value="0.083">1 月/秒</option><option value="1" selected>1 年/秒</option><option value="10">10 年/秒</option><option value="100">100 年/秒</option></select>
+    <input type="range" id="trange" min="0" max="1000" step="0.1">
+    <span id="tlab"></span>
+    <span class="tdate"><input id="ty" type="number" title="年(负数 = 公元前)"> 年 <input id="tm" type="number" min="1" max="12"> 月 <input id="td" type="number" min="1" max="31"> 日</span>
+    <button id="tnow">今天</button>
+  </footer>
+
+  <aside id="settings" hidden>
+    <div class="shead"><b>⚙ 设置</b><button id="setclose">✕</button></div>
+    <h2>浏览方式</h2><div class="grid" id="vehicles"></div>
+    <h2>视角</h2><div class="grid" id="views"></div>
+    <h2>巡游方式</h2><div class="grid" id="modes"></div>
+    <h2>路过景点时的知识问答</h2><div class="grid" id="banks"></div>
+    <h2>标签语言</h2><div class="grid" id="langs"></div>
+    <h2>背景音乐</h2><div class="grid" id="music"></div>
+    <div class="row">音量 <input type="range" id="vol" min="0" max="100" value="50" style="width:160px"> <button id="mtest">▶ 试听</button></div>
+    <div class="row"><label><input type="checkbox" id="speak" checked> 🔊 到达景点时读出名字</label></div>
+    <p class="note">景点位置按真实经纬度换算(1 格 = 1 米),距离和现实一样。街区楼房是程序生成的示意;时间轴上楼房的高度和数量按年代估算。地球的国界是现代国界。地图数据:Natural Earth(公共领域)。</p>
+    <p class="note">自由驾驶:← → 转向,↑ 前进,↓ 刹车 · V 切换视角 · +/− 快进倍数 · 点小地图上的景点直接前往</p>
+  </aside>
 </div>
 
 <script src="../lib/three.min.js"></script><script src="../lib/ts3d.js"></script><script src="../race/js/music.js"></script>
-<script src="data.js"></script><script src="quiz.js"></script><script src="js/models.js"></script><script src="js/engine.js"></script><script src="js/ui.js"></script>
+<script src="geo.js"></script><script src="data.js"></script><script src="data-world.js"></script><script src="quiz.js"></script>
+<script src="js/models.js"></script><script src="js/models-world.js"></script><script src="js/engine.js"></script><script src="js/globe.js"></script><script src="js/ui.js"></script>
 </body></html>

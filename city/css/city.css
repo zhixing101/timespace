@@ -35,3 +35,44 @@
   #mini { width:150px; height:125px; bottom:calc(84px + env(safe-area-inset-bottom,0px)); }
   #hud { font-size:12px; gap:8px; }
 }
+
+/* ===== 地球 + 时间轴布局 ===== */
+html, body { height:100%; overflow:hidden; }
+#app { position:fixed; inset:0; display:flex; flex-direction:column; background:#02040c; }
+#top { display:flex; align-items:center; gap:10px; padding:6px 10px; padding-top:calc(6px + env(safe-area-inset-top,0px)); background:var(--card); border-bottom:1px solid var(--line); flex-wrap:nowrap; }
+#top .home { white-space:nowrap; color:var(--acc); text-decoration:none; font-size:14px; }
+#top .ttl { white-space:nowrap; }
+#chips { display:flex; gap:6px; overflow-x:auto; flex:1; scrollbar-width:thin; padding:2px 0; }
+#chips button { white-space:nowrap; padding:4px 10px; border-radius:999px; font-size:14px; }
+#chips button.on { background:var(--warn); color:#1b2440; border-color:var(--warn); }
+#stage { position:relative; flex:1; min-height:0; }
+#gl, #cv { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+#game { position:absolute; inset:0; }
+#ghud { position:absolute; left:10px; top:8px; color:#e8ecf8; background:#0008; padding:4px 10px; border-radius:10px; font-size:13px; pointer-events:none; }
+#ghint { position:absolute; left:50%; transform:translateX(-50%); bottom:10px; color:#cfe3ff; background:#0008; padding:4px 12px; border-radius:10px; font-size:13px; pointer-events:none; text-align:center; max-width:92%; }
+.gzoom { position:absolute; right:12px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:8px; }
+.gzoom button { width:44px; height:44px; border-radius:50%; font-size:22px; color:#e8ecf8; background:#1b2750; border:1px solid #2b3a6e; }
+#pick { position:absolute; left:12px; top:44px; width:min(360px, calc(100% - 90px)); background:#0d1630ee; color:#e8ecf8; border:2px solid #ffd54a; border-radius:16px; padding:12px 14px; box-shadow:0 10px 30px #000a; }
+#pick h3 { margin:0; font-size:20px; } #pick .ja { color:#ffe28a; } #pick .en { color:#9fd8ff; }
+#pick p { margin:6px 0; font-size:14px; } #pick .acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+#pick button { color:#e8ecf8; background:#1b2750; } #pick button.go { background:#5bc0ff; color:#04101f; }
+#pick .x { position:absolute; right:8px; top:6px; padding:0 8px; }
+#tbar { display:flex; align-items:center; gap:8px; padding:6px 10px; padding-bottom:calc(6px + env(safe-area-inset-bottom,0px)); background:var(--card); border-top:1px solid var(--line); flex-wrap:wrap; }
+#tbar select, #tbar input[type=number] { font:inherit; font-size:13px; background:var(--btn); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:3px 6px; }
+#tbar input[type=number] { width:64px; } #tm, #td { width:46px !important; }
+#trange { flex:1; min-width:160px; accent-color:#ffb454; }
+#tlab { min-width:150px; font-weight:700; color:var(--warn); white-space:nowrap; }
+#tbar .tdate { white-space:nowrap; font-size:13px; }
+#settings { position:absolute; right:0; top:0; bottom:0; width:min(460px, 100%); overflow:auto; background:var(--bg); border-left:1px solid var(--line); padding:10px 14px; z-index:20; box-shadow:-10px 0 30px #0008; }
+#settings .shead { display:flex; justify-content:space-between; align-items:center; position:sticky; top:-10px; background:var(--bg); padding:6px 0; z-index:1; }
+#settings h2 { font-size:15px; margin:14px 0 6px; }
+#settings .grid { grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; }
+#settings .opt { padding:6px 10px; } #settings .note { color:var(--mut); font-size:12px; }
+#side { top:calc(46px + env(safe-area-inset-top,0px)); }
+#toast { bottom:calc(220px + env(safe-area-inset-bottom,0px)); }
+@media (max-width:760px) {
+  #top .ttl, #top .lt { display:none; } #top { gap:6px; padding-left:6px; padding-right:6px; }
+  #top button, #top [data-theme-slot] button { padding:4px 8px; font-size:13px; } #chips button { padding:3px 8px; font-size:13px; }
+  #side { transform:scale(0.85); transform-origin:top right; } #tlab { min-width:0; } #tbar .tdate { display:none; }
+  #ghint { font-size:11px; bottom:54px; }
+}
