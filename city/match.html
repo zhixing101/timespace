@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<!--
+  时空漫游 · 城市漫游 · 1998 世界杯 英格兰 vs 阿根廷 比赛模拟
+  js/match.js(球场、球员、关键事件重演、自动模拟、解说和相机)
+  复用:../lib/three.min.js、js/models.js + js/vehicles.js(人物模型)、css/house.css(界面样式)
+-->
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1998 世界杯 英格兰 vs 阿根廷 · 城市漫游</title>
+<link rel="stylesheet" href="css/house.css">
+<style>
+  #score { position: fixed; top: 54px; left: 50%; transform: translateX(-50%); background: rgba(10,20,40,0.85); color: #fff; padding: 6px 14px; border-radius: 10px; font-size: 15px; z-index: 4; white-space: nowrap; }
+  #score b { font-size: 20px; margin: 0 8px; color: #ffd54f; } #score i { font-style: normal; font-size: 12px; opacity: 0.8; margin-left: 8px; }
+  #evs { position: fixed; right: 8px; top: 56px; bottom: 90px; width: 230px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; z-index: 4; }
+  #evs button { text-align: left; border: none; background: rgba(255,255,255,0.88); border-radius: 7px; padding: 4px 8px; font-size: 12px; cursor: pointer; }
+  #evs button.past { background: rgba(200,210,230,0.75); color: #445; }
+  #banner { position: fixed; left: 50%; top: 100px; transform: translateX(-50%); max-width: min(640px, 90vw); background: rgba(255,255,255,0.95); border-radius: 12px; padding: 10px 14px; z-index: 5; box-shadow: 0 4px 16px rgba(0,0,0,0.3); }
+  #banner b { display: block; font-size: 18px; margin-bottom: 4px; color: #b71c1c; } #banner span { font-size: 14px; line-height: 1.5; }
+  #log { position: fixed; left: 8px; right: 250px; bottom: 8px; background: rgba(10,20,40,0.82); color: #fff; padding: 7px 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; z-index: 4; }
+  @media (max-width: 760px) { #evs { top: auto; bottom: 64px; left: 6px; right: 6px; width: auto; height: 90px; flex-direction: row; flex-wrap: wrap; } #log { right: 8px; bottom: 6px; font-size: 11px; } #score { font-size: 12px; top: 92px; } }
+</style></head><body>
+<canvas id="c"></canvas>
+<header id="top">
+  <a href="index.html">← <span class="lt">城市</span></a>
+  <b>⚽ 1998 世界杯 1/8 决赛</b>
+  <button id="play">⏸ 暂停</button>
+  <select id="spd" title="比赛时间流速"><option value="30">30×</option><option value="60" selected>60×</option><option value="180">180×</option><option value="600">600×</option></select>
+  <span class="grp"><button data-cam="tv" class="on">📺<span class="lt"> 转播</span></button><button data-cam="ball">⚽<span class="lt"> 跟球</span></button><button data-cam="god">🛰<span class="lt"> 上帝视角</span></button><button data-cam="fp">👀<span class="lt"> 球员视角</span></button></span>
+  <select id="fpsel" hidden></select>
+  <button id="labels" class="on">🏷<span class="lt"> 名字</span></button>
+  <button id="info">ℹ️<span class="lt"> 阵容</span></button>
+</header>
+<div id="score"></div>
+<div id="evs"></div>
+<div id="banner" hidden></div>
+<div id="log"></div>
+<div id="card" hidden><div id="cardin"></div></div>
+<script src="../lib/three.min.js"></script><script src="../lib/ts3d.js"></script>
+<script src="js/models.js"></script><script src="js/vehicles.js"></script>
+<script src="js/match.js"></script>
+</body></html>

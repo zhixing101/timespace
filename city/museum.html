@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<!--
+  时空漫游 · 城市漫游 · 博物馆(阿姆斯特丹国立博物馆、大英博物馆、卢浮宫)
+  js/museum-art.js(名画示意图和文物模型)  js/museum.js(展厅数据、漫游和界面)
+  复用:../lib/three.min.js、js/models.js + js/vehicles.js(人物模型)、css/house.css(界面样式)
+-->
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>博物馆 · 城市漫游</title>
+<link rel="stylesheet" href="css/house.css">
+<style>
+  #mtabs { display: inline-flex; gap: 4px; } #mtabs a { font-size: 13px; padding: 3px 8px; border-radius: 8px; background: #f1f4f8; color: #333 !important; } #mtabs a.on { background: #1e3fb0; color: #fff !important; }
+  #rooms { position: fixed; left: 8px; top: 56px; display: flex; flex-direction: column; gap: 4px; z-index: 4; }
+  #rooms button { text-align: left; border: none; background: rgba(255,255,255,0.85); border-radius: 8px; padding: 5px 9px; font-size: 13px; cursor: pointer; }
+  #rooms button.on { background: #1e3fb0; color: #fff; }
+  @media (max-width: 760px) { #rooms { top: auto; bottom: 70px; left: 6px; } #rooms button { font-size: 11px; padding: 3px 6px; } }
+</style></head><body>
+<canvas id="c"></canvas>
+<header id="top">
+  <a href="index.html">← <span class="lt">城市</span></a>
+  <b id="title">🏛 博物馆</b>
+  <span id="mtabs"></span>
+  <span class="grp"><button data-v="first">👀<span class="lt"> 第一视角</span></button><button data-v="follow">🎥<span class="lt"> 跟拍</span></button><button data-v="god">🛰<span class="lt"> 上帝视角</span></button></span>
+</header>
+<div id="rooms"></div>
+<div id="hint">WASD / 方向键:走动(A D 转身) · 拖动画面:看四周 · 点击展品:看介绍、听讲解 · 左边可以直接跳到某个展厅</div>
+<div id="card" hidden><div id="cardin"></div></div>
+<div id="toast" hidden></div>
+<div id="touch"><button data-k="l">◀</button><button data-k="b">▼</button><button data-k="f">▲</button><button data-k="r">▶</button></div>
+<script src="../lib/three.min.js"></script><script src="../lib/ts3d.js"></script>
+<script src="js/models.js"></script><script src="js/vehicles.js"></script>
+<script src="js/museum-art.js"></script><script src="js/museum.js"></script>
+</body></html>

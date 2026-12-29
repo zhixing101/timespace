@@ -157,6 +157,8 @@
     if (!silent) Music.stop();
   }
   City.on.zoomOut = () => leaveCity();
+  $('musbtn').onclick = () => { const id = cur && cur.id; location.href = 'museum.html?m=' + (id === 'amsterdam' ? 'rijks' : id === 'london' || id === 'cambridge' ? 'british' : 'louvre'); };
+  $('matchbtn').onclick = () => { location.href = 'match.html'; };
   $('housebtn').onclick = () => { location.href = 'house.html?city=' + (cur && !cur.generic ? cur.id : 'tokyo'); };
   $('globebtn').onclick = () => leaveCity(); $('back2').onclick = () => leaveCity();
   $('again').onclick = () => { if (cur) { const c = cur; cur = null; c.generic ? enterPlace({ n: c.n, lat: c.ll0[0], lon: c.ll0[1], pop: 3 }) : enterCity(c); } };
