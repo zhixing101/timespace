@@ -324,5 +324,5 @@
   CITIES.forEach(c => { c.founded = c.founded ?? -3000; });
 
   /* ---------- 新交通工具:无人机 ---------- */
-  VEHICLES.push({ id: 'drone', n: ['无人机', 'ドローン', 'Drone'], icon: '🛸', kmh: 50, x: 4, eye: 60, fly: true, desc: '在 60 米高空直线飞行,不用走路,从天上看城市布局' });
+  VEHICLES.push({ id: 'drone', n: ['无人机', 'ドローン', 'Drone'], icon: '🚁', from: 2010, kmh: 50, x: 4, eye: 60, fly: true, desc: '在 60 米高空直线飞行,不用走路,从天上看城市布局' });
 })();

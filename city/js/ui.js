@@ -12,6 +12,13 @@
   let veh = q.get('veh') || get('city-veh', 'walk'), view = q.get('view') || get('city-view2', 'follow'), mode = get('city-mode', 'auto'), bank = get('city-bank', 'city'), music = get('city-music', 'seasons'), vol = +get('city-vol', 50);
   if (!VEHICLES.some(v => v.id === veh)) veh = 'walk'; if (!['follow', 'first', 'god'].includes(view)) view = 'follow'; if (!QUIZ.BANKS.some(b => b.id === bank)) bank = 'city';
   let cur = null;          // 当前所在的城市(进入 3D 后)
+  let curVeh = null;       // 城市里实际在用的交通工具(年代不对时会自动换)
+  /** 那个年代还没有发明的交通工具 → 换成当时最快的 */
+  function effVeh(y) {
+    const V = VEHICLES.find(v => v.id === veh); if (y >= (V.from ?? -1e9)) return veh;
+    return ['car', 'moto', 'bike', 'horse', 'ox', 'walk'].find(id => y >= (VEHICLES.find(v => v.id === id).from ?? -1e9));
+  }
+  const LEFT_DRIVE = ['United Kingdom', 'Ireland', 'Japan', 'India', 'Australia', 'New Zealand', 'South Africa', 'Indonesia', 'Thailand', 'Malaysia', 'Singapore', 'Pakistan', 'Bangladesh', 'Sri Lanka', 'Nepal', 'Kenya', 'Tanzania', 'Uganda', 'Zimbabwe', 'Zambia', 'Mozambique', 'Botswana', 'Namibia', 'Malawi', 'Hong Kong', 'Macao', 'Jamaica', 'Trinidad and Tobago', 'Guyana', 'Suriname', 'Cyprus', 'Malta', 'Brunei', 'Bhutan', 'Mauritius', 'Bahamas', 'Barbados', 'Fiji', 'Papua New Guinea', 'eSwatini', 'Lesotho', 'Timor-Leste'];
   const tr3 = (a, sep) => TS3D.LANG === 'all' ? `${a[0]}<span class="ja">${sep || ' · '}${a[1]}</span><span class="en">${sep || ' · '}${a[2]}</span>` : a[LI()];
 
   /* ================= 时间轴 ================= */
@@ -45,6 +52,7 @@
     if (from !== 'range') $('trange').value = y2s(Y).toFixed(1);
     if (from !== 'date') { $('ty').value = yy; $('tm').value = mm; $('td').value = dd; }
     City.setYear(Y); Globe.setYear(Y);
+    if (cur && City.running) { const e = effVeh(Y); if (e !== curVeh) { const V = VEHICLES.find(v => v.id === veh), E = VEHICLES.find(v => v.id === e); if (e !== veh) toast(`🕰 ${yname(Math.floor(Y))}还没有${V.n[0]}(约 ${V.from} 年才出现),自动换成当时的${E.icon}${E.n[0]}`, 4500); curVeh = e; City.swapVehicle(e); setX(E.x); $('vehsel').value = e; } }
     if (cur && !cur.generic) {
       const f = cur.founded ?? -3000, before = Y < f;
       if (before !== setYear.before) { setYear.before = before; if (before) toast(`${yname(Math.floor(Y))}:${cur.n[0]}还没有建城(约${yname(f)}建城),只能看到一片空地`, 4500); }
@@ -65,7 +73,10 @@
   VEHICLES.slice().sort((a, b) => (MAIN.includes(b.id) - MAIN.includes(a.id))).forEach(v => card('vehicles', v.id, `<b>${v.icon} ${v.n[0]} <small>${v.n[1]} · ${v.n[2]}</small></b><small>约 ${v.kmh} km/h · ${v.desc}</small>`, () => setVeh(v.id)));
   VEHICLES.forEach(v => { const o = document.createElement('option'); o.value = v.id; o.textContent = v.icon + ' ' + v.n[0]; $('vehsel').append(o); });
   $('vehsel').onchange = () => setVeh($('vehsel').value);
-  function setVeh(id) { veh = id; put('city-veh', id); mark(); if (City.running) { City.swapVehicle(id); setX(VEHICLES.find(v => v.id === id).x); } }
+  function setVeh(id) {
+    veh = id; put('city-veh', id); mark();
+    if (City.running) { const e = effVeh(Y), V = VEHICLES.find(v => v.id === id); if (e !== id) toast(`🕰 ${yname(Math.floor(Y))}还没有${V.n[0]}(约 ${V.from} 年才出现),先用${VEHICLES.find(v => v.id === e).n[0]}`, 4000); curVeh = e; City.swapVehicle(e); setX(VEHICLES.find(v => v.id === e).x); $('vehsel').value = e; }
+  }
   const VIEWS = [['follow', '🎥 跟拍视角', '镜头跟在身后,拖动可以绕着转'], ['first', '👀 第一视角', '自己的眼睛 / 驾驶座 / 无人机摄像头'], ['god', '🛰 上帝视角', '高空俯瞰整座城市;一直缩小就回到地球']];
   VIEWS.forEach(v => card('views', v[0], `<b>${v[1]}</b><small>${v[2]}</small>`, () => setView(v[0])));
   function setView(v) { view = v; put('city-view2', v); mark(); if (City.running) City.setView(v); }
@@ -123,16 +134,17 @@
 
   /* ================= 进入 / 离开城市 ================= */
   function enterCity(c) { go(c, () => City.load(c.id)); }
-  function enterPlace(p) { go({ id: 'gen', n: p.n, flag: p.cap ? '★' : '📍', ll0: [p.lat, p.lon], generic: true, landmarks: [] }, () => City.loadGeneric({ n: p.n, ll: [p.lat, p.lon], pop: p.pop })); }
+  function enterPlace(p) { go({ id: 'gen', n: p.n, flag: p.cap ? '★' : '📍', ll0: [p.lat, p.lon], generic: true, landmarks: [] }, () => City.loadGeneric({ n: p.n, ll: [p.lat, p.lon], pop: p.pop, drive: p.country && LEFT_DRIVE.includes(p.country[2]) ? 'left' : 'right' })); }
   function go(c, loader) {
     cur = c; markChip(c.id); $('pick').hidden = true; $('ghint').hidden = true;
     Globe.hide(); $('gl').style.visibility = 'hidden'; $('game').hidden = false; $('end').hidden = true; $('qa').hidden = true;
     Music.play(music); toast('🛬 正在降落,生成城市… ⏳');
     setTimeout(() => {
       City.setYear(Y); loader();
-      const V = VEHICLES.find(v => v.id === veh);
-      City.start(veh, { view, mode: c.generic ? 'free' : mode, timeX: V.x }); setYear.before = undefined; setYear(Y);
-      fillGoto(); setX(V.x); markMode(); mark();
+      curVeh = effVeh(Y); const V = VEHICLES.find(v => v.id === curVeh);
+      City.start(curVeh, { view, mode: c.generic ? 'free' : mode, timeX: V.x }); setYear.before = undefined; setYear(Y);
+      fillGoto(); setX(V.x); markMode(); mark(); $('vehsel').value = curVeh;
+      if (curVeh !== veh) toast(`🕰 ${yname(Math.floor(Y))}还没有${VEHICLES.find(v => v.id === veh).n[0]},先用当时的${V.icon}${V.n[0]}`, 4500);
       const w = City.world;
       toast(c.generic ? `${c.n[LI()]}:示意街区 · ${w.buildings} 栋楼 · 方向键自由驾驶` : `${c.n[LI()]}:${yname(Math.floor(Y))}能看到 ${w.shown}/${w.L.length} 个景点 · ${w.buildings} 栋楼`, 4000);
     }, 40);
@@ -168,7 +180,7 @@
 
   let lastShown = -1;
   City.on.hud = s => {
-    $('hud').innerHTML = `<span>${s.city.flag} ${s.city.n[LI()]}</span><span>🕰 ${yname(Math.floor(s.year))}</span><span>${s.veh.icon} ${s.veh.n[LI()]} <b>${s.kmh.toFixed(0)}</b> km/h</span>`
+    $('hud').innerHTML = `<span>${s.city.flag} ${s.city.n[LI()]}</span><span>🕰 ${yname(Math.floor(s.year))}</span><span>${s.boat ? '⛴ ' + ['渡轮', 'フェリー', 'Ferry'][LI()] : s.veh.icon + ' ' + s.veh.n[LI()]} <b>${s.kmh.toFixed(0)}</b> km/h</span>`
       + `<span>⏱ 现实用时 <b>${fmtT(s.sim)}</b></span><span>📏 ${s.km.toFixed(2)} km</span>`
       + (s.target ? `<span>🎯 ${s.target.n[LI()]} 还有 <b>${s.tdist > 1000 ? (s.tdist / 1000).toFixed(1) + ' km' : Math.round(s.tdist) + ' m'}</b></span>` : '')
       + (s.total ? `<span>🏛 ${s.visited}/${s.total}</span>` : '') + `<span>⭐ ${s.score}</span>`
@@ -177,10 +189,12 @@
     if (s.shown !== lastShown) { lastShown = s.shown; fillGoto(); }
   };
   City.on.announce = (L, km, min) => {
-    const V = VEHICLES.find(v => v.id === veh);
+    const V = VEHICLES.find(v => v.id === curVeh) || VEHICLES[0];
     toast(`${V.icon} 前往 ${L.n[LI()]}:${V.fly ? '直线' : '沿道路'}约 ${km.toFixed(1)} km,${V.n[0]}现实中约需 ${Math.max(1, Math.round(min))} 分钟`, 4500);
-    if ($('speak').checked && veh === 'bus') { const l = TS3D.LANG === 'all' ? 'zh' : TS3D.LANG; TS3D.say({ zh: '下一站,' + L.n[0], ja: '次は、' + L.n[1] + 'です', en: 'Next stop, ' + L.n[2] }[l], l); }
+    if ($('speak').checked && curVeh === 'bus') { const l = TS3D.LANG === 'all' ? 'zh' : TS3D.LANG; TS3D.say({ zh: '下一站,' + L.n[0], ja: '次は、' + L.n[1] + 'です', en: 'Next stop, ' + L.n[2] }[l], l); }
   };
+  let ruleQ = 0;
+  City.on.rule = (t, cls) => { const now = Date.now(); setTimeout(() => toast(t, 4500), Math.max(0, ruleQ - now)); ruleQ = Math.max(now, ruleQ) + 2500; };
   City.on.done = s => { $('end').hidden = false; $('endsum').innerHTML = `${yname(Math.floor(Y))} · 到访 ${s.visited}/${s.total} 个景点 · 路程 ${s.km.toFixed(1)} km · 现实用时 ${fmtT(s.min * 60)} · ⭐ ${s.score} 分`; };
 
   /* ---------- 飘出的知识卡片 ---------- */

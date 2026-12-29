@@ -198,12 +198,12 @@ const CITIES = [
 
 /** 交通工具:kmh 为现实中的城市平均速度;x 为默认快进倍数(游戏里每秒 = 现实 x 秒) */
 const VEHICLES = [
-  { id: 'walk',  n: ['步行', '徒歩', 'Walk'], icon: '🚶', kmh: 5, x: 20, eye: 1.6, desc: '最慢,但最自由:能穿过公园、广场' },
-  { id: 'horse', n: ['骑马', '乗馬', 'Horse'], icon: '🐎', kmh: 15, x: 10, eye: 2.5, desc: '马小跑每小时约 15 公里' },
-  { id: 'bike',  n: ['自行车', '自転車', 'Bicycle'], icon: '🚲', kmh: 15, x: 10, eye: 1.7, desc: '城市里最环保的交通工具' },
-  { id: 'ox',    n: ['牛车', '牛車', 'Ox cart'], icon: '🐂', kmh: 4, x: 25, eye: 2.3, desc: '平安时代贵族坐的就是牛车,很慢很稳' },
-  { id: 'tractor', n: ['拖拉机', 'トラクター', 'Tractor'], icon: '🚜', kmh: 20, x: 8, eye: 2.6, desc: '大后轮,突突突' },
-  { id: 'moto',  n: ['摩托车', 'バイク', 'Motorcycle'], icon: '🏍', kmh: 35, x: 5, eye: 1.5, desc: '灵活快速,记得戴头盔' },
-  { id: 'car',   n: ['小汽车', '自動車', 'Car'], icon: '🚗', kmh: 40, x: 4, eye: 1.25, desc: '城市道路平均每小时约 40 公里' },
-  { id: 'bus',   n: ['公共交通(巴士)', '路線バス', 'City bus'], icon: '🚌', kmh: 22, x: 6, eye: 2.4, desc: '会在每个景点"报站",平均车速含停站' }
+  { id: 'walk',  n: ['步行', '徒歩', 'Walk'], icon: '🚶', from: -99999, kmh: 5, x: 20, eye: 1.6, desc: '最慢,但最自由:能穿过公园、广场' },
+  { id: 'horse', n: ['骑马', '乗馬', 'Horse'], icon: '🐎', from: -2000, kmh: 15, x: 10, eye: 2.5, desc: '马小跑每小时约 15 公里' },
+  { id: 'bike',  n: ['自行车', '自転車', 'Bicycle'], icon: '🚲', from: 1885, kmh: 15, x: 10, eye: 1.7, desc: '交警电动自行车款式。现代自行车(链条后轮驱动)1885 年发明' },
+  { id: 'ox',    n: ['牛车', '牛車', 'Ox cart'], icon: '🐂', from: -3500, kmh: 4, x: 25, eye: 2.3, desc: '平安时代贵族坐的就是牛车,很慢很稳' },
+  { id: 'tractor', n: ['拖拉机', 'トラクター', 'Tractor'], icon: '🚜', from: 1892, kmh: 20, x: 8, eye: 2.6, desc: '大后轮,突突突' },
+  { id: 'moto',  n: ['摩托车', 'バイク', 'Motorcycle'], icon: '🏍', from: 1894, kmh: 35, x: 5, eye: 1.5, desc: '警用摩托款式,灵活快速,记得戴头盔(1894 年开始量产)' },
+  { id: 'car',   n: ['小汽车', '自動車', 'Car'], icon: '🚓', from: 1886, kmh: 40, x: 4, eye: 1.25, desc: '警车款式。1886 年奔驰造出第一辆汽车;城市道路平均每小时约 40 公里' },
+  { id: 'bus',   n: ['校车(公共交通)', 'スクールバス', 'School bus'], icon: '🚌', from: 1915, kmh: 22, x: 6, eye: 2.4, desc: '黄色校车,会在每个景点"报站",平均车速含停站' }
 ];

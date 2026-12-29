@@ -8,6 +8,8 @@
  *   City.loadGeneric({ n, ll, pop })  没有景点数据的城市:按人口生成示意街区,自由驾驶
  *   回调 City.on.zoomOut():在上帝/跟拍视角缩到最远后继续缩小 → 回到地球
  *   City.keys(按键状态)  City.paused(弹出问答时暂停)  回调:City.on.landmark(L) / City.on.hud(s) / City.on.done()
+ * 交通:按当地习惯靠左(日本、英国)或靠右行驶;主干道路口有红绿灯和斑马线,自己、路上的车和行人都会红灯停、绿灯行;
+ *       去岛上(如自由女神像)要在码头换乘渡轮,只有无人机能直接飞过去。回调 City.on.rule(文字, 类别) 用来提示交通规则。
  * 世界坐标:1 单位 = 1 米;x 向东,z 向南(北 = −z);由真实经纬度换算,所以景点距离与现实一致。
  * 生成步骤:① 经纬度 → 米  ② 栅格(8 米一格)记录水面/建筑,用来做碰撞  ③ 棋盘路网(120 米一格,宽水面上不修路)
  *          ④ 桥/堤/景点连接到路网 → 用 A* 自动规划巡游路线  ⑤ 实例化网格画上万栋楼  ⑥ 景点模型与三语标签
@@ -17,9 +19,9 @@ const City = (function () {
   const RES = 8, S = 120;                                 // 栅格分辨率(米)、路网间距(米)
   let R, scene, cam, cv, mm, mmCtx, city, world, player, clock = new T.Clock(), running = false, raf = 0;
   const st = { year: 2026, view: 'follow', mode: 'auto', timeX: 10, v: 0, h: 0, x: 0, z: 0, sim: 0, dist: 0, path: null, pi: 0, target: null, visited: new Set(), score: 0, lookYaw: 0, lookPitch: 0, userOrbitT: -9 };
-  const keys = {}, on = { landmark: null, hud: null, done: null, announce: null, zoomOut: null };
+  const keys = {}, on = { landmark: null, hud: null, done: null, announce: null, zoomOut: null, rule: null };
   let world_sky = 0x9cc9ef, scaffoldMat = null;
-  let veh = null, VEH = null, orbit, paused = false, hudT = 0, labels = [], npc = null, walkT = 0;
+  let veh = null, VEH = null, orbit, paused = false, hudT = 0, labels = [], npc = null, peds = null, traffic = null, boat = null, walkT = 0;
 
   /* ================= ① 坐标换算 ================= */
   function proj(c) { const k = Math.cos(c.ll0[0] * Math.PI / 180); return ll => [(ll[1] - c.ll0[1]) * 111320 * k, -(ll[0] - c.ll0[0]) * 110574]; }
@@ -47,7 +49,7 @@ const City = (function () {
   /* ================= ② 栅格 ================= */
   function Grid(b) {
     const nx = Math.ceil((b.x1 - b.x0) / RES), nz = Math.ceil((b.z1 - b.z0) / RES);
-    return { nx, nz, b, water: new Uint8Array(nx * nz), wide: new Uint8Array(nx * nz), blk: new Uint8Array(nx * nz), road: new Uint8Array(nx * nz) };
+    return { nx, nz, b, water: new Uint8Array(nx * nz), wide: new Uint8Array(nx * nz), blk: new Uint8Array(nx * nz), road: new Uint8Array(nx * nz), ferry: new Uint8Array(nx * nz) };
   }
   const gi = (G, x, z) => { const i = Math.floor((x - G.b.x0) / RES), j = Math.floor((z - G.b.z0) / RES); return (i < 0 || j < 0 || i >= G.nx || j >= G.nz) ? -1 : j * G.nx + i; };
   function fillPoly(G, poly, arr, val) {                 // 扫描线填充多边形
@@ -68,6 +70,7 @@ const City = (function () {
     }
   }
   const isWater = (x, z) => { const i = gi(world.G, x, z); return i >= 0 && world.G.water[i] === 1; };
+  const isFerry = (x, z) => { const i = gi(world.G, x, z); return i >= 0 && world.G.ferry[i] === 1; };
   const isWide = (x, z) => { const i = gi(world.G, x, z); return i >= 0 && world.G.wide[i] === 1; };
   function walkable(x, z) {
     const G = world.G, i = gi(G, x, z); if (i < 0) return false;
@@ -94,7 +97,7 @@ const City = (function () {
     pts.forEach(p => { b.x0 = Math.min(b.x0, p[0]); b.x1 = Math.max(b.x1, p[0]); b.z0 = Math.min(b.z0, p[1]); b.z1 = Math.max(b.z1, p[1]); });
     const pad = 900; b = { x0: Math.floor((b.x0 - pad) / S) * S, x1: Math.ceil((b.x1 + pad) / S) * S, z0: Math.floor((b.z0 - pad) / S) * S, z1: Math.ceil((b.z1 + pad) / S) * S };
     const G = Grid(b);
-    world = { P, L, G, b, groups: [] };
+    world = { P, L, G, b, groups: [], left: city.drive === 'left' || ['tokyo', 'kyoto', 'london', 'cambridge'].includes(city.id) };
 
     // —— 水面 ——
     const waterMat = M(0x3f86b5, { phong: true, shininess: 80 }), wg = new T.Group(); scene.add(wg);
@@ -120,6 +123,28 @@ const City = (function () {
     const gnd = new T.Mesh(new T.PlaneGeometry(40000, 40000), M(0x7e9a62)); gnd.rotation.x = -Math.PI / 2; gnd.position.y = -1; scene.add(gnd);
     const city0 = new T.Mesh(new T.PlaneGeometry(b.x1 - b.x0, b.z1 - b.z0), M(gc)); city0.rotation.x = -Math.PI / 2; city0.position.set((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2); scene.add(city0);
 
+    // —— 景点模型先做出来,量出占地(实心建筑不让路穿过) ——
+    const OPEN = /^(park|square|crossing|beach|willows|bamboo|toriis|oldstreet|shops|market|roundsq|citywall|port|canalrow|pandabase|santan)$|bridge/;
+    L.forEach(l => {
+      if (/bridge/.test(l.t) && l.o && l.o.along) { const a = P(l.o.along); l.rot = Math.atan2(a[0] - l.x, a[1] - l.z); }
+      const r = CityModels.landmark(l); l.h = r.h; l.mesh = r.g; r.g.position.set(l.x, 0, l.z); if (l.rot != null) r.g.rotation.y = l.rot; r.g.updateMatrixWorld(true);
+      if (r.g.userData.people) l.people = r.g.userData.people;
+      l.parts = r.g.userData.yearParts || null; l.spin = r.g.userData.spin || null; l.state = 'done';
+      if (OPEN.test(l.t)) return;
+      const bb = new T.Box3(), tb = new T.Box3();
+      r.g.traverse(o => { if (o.isMesh && o.geometry) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); tb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); if (tb.max.y > 1.5 && tb.max.x - tb.min.x < 900 && tb.max.z - tb.min.z < 900) bb.union(tb); } });
+      if (!bb.isEmpty()) l.solid = [bb.min.x - 3, bb.min.z - 3, bb.max.x + 3, bb.max.z + 3];
+    });
+    const SOLID = L.filter(l => l.solid);
+    const inSolid = (x, z) => SOLID.some(l => x > l.solid[0] && x < l.solid[2] && z > l.solid[1] && z < l.solid[3]);
+    const segSolid = (a, c) => { const n = Math.max(2, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / 4)); for (let k = 0; k <= n; k++) if (inSolid(a[0] + (c[0] - a[0]) * k / n, a[1] + (c[1] - a[1]) * k / n)) return true; return false; };
+    // 停靠点在建筑里面 → 挪到建筑外面最近的地方
+    SOLID.forEach(l => {
+      if (!inSolid(l.sx, l.sz)) return; const b2 = l.solid, cands = [[b2[0] - 6, l.sz], [b2[2] + 6, l.sz], [l.sx, b2[1] - 6], [l.sx, b2[3] + 6]].filter(p => !inSolid(p[0], p[1]));
+      cands.sort((p, q) => Math.hypot(p[0] - l.sx, p[1] - l.sz) - Math.hypot(q[0] - l.sx, q[1] - l.sz)); if (cands[0]) { l.sx = cands[0][0]; l.sz = cands[0][1]; }
+    });
+    world.inSolid = inSolid;
+
     // —— ③ 路网 ——
     const nx = (b.x1 - b.x0) / S, nz = (b.z1 - b.z0) / S, node = (i, j) => j * (nx + 1) + i;
     const N = [], adj = [];
@@ -128,18 +153,17 @@ const City = (function () {
     const link = (a, c, w, kind) => { const d = Math.hypot(N[a][0] - N[c][0], N[a][1] - N[c][1]); adj[a].push([c, d]); adj[c].push([a, d]); segs.push({ a: N[a], b: N[c], w, kind }); };
     const crossesWide = (a, c) => { for (let k = 0; k <= 6; k++) { const t = k / 6; if (isWide(a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t)) return true; } return false; };
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-      const inPark = (a, c) => L.some(l => l.o && l.o.long && footD(l, (a[0] + c[0]) / 2, (a[1] + c[1]) / 2) < -30);
+      const inPark = (a, c) => L.some(l => l.o && l.o.long && footD(l, (a[0] + c[0]) / 2, (a[1] + c[1]) / 2) < -30) || segSolid(a, c);
       if (i < nx && !crossesWide(N[node(i, j)], N[node(i + 1, j)]) && !inPark(N[node(i, j)], N[node(i + 1, j)])) link(node(i, j), node(i + 1, j), j % 4 === 0 ? 26 : 13, j % 4 === 0 ? 'main' : 'st');
       if (j < nz && !crossesWide(N[node(i, j)], N[node(i, j + 1)]) && !inPark(N[node(i, j)], N[node(i, j + 1)])) link(node(i, j), node(i, j + 1), i % 4 === 0 ? 26 : 13, i % 4 === 0 ? 'main' : 'st');
     }
-    function nearestNode(x, z, filter) { let best = -1, bd = Infinity; for (let k = 0; k < N.length; k++) { if (filter && !filter(k)) continue; const d = (N[k][0] - x) ** 2 + (N[k][1] - z) ** 2; if (d < bd && adj[k].length) { bd = d; best = k; } } return best; }
+    function nearestNode(x, z, filter) { let best = -1, bd = Infinity; for (let k = 0; k < N.length; k++) { const d = (N[k][0] - x) ** 2 + (N[k][1] - z) ** 2; if (d >= bd || !adj[k].length) continue; if (filter && !filter(k)) continue; bd = d; best = k; } return best; }
     function addNode(x, z) { N.push([x, z]); adj.push([]); return N.length - 1; }
     // —— ④ 桥、堤 ——
     const bridgeList = (city.bridges || []).map(bb => ({ w: bb.w, pts: bb.pts.map(P), n: bb.n, willow: bb.willow, suspension: bb.suspension, ferry: bb.ferry }));
     L.filter(l => /bridge/.test(l.t) && l.o && l.o.along).forEach(l => {
       const a = P(l.o.along), dx = a[0] - l.x, dz = a[1] - l.z, d = Math.hypot(dx, dz), h = l.o.len / 2 + 25;
       bridgeList.push({ w: 10, pts: [[l.x - dx / d * h, l.z - dz / d * h], [l.x + dx / d * h, l.z + dz / d * h]], lm: true });
-      l.rot = Math.atan2(dx, dz);
     });
     const bridgeG = new T.Group(); scene.add(bridgeG);
     bridgeList.forEach(bb => {
@@ -153,26 +177,27 @@ const City = (function () {
         }
       }
       bb.nodes = [first, prev];
-      for (let k = 0; k + 1 < bb.pts.length; k++) fillSeg(G, bb.pts[k], bb.pts[k + 1], bb.w, G.road, 1);
-      if (!bb.lm) bridgeG.add(ribbon(bb.pts, bb.w, bb.suspension ? 0.9 : 0.6, M(bb.willow ? 0x9a9a6a : bb.ferry ? 0x9fd3f0 : 0x8c8c8c)));
+      for (let k = 0; k + 1 < bb.pts.length; k++) { fillSeg(G, bb.pts[k], bb.pts[k + 1], bb.w, G.road, 1); if (bb.ferry) fillSeg(G, bb.pts[k], bb.pts[k + 1], bb.w + 10, G.ferry, 1); }
+      if (!bb.lm) bridgeG.add(bb.ferry ? ribbon(bb.pts, 1.2, 0.35, M(0xffffff, { opacity: 0.55 })) : ribbon(bb.pts, bb.w, bb.suspension ? 0.9 : 0.6, M(bb.willow ? 0x9a9a6a : 0x8c8c8c)));
       if (bb.willow) bridgeG.add(ribbon(bb.pts, bb.w * 0.35, 0.7, M(0xc9bfa6)));
       if (bb.suspension) { const m = bb.pts[1]; for (const o of [-0.25, 0.25]) { const t = bb.pts[0], q = bb.pts[2], x = m[0] + (o < 0 ? t[0] - m[0] : q[0] - m[0]) * 0.5, z = m[1] + (o < 0 ? t[1] - m[1] : q[1] - m[1]) * 0.5; const tw = CityModels.box(10, 120, 6, 0xeeeeee, x, 0, z); bridgeG.add(tw); } }
       // 两端接到最近的路口(避开刚加的桥节点)
       [first, prev].forEach(id => {
-        const k = nearestNode(N[id][0], N[id][1], q => q < (nx + 1) * (nz + 1) && !isWide(N[q][0], N[q][1]) && !crossesWide(N[q], N[id]));
+        const k = nearestNode(N[id][0], N[id][1], q => q < (nx + 1) * (nz + 1) && !isWide(N[q][0], N[q][1]) && !crossesWide(N[q], N[id]) && !segSolid(N[q], N[id]));
         if (k >= 0) { const d = Math.hypot(N[k][0] - N[id][0], N[k][1] - N[id][1]); adj[k].push([id, d]); adj[id].push([k, d]); segs.push({ a: N[k], b: N[id], w: 10, kind: 'path' }); }
       });
     });
     // 景点停靠点接入路网
     L.forEach(l => {
-      const id = addNode(l.sx, l.sz), k = nearestNode(l.sx, l.sz, q => q !== id && !crossesWide(N[q], [l.sx, l.sz]));
+      const id = addNode(l.sx, l.sz); let k = nearestNode(l.sx, l.sz, q => q !== id && !crossesWide(N[q], [l.sx, l.sz]) && !segSolid(N[q], [l.sx, l.sz]));
+      if (k < 0) k = nearestNode(l.sx, l.sz, q => q !== id && !crossesWide(N[q], [l.sx, l.sz]));
       if (k >= 0) { const d = Math.hypot(N[k][0] - l.sx, N[k][1] - l.sz); adj[k].push([id, d]); adj[id].push([k, d]); segs.push({ a: N[k], b: N[id], w: 9, kind: 'path' }); }
       l.node = id;
     });
     world.N = N; world.adj = adj; world.segs = segs; world.bridges = bridgeList;
     segs.forEach(s => fillSeg(G, s.a, s.b, s.w, G.road, 1, i => !G.wide[i] || s.kind === 'path'));
     // 路面网格(实例化平面)
-    const roadMesh = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), M(0xffffff), segs.length), m4 = new T.Matrix4(), q = new T.Quaternion();
+    const roadMesh = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: 0xffffff }), segs.length), m4 = new T.Matrix4(), q = new T.Quaternion();
     segs.forEach((s, k) => { const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1], len = Math.hypot(dx, dz); q.setFromAxisAngle(V3(0, 1, 0), Math.atan2(dx, dz)); m4.compose(V3((s.a[0] + s.b[0]) / 2, isWater((s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2) ? 0.7 : 0.1 + (s.kind === 'main' ? 0.02 : 0), (s.a[1] + s.b[1]) / 2), q, V3(s.w, 1, len + s.w * 0.5)); roadMesh.setMatrixAt(k, m4); roadMesh.setColorAt(k, new T.Color(s.kind === 'path' ? 0xa8a090 : s.kind === 'main' ? 0x4a4d52 : 0x606368)); });
     scene.add(roadMesh); world.roadMesh = roadMesh;
     // 主干道中心线
@@ -183,15 +208,14 @@ const City = (function () {
     // —— ⑤ 建筑 ——
     buildBlocks(L, nx, nz);
     // —— ⑥ 景点 ——
-    L.forEach(l => {
-      const r = CityModels.landmark(l); l.h = r.h; l.mesh = r.g; r.g.position.set(l.x, 0, l.z); if (l.rot != null) r.g.rotation.y = l.rot; scene.add(r.g);
-      if (r.g.userData.people) l.people = r.g.userData.people;
-      l.parts = r.g.userData.yearParts || null; l.spin = r.g.userData.spin || null; l.state = 'done';
-    });
+    L.forEach(l => { scene.add(l.mesh); if (l.solid) fillPoly(G, [[l.solid[0], l.solid[1]], [l.solid[2], l.solid[1]], [l.solid[2], l.solid[3]], [l.solid[0], l.solid[3]]], G.blk, 1); });
+    // 实心景点范围内的路面格子去掉,自由驾驶也开不进去(连接小路除外)
+    segs.forEach(sg => { if (sg.kind === 'path') fillSeg(G, sg.a, sg.b, sg.w, G.road, 1); });
     scenery();
     world.labelState = '';
     applyYear(true);
-    npcCars();
+    npcCars(); buildTraffic(); pedestrians();
+    boat = CityModels.boat(); boat.visible = false; scene.add(boat);
     prerenderMap();
     return world;
   }
@@ -213,11 +237,12 @@ const City = (function () {
     if (l.o && l.o.long) return Math.max(Math.abs(x - l.x) - 400, Math.abs(z - l.z) - 750);
     return Math.hypot(l.x - x, l.z - z) - (l.r || 100);
   }
+  function segD(sg, x, z) { const dx = sg.b[0] - sg.a[0], dz = sg.b[1] - sg.a[1], L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - sg.a[0]) * dx + (z - sg.a[1]) * dz) / L2)); return Math.hypot(x - sg.a[0] - t * dx, z - sg.a[1] - t * dz); }
   /** 街区里的楼:每个街区切成若干块地,高度由城市风格和"中心区"决定 */
   function buildBlocks(L, nx, nz) {
     const G = world.G, b = world.b, rnd = TS3D.rng(city.id.length * 977 + 13), style = city.style, P = world.P;
     const hubs = (city.hubs || []).map(h => { const p = P(h); return [p[0], p[1], h[2]]; });
-    const box = [], roofs = [], parks = [], trees = [];
+    const box = [], roofs = [], parks = [], trees = [], pathSegs = world.segs.filter(sg => sg.kind === 'path');
     const pal = { tokyo: [0xd9d6cf, 0xbfc4c9, 0xa9b1b8, 0xe6e1d6, 0x8e979f, 0xc9c1b4], kyoto: [0x6b5444, 0x7a6352, 0xd8d0c0, 0x5d4a3c, 0xc8bca8], chengdu: [0xd8d2c8, 0xb9bfc4, 0xc9b9a6, 0x9fa9b2, 0xe0dbd2], hangzhou: [0xf1efe8, 0xdcdad3, 0xc8ccd0, 0xe6e2d6, 0xa9b4bc],
       datong: [0x9a948a, 0xb8b0a2, 0xc8c0b0, 0xa8a49c, 0xd0ccc0], dalian: [0xe0dcd4, 0xc8ccd0, 0xb0bcc8, 0xd8d0c4, 0xa0aab4], amsterdam: [0x6a3a2a, 0x8a4a34, 0x4a3028, 0x9a6a50, 0xd8d0c0, 0x5a4a40], london: [0xd8ccb4, 0x9a5a44, 0xc8c0b0, 0xb0b4b8, 0xe0d8c8, 0x8a8f96],
       cambridge: [0xd8c9a6, 0xc8b894, 0xa86a4a, 0xe0d4b8], paris: [0xe6dcc6, 0xdcd2bc, 0xd0c6b0, 0xece4d2], newyork: [0xc8beac, 0xa8a49c, 0x8a8f96, 0xd8d0c0, 0x9a5a44, 0x6e7781], generic: [0xd0ccc4, 0xbfc4c9, 0xa9b1b8, 0xe0dcd2, 0x9aa0a6] }[style] || [0xd0ccc4, 0xbfc4c9, 0xa9b1b8, 0xe0dcd2];
@@ -237,6 +262,7 @@ const City = (function () {
         if (rnd() < 0.08 + edge * 0.15) continue;
         const lw = W / div, ld = D / div, bx = x0 + rw0 + lw * (a + 0.5), bz = z0 + rz0 + ld * (c + 0.5);
         let near = 1e9; L.forEach(l => { near = Math.min(near, footD(l, bx, bz) - Math.max(lw, ld) * 0.7); });
+        if (pathSegs.some(sg => segD(sg, bx, bz) < Math.max(lw, ld) * 0.72 + 6)) continue;   // 景点连接小路不能穿过楼
         if (near < 12) continue;
         if (isWater(bx - lw / 2, bz - ld / 2) || isWater(bx + lw / 2, bz + ld / 2) || isWater(bx + lw / 2, bz - ld / 2) || isWater(bx - lw / 2, bz + ld / 2)) continue;
         let h;
@@ -304,31 +330,165 @@ const City = (function () {
     }
   }
 
-  /** 路上跑的其它车辆(沿直线道路来回) */
+  /* ================= 交通:红绿灯、斑马线、车辆、行人 ================= */
+  // 主干道相交的路口有红绿灯。南北向(沿 z)和东西向(沿 x)轮流放行:绿 12 秒、黄 3 秒
+  const CYCLE = 30;
+  function lightOf(axis) {       // axis 'ns' | 'ew' → 'g' | 'y' | 'r'
+    const t = (clock.elapsedTime + 4) % CYCLE;
+    if (axis === 'ns') return t < 12 ? 'g' : t < 15 ? 'y' : 'r';
+    return t < 15 ? 'r' : t < 27 ? 'g' : t < 30 ? 'y' : 'r';
+  }
+  const nodeKey = (x, z) => Math.round(x) + ',' + Math.round(z);
+  const axisOf = (dx, dz) => Math.abs(dx) > Math.abs(dz) ? 'ew' : 'ns';
+  function buildTraffic() {
+    const b = world.b, nx = (b.x1 - b.x0) / S, nz = (b.z1 - b.z0) / S, list = [], set = new Map();
+    for (let j = 4; j < nz; j += 4) for (let i = 4; i < nx; i += 4) {
+      const x = b.x0 + i * S, z = b.z0 + j * S, k = j * (nx + 1) + i;
+      if (isWater(x, z) || world.adj[k].filter(a => a[0] < (nx + 1) * (nz + 1)).length < 3) continue;
+      list.push([x, z]); set.set(nodeKey(x, z), list.length - 1);
+    }
+    const grp = new T.Group(); scene.add(grp);
+    // 灯杆(合并几何体,实例化)
+    const C = CityModels, M4 = C.M4;
+    const poleGeo = C.merge([[new T.CylinderGeometry(0.12, 0.15, 5.6, 8), M4(0, 2.8, 0), 0x4a4f57], [new T.BoxGeometry(0.55, 1.5, 0.45), M4(0, 5.0, 0), 0x22262c],
+      [new T.CylinderGeometry(0.17, 0.17, 0.06, 12), M4(0, 5.45, 0.24, Math.PI / 2), 0x3a1010], [new T.CylinderGeometry(0.17, 0.17, 0.06, 12), M4(0, 5.0, 0.24, Math.PI / 2), 0x3a3010], [new T.CylinderGeometry(0.17, 0.17, 0.06, 12), M4(0, 4.55, 0.24, Math.PI / 2), 0x103a18],
+      [new T.BoxGeometry(0.7, 0.08, 0.3), M4(0, 5.8, 0.1), 0x22262c]]);
+    const n = list.length * 4, poles = new T.InstancedMesh(poleGeo, new T.MeshLambertMaterial({ vertexColors: true }), n);
+    const lamps = new T.InstancedMesh(new T.SphereGeometry(0.2, 12, 8), new T.MeshBasicMaterial({ color: 0xffffff }), n);
+    const m4 = new T.Matrix4(), q = new T.Quaternion(), up = V3(0, 1, 0), info = [];
+    const H = 15.5;   // 路口中心到灯杆的距离(主干道半宽 13 + 人行道)
+    list.forEach((p, li) => {
+      // 四个角:每根灯杆朝向驶来的车辆。face 是灯面朝向
+      [[H, H, 0, 'ns'], [-H, -H, Math.PI, 'ns'], [H, -H, Math.PI / 2, 'ew'], [-H, H, -Math.PI / 2, 'ew']].forEach(([ox, oz, ry, ax], c) => {
+        const k = li * 4 + c; q.setFromAxisAngle(up, ry); m4.compose(V3(p[0] + ox, 0, p[1] + oz), q, V3(1, 1, 1)); poles.setMatrixAt(k, m4);
+        info.push({ x: p[0] + ox, z: p[1] + oz, ry, ax });
+      });
+    });
+    poles.instanceMatrix.needsUpdate = true; grp.add(poles, lamps);
+    // 斑马线 + 停止线
+    const stripes = [];
+    list.forEach(p => {
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const d0 = 13.6, along = dx !== 0;   // 路口外 13.6 米开始画斑马线
+        for (let s2 = -11.5; s2 <= 11.5; s2 += 1.25) stripes.push([p[0] + dx * (d0 + 1.6) + (along ? 0 : s2), p[1] + dz * (d0 + 1.6) + (along ? s2 : 0), along ? 3 : 0.6, along ? 0.6 : 3]);
+        stripes.push([p[0] + dx * (d0 + 4.3) + (along ? 0 : (world.left ? -1 : 1) * dz * -6.5), p[1] + dz * (d0 + 4.3) + (along ? (world.left ? -1 : 1) * dx * 6.5 : 0), along ? 0.45 : 12, along ? 12 : 0.45]);
+      }
+    });
+    const zebra = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: 0xf4f4ee }), stripes.length);
+    stripes.forEach((z, k) => { m4.compose(V3(z[0], 0.17, z[1]), new T.Quaternion(), V3(z[2], 1, z[3])); zebra.setMatrixAt(k, m4); });
+    zebra.instanceMatrix.needsUpdate = true; grp.add(zebra);
+    traffic = { list, set, info, poles, lamps, zebra, grp, key: '' };
+    world.traffic = traffic;
+    updateLights();
+  }
+  function updateLights() {
+    if (!traffic) return; const ns = lightOf('ns'), ew = lightOf('ew'), key = ns + ew; if (key === traffic.key) return; traffic.key = key;
+    const m4 = new T.Matrix4(), q = new T.Quaternion(), up = V3(0, 1, 0), col = new T.Color(), Y = { r: 5.45, y: 5.0, g: 4.55 }, CO = { r: 0xff2b2b, y: 0xffc400, g: 0x2bff6a };
+    traffic.info.forEach((f, k) => {
+      const s2 = f.ax === 'ns' ? ns : ew, off = V3(0, Y[s2], 0.27).applyAxisAngle(up, f.ry);
+      m4.compose(V3(f.x + off.x, off.y, f.z + off.z), q, V3(1, 1, 1)); traffic.lamps.setMatrixAt(k, m4); traffic.lamps.setColorAt(k, col.setHex(CO[s2]));
+    });
+    traffic.lamps.instanceMatrix.needsUpdate = true; traffic.lamps.instanceColor.needsUpdate = true;
+  }
+  /** 车道偏移:按道路宽度和交通工具决定离道路中线多远,靠左还是靠右 */
+  function laneOffset(x, z, h) {
+    if (VEH.fly || st.boat) return 0;
+    const b = world.b, ew = Math.abs(Math.sin(h)) > Math.abs(Math.cos(h)), c = ew ? (z - b.z0) / S : (x - b.x0) / S, line = Math.round(c);
+    const onGrid = Math.abs(c - line) * S < 2.5, w = onGrid ? (line % 4 === 0 ? 26 : 13) : 9;
+    const side = world.left ? -1 : 1;
+    if (VEH.id === 'walk') return side * (w / 2 + (onGrid ? 2 : 0.5));
+    if (VEH.id === 'bike') return side * (w / 2 - 1.4);
+    return side * Math.max(2, w / 4);
+  }
+  /** 路上的其它车辆:主干道上来回开,靠当地的那一边,遇到红灯会停 */
   function npcCars() {
-    const rows = [], b = world.b, rnd = TS3D.rng(77);
-    world.segs.filter(s => s.kind === 'main').forEach(s => rows.push(s));
-    const n = Math.min(260, rows.length * 2), geo = new T.BoxGeometry(1.8, 1.4, 4.3); geo.translate(0, 0.85, 0);
-    const im = new T.InstancedMesh(geo, M(0xffffff, { phong: true }), n), col = new T.Color(), cars = [];
-    for (let k = 0; k < n; k++) { const s = rows[Math.floor(rnd() * rows.length)]; cars.push({ s, t: rnd(), v: (8 + rnd() * 6) / Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), dir: rnd() < 0.5 ? 1 : -1 }); im.setColorAt(k, col.setHex([0xffffff, 0x222222, 0xc62828, 0x1565c0, 0xb0bec5, 0xf9a825, 0x2e7d32][k % 7])); }
+    const rows = world.segs.filter(s => s.kind === 'main'), rnd = TS3D.rng(77);
+    const n = Math.min(320, rows.length * 2), im = new T.InstancedMesh(CityModels.npcCarGeo(), new T.MeshPhongMaterial({ vertexColors: true, shininess: 80 }), n), col = new T.Color(), cars = [];
+    const pal = [0xffffff, 0x2b2b2b, 0xc62828, 0x1565c0, 0xb0bec5, 0xf9a825, 0x2e7d32, 0xff7043, 0x8e24aa];
+    for (let k = 0; k < n; k++) { const s = rows[Math.floor(rnd() * rows.length)]; cars.push({ s, t: rnd(), sp: 8 + rnd() * 6, dir: rnd() < 0.5 ? 1 : -1, lane: rnd() < 0.5 ? 1 : 2 }); im.setColorAt(k, col.setHex(pal[k % pal.length])); }
     scene.add(im); npc = { im, cars };
   }
+  /** 沿路段走到头:找同方向的下一段;没有就掉头 */
+  function nextSeg(c, kinds) {
+    const end = c.t > 1 ? c.s.b : c.s.a, dx = (c.s.b[0] - c.s.a[0]) * c.dir, dz = (c.s.b[1] - c.s.a[1]) * c.dir;
+    if (!world.segAt) { world.segAt = new Map(); world.segs.forEach(sg => [sg.a, sg.b].forEach(p => { const k = nodeKey(p[0], p[1]), l = world.segAt.get(k); l ? l.push(sg) : world.segAt.set(k, [sg]); })); }
+    const cand = (world.segAt.get(nodeKey(end[0], end[1])) || []).filter(s => kinds.includes(s.kind) && s !== c.s && ((s.a[0] === end[0] && s.a[1] === end[1]) || (s.b[0] === end[0] && s.b[1] === end[1])));
+    // 大多直行,有时转弯
+    let pick = cand.find(s => { const f = s.a[0] === end[0] && s.a[1] === end[1], ex = (s.b[0] - s.a[0]) * (f ? 1 : -1), ez = (s.b[1] - s.a[1]) * (f ? 1 : -1); return Math.sign(ex) === Math.sign(dx) && Math.sign(ez) === Math.sign(dz); });
+    if ((!pick || Math.random() < 0.2) && cand.length) pick = cand[Math.floor(Math.random() * cand.length)];
+    if (pick) { const f = pick.a[0] === end[0] && pick.a[1] === end[1]; c.s = pick; c.dir = f ? 1 : -1; c.t = f ? 0 : 1; }
+    else { c.dir *= -1; c.t = Math.max(0, Math.min(1, c.t)); }
+  }
+  /** 走到路段尽头前是否要等红灯 */
+  function mustWait(c, len, stopAt) {
+    const end = c.dir > 0 ? c.s.b : c.s.a; if (!traffic || !traffic.set.has(nodeKey(end[0], end[1]))) return false;
+    const remain = (c.dir > 0 ? 1 - c.t : c.t) * len, ax = axisOf(c.s.b[0] - c.s.a[0], c.s.b[1] - c.s.a[1]), l = lightOf(ax);
+    return l !== 'g' && remain > stopAt - 2 && remain < stopAt + (l === 'y' ? 4 : 30);
+  }
+  /** 离自己太远的车和行人搬到附近的路上(这样身边总是有车有人) */
+  let nearT = 0, nearSegs = null;
+  function recycle(list, R, kinds) {
+    nearT -= 0; if (!nearSegs || clock.elapsedTime - nearT > 2) { nearT = clock.elapsedTime; const px = st.px ?? st.x, pz = st.pz ?? st.z; nearSegs = world.segs.filter(sg => sg.kind !== 'path' && Math.hypot((sg.a[0] + sg.b[0]) / 2 - px, (sg.a[1] + sg.b[1]) / 2 - pz) < 420); }
+    const px = st.px ?? st.x, pz = st.pz ?? st.z;
+    for (let n = 0; n < 6; n++) {
+      const c = list[Math.floor(Math.random() * list.length)], cx = c.s.a[0] + (c.s.b[0] - c.s.a[0]) * c.t, cz = c.s.a[1] + (c.s.b[1] - c.s.a[1]) * c.t;
+      if (Math.hypot(cx - px, cz - pz) < R) continue;
+      const cand = nearSegs.filter(sg => kinds.includes(sg.kind)); if (!cand.length) return;
+      const sg = cand[Math.floor(Math.random() * cand.length)], t = Math.random(), lenS = Math.hypot(sg.b[0] - sg.a[0], sg.b[1] - sg.a[1]) || 1;
+      if (list.some(o => o.s === sg && o.dir === c.dir && o.lane === c.lane && o.side === c.side && Math.abs(o.t - t) * lenS < 12)) continue;   // 不要叠在别的车上
+      c.s = sg; c.t = t;
+    }
+  }
   function updateNpc(dt) {
-    if (!npc) return; const m4 = new T.Matrix4(), q = new T.Quaternion(), up = V3(0, 1, 0);
-    npc.cars.forEach((c, k) => {
-      c.t += c.v * dt * c.dir * Math.min(st.timeX, 10) * 0.3;
-      if (c.t > 1 || c.t < 0) {   // 到路口:接着走同方向的下一段,没有就掉头
-        const end = c.t > 1 ? c.s.b : c.s.a, dx = (c.s.b[0] - c.s.a[0]) * c.dir, dz = (c.s.b[1] - c.s.a[1]) * c.dir;
-        const nxt = world.segs.find(s => s.kind === 'main' && s !== c.s && ((s.a[0] === end[0] && s.a[1] === end[1] && Math.sign(s.b[0] - s.a[0]) === Math.sign(dx) && Math.sign(s.b[1] - s.a[1]) === Math.sign(dz)) || (s.b[0] === end[0] && s.b[1] === end[1] && Math.sign(s.a[0] - s.b[0]) === Math.sign(dx) && Math.sign(s.a[1] - s.b[1]) === Math.sign(dz))));
-        if (nxt) { const fwd = nxt.a[0] === end[0] && nxt.a[1] === end[1]; c.s = nxt; c.dir = fwd ? 1 : -1; c.t = fwd ? 0 : 1; c.v = (8 + (k % 6)) / Math.hypot(nxt.b[0] - nxt.a[0], nxt.b[1] - nxt.a[1]); }
-        else { c.dir *= -1; c.t = Math.max(0, Math.min(1, c.t)); }
-      }
-      const dx = (c.s.b[0] - c.s.a[0]) * c.dir, dz = (c.s.b[1] - c.s.a[1]) * c.dir, d = Math.hypot(dx, dz) || 1;
-      const x = c.s.a[0] + (c.s.b[0] - c.s.a[0]) * c.t - dz / d * 4.5, z = c.s.a[1] + (c.s.b[1] - c.s.a[1]) * c.t + dx / d * 4.5;
-      q.setFromAxisAngle(up, Math.atan2(dx, dz)); m4.compose(V3(x, isWater(x, z) ? 0.7 : 0, z), q, V3(1, 1, 1)); npc.im.setMatrixAt(k, m4);
+    if (!npc) return;
+    if (!VEH.fly && st.view !== 'god') { recycle(npc.cars, 700, ['main']); if (peds) recycle(peds.list, 450, ['main', 'st']); } const m4 = new T.Matrix4(), q = new T.Quaternion(), up = V3(0, 1, 0), k0 = Math.min(st.timeX, 10) * 0.3, side = world.left ? -1 : 1;
+    const bySeg = new Map(); npc.cars.forEach(c => { const a = bySeg.get(c.s); a ? a.push(c) : bySeg.set(c.s, [c]); });
+    if (npc.im.visible) npc.cars.forEach((c, k) => {
+      const len = Math.hypot(c.s.b[0] - c.s.a[0], c.s.b[1] - c.s.a[1]) || 1;
+      // 跟车:同一车道前面 9 米内有车就等一等
+      const ahead = (bySeg.get(c.s) || []).some(o => o !== c && o.dir === c.dir && o.lane === c.lane && (o.t - c.t) * c.dir > 0 && (o.t - c.t) * c.dir * len < 9);
+      if (!ahead && !mustWait(c, len, 20)) c.t += c.sp / len * dt * c.dir * k0;
+      if (c.t > 1 || c.t < 0) nextSeg(c, ['main']);
+      const L2 = Math.hypot(c.s.b[0] - c.s.a[0], c.s.b[1] - c.s.a[1]) || 1, dx = (c.s.b[0] - c.s.a[0]) * c.dir / L2, dz = (c.s.b[1] - c.s.a[1]) * c.dir / L2, off = side * (c.lane === 1 ? 3.3 : 9.5);
+      const x = c.s.a[0] + (c.s.b[0] - c.s.a[0]) * c.t - dz * off, z = c.s.a[1] + (c.s.b[1] - c.s.a[1]) * c.t + dx * off;
+      q.setFromAxisAngle(up, Math.atan2(dx, dz)); m4.compose(V3(x, isWater(x, z) ? 0.85 : 0.14, z), q, V3(1, 1, 1)); npc.im.setMatrixAt(k, m4);
     });
     npc.im.instanceMatrix.needsUpdate = true;
+    if (peds && peds.a.visible) updatePeds(dt);
+    updateLights();
   }
+  /** 行人:走在人行道上(路边),到路口按信号灯过马路;两种步态交替显示 */
+  function pedestrians() {
+    const rows = world.segs.filter(s => s.kind === 'main' || s.kind === 'st'), rnd = TS3D.rng(91), n = Math.min(700, rows.length);
+    const mat = new T.MeshLambertMaterial({ vertexColors: true }), a = new T.InstancedMesh(CityModels.pedGeo(0), mat, n), b2 = new T.InstancedMesh(CityModels.pedGeo(1), mat, n), col = new T.Color(), list = [];
+    const pal = [0xe57373, 0x64b5f6, 0xffb74d, 0x81c784, 0xf3f5f8, 0xba68c8, 0x4db6ac, 0xfff176, 0x90a4ae, 0xf06292];
+    for (let k = 0; k < n; k++) { list.push({ s: rows[Math.floor(rnd() * rows.length)], t: rnd(), dir: rnd() < 0.5 ? 1 : -1, side: rnd() < 0.5 ? 1 : -1, sp: 1.1 + rnd() * 0.5, ph: rnd() }); col.setHex(pal[k % pal.length]); a.setColorAt(k, col); b2.setColorAt(k, col); }
+    scene.add(a, b2); peds = { a, b: b2, list };
+  }
+  function updatePeds(dt) {
+    const m4 = new T.Matrix4(), q = new T.Quaternion(), up = V3(0, 1, 0), k0 = Math.min(st.timeX, 10) * 0.3, zero = V3(0.0001, 0.0001, 0.0001), one = V3(1, 1, 1), pos = V3(0, 0, 0);
+    peds.list.forEach((p, k) => {
+      const len = Math.hypot(p.s.b[0] - p.s.a[0], p.s.b[1] - p.s.a[1]) || 1, w = p.s.kind === 'main' ? 26 : 13;
+      const wait = mustWait(p, len, 17);
+      if (!wait) { p.t += p.sp / len * dt * p.dir * k0; p.ph += p.sp * dt * k0 * 0.9; }
+      if (p.t > 1 || p.t < 0) nextSeg(p, ['main', 'st']);
+      const L2 = Math.hypot(p.s.b[0] - p.s.a[0], p.s.b[1] - p.s.a[1]) || 1, w2 = p.s.kind === 'main' ? 26 : 13, dx = (p.s.b[0] - p.s.a[0]) * p.dir / L2, dz = (p.s.b[1] - p.s.a[1]) * p.dir / L2, off = p.side * (w2 / 2 + 2);
+      pos.set(p.s.a[0] + (p.s.b[0] - p.s.a[0]) * p.t - dz * off, 0.12, p.s.a[1] + (p.s.b[1] - p.s.a[1]) * p.t + dx * off);
+      q.setFromAxisAngle(up, Math.atan2(dx, dz)); const stepA = wait || (Math.floor(p.ph * 2) % 2 === 0);
+      m4.compose(pos, q, stepA ? one : zero); peds.a.setMatrixAt(k, m4); m4.compose(pos, q, stepA ? zero : one); peds.b.setMatrixAt(k, m4);
+    });
+    peds.a.instanceMatrix.needsUpdate = peds.b.instanceMatrix.needsUpdate = true;
+  }
+  /** 自己的交通规则检查:自动巡游时红灯停;自由驾驶闯红灯扣分 */
+  let ruleT = {}, lastLight = null;
+  function rule(key, text, cls, cool) { const now = clock.elapsedTime; if (ruleT[key] && now - ruleT[key] < (cool || 25)) return; ruleT[key] = now; if (on.rule) on.rule(text, cls); }
+  function redAhead() {
+    if (!traffic || VEH.fly || st.boat || traffic.grp.visible === false || !st.path) return null;
+    const p = st.path[st.pi]; if (!p || !traffic.set.has(nodeKey(p[0], p[1]))) return null;
+    const dx = p[0] - st.x, dz = p[1] - st.z, d = Math.hypot(dx, dz), l = lightOf(axisOf(dx, dz)), stopD = VEH.id === 'walk' ? 15 : 20;
+    return { d, l, stopD, key: nodeKey(p[0], p[1]) };
+  }
+
 
   /* ================= 时间轴 ================= */
   /** y 字段 → [[开工, 完工, 消失?], …] */
@@ -380,8 +540,12 @@ const City = (function () {
       if (world.roofs) { world.roofs.forEach((r, k) => { const bb = world.box[r[5]], on = bb.eh > 0.01; m4.compose(V3(r[0], bb.eh, r[1]), q, on ? V3(r[2] * 0.55, Math.min(3.5, r[2] * 0.22), r[4] * 0.55) : V3(0.001, 0.001, 0.001)); world.rm.setMatrixAt(k, m4); }); world.rm.instanceMatrix.needsUpdate = true; }
     }
     if (npc) npc.im.visible = Y >= 1910;
+    if (traffic) { traffic.poles.visible = traffic.lamps.visible = Y >= 1920; traffic.zebra.visible = Y >= 1950; traffic.grp.visible = Y >= 1920; }
+    if (peds) peds.a.visible = peds.b.visible = density(Y) > 0;
+    if (world.roadMesh) world.roadMesh.material.color.setHex(Y < 1850 ? 0xd9b98f : Y < 1910 ? 0xc8c0b0 : 0xffffff);
+    if (world.lineMesh) world.lineMesh.visible = Y >= 1920;
     world.shown = world.L.filter(exists).length;
-    if (world.roadMesh) world.roadMesh.visible = world.lineMesh.visible = den > 0;
+    if (world.roadMesh) { world.roadMesh.visible = den > 0; if (den <= 0) world.lineMesh.visible = false; }
     if (changed || lab !== world.labelState) { world.labelState = lab; makeLabels(); }
   }
   /** 只给了桥的中点:找最近的河段,让桥垂直于河流 */
@@ -479,7 +643,8 @@ const City = (function () {
     // 起点放在离第一个景点最近、可以走的路上
     let k = -1, bd = 1e12; world.adj.forEach((a, i) => { if (!a.length) return; const d = Math.hypot(world.N[i][0] - L0.sx, world.N[i][1] - L0.sz); if (d < bd && d < 600 && walkable(world.N[i][0], world.N[i][1])) { bd = d; k = i; } });
     if (k >= 0) { st.x = world.N[k][0]; st.z = world.N[k][1]; }
-    st.h = 0; st.target = null; st.path = null; paused = false;
+    st.h = 0; st.target = null; st.path = null; paused = false; st.boat = false; st.lane = 0; st.px = st.x; st.pz = st.z; st.alt = VEH.eye; if (boat) boat.visible = false;
+    ruleT = {}; setTimeout(() => rule('side', world.left ? '🚗 在这里车辆靠左行驶(日本、英国等),过马路先看右边' : '🚗 在这里车辆靠右行驶(中国、美国、欧洲大陆等),过马路先看左边', 'info', 9999), 1500);
     if (L0.none) st.mode = 'free';
     if (st.mode === 'auto') goTo(L0.id);
     viewDefaults();
@@ -489,7 +654,7 @@ const City = (function () {
   function dispose() {
     if (!scene) return;
     scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); });
-    labels = []; world = null; npc = null; veh = null;
+    labels = []; world = null; npc = null; veh = null; peds = null; traffic = null; boat = null;
   }
 
   /* ================= 主循环 ================= */
@@ -512,7 +677,7 @@ const City = (function () {
     im.instanceMatrix.needsUpdate = true;
   }
   function update(dt) {
-    const vmax = VEH.kmh / 3.6 * st.timeX;           // 游戏里的速度(米/秒)
+    const vmax = (st.boat ? 25 : VEH.kmh) / 3.6 * st.timeX;           // 游戏里的速度(米/秒);渡轮约 25 km/h
     const manual = keys.up || keys.down || keys.left || keys.right;
     if (manual && st.mode === 'auto') { st.mode = 'free'; }
     let mv = 0;
@@ -525,6 +690,11 @@ const City = (function () {
         st.h += dh * Math.min(1, dt * 6);
         st.v += (vmax * (Math.abs(dh) > 1.2 ? 0.3 : 1) - st.v) * Math.min(1, dt * 2);
         mv = Math.min(d, st.v * dt);
+        const ra = redAhead();
+        if (ra && ra.d > ra.stopD - 1 && ra.d < ra.stopD + 40 && (ra.l === 'r' || (ra.l === 'y' && ra.d > ra.stopD + 6))) {
+          mv = Math.max(0, Math.min(mv, ra.d - ra.stopD)); if (ra.d - ra.stopD < 6) st.v *= Math.max(0, 1 - dt * 6);
+          if (ra.d - ra.stopD < 3) { lastLight = ra.key; rule('red', VEH.id === 'walk' ? '🔴 红灯亮了:站在斑马线前等一等,不要跑过去' : '🔴 红灯停!车停在停止线后面,让行人先走', 'red', 40); }
+        } else if (ra && lastLight === ra.key && ra.l === 'g') { lastLight = null; rule('green', VEH.id === 'walk' ? '🟢 绿灯行:走斑马线,先看左右有没有转弯的车' : '🟢 绿灯行:慢慢起步,注意过马路的行人', 'green', 40); }
         if (d > 0.01) { st.x += dx / d * mv; st.z += dz / d * mv; }
         if (d - mv < 0.5) st.pi++;
         if (st.pi >= st.path.length) { st.path = null; st.v = 0; }
@@ -543,6 +713,18 @@ const City = (function () {
       else { if (Math.abs(st.v) > vmax * 0.3 && typeof Music !== 'undefined') Music.sfx('bump', 0.4); st.v = 0; }
     }
     st.dist += mv; st.sim += dt * st.timeX;
+    st.speedReal = Math.abs(st.v) / st.timeX;
+    if (st.mode === 'free' && traffic && traffic.grp.visible && !VEH.fly && !st.boat && Math.abs(st.v) > 0.5) {
+      const b = world.b, gx = Math.round((st.x - b.x0) / S), gz = Math.round((st.z - b.z0) / S), nxp = b.x0 + gx * S, nzp = b.z0 + gz * S, key = nodeKey(nxp, nzp);
+      if (traffic.set.has(key) && Math.hypot(st.x - nxp, st.z - nzp) < 11 && lightOf(axisOf(Math.sin(st.h), Math.cos(st.h))) === 'r' && st.redKey !== key) { st.redKey = key; st.score = Math.max(0, st.score - 5); rule('run' + key, '🚨 闯红灯了!这样很危险,扣 5 分。红灯停、绿灯行、黄灯等一等', 'bad', 5); }
+      if (Math.hypot(st.x - nxp, st.z - nzp) > 30) st.redKey = null;
+    }
+    // 渡轮:到码头换乘
+    const onBoat = !VEH.fly && isFerry(st.x, st.z);
+    if (onBoat !== !!st.boat) {
+      st.boat = onBoat; boat.visible = onBoat; veh.visible = !onBoat;
+      rule(onBoat ? 'boat1' : 'boat0', onBoat ? '⛴ 到码头了:这里没有桥,换乘渡轮过去(只有无人机能直接飞过去)' : '🛬 船靠岸了,换回' + VEH.n[0] + '继续前进', 'boat', 5);
+    }
     // 到访景点
     world.L.forEach(l => {
       if (st.visited.has(l.id) || !exists(l)) return;
@@ -553,13 +735,24 @@ const City = (function () {
       }
     });
     // 位置与动画
-    const y = VEH.fly ? VEH.eye + Math.sin(clock.elapsedTime * 1.3) * 0.6 : isWater(st.x, st.z) ? 0.7 : 0;
-    veh.position.set(st.x, y, st.z); veh.rotation.y = st.h;
+    // 无人机:飞到附近最高的楼上方
+    if (VEH.fly) { st.altT = (st.altT || 0) - dt; if (st.altT <= 0) { st.altT = 0.25; st.altWant = Math.max(VEH.eye, skyline(st.x, st.z, 70) + 25); } st.alt = (st.alt || VEH.eye) + ((st.altWant || VEH.eye) - (st.alt || VEH.eye)) * Math.min(1, dt * 1.5); }
+    st.lane = (st.lane || 0) + (laneOffset(st.x, st.z, st.h) - (st.lane || 0)) * Math.min(1, dt * 3);
+    st.px = st.x - Math.cos(st.h) * st.lane; st.pz = st.z + Math.sin(st.h) * st.lane;
+    const y = VEH.fly ? st.alt + Math.sin(clock.elapsedTime * 1.3) * 0.6 : isWater(st.px, st.pz) ? 0.75 : 0.14;
+    veh.position.set(st.px, y, st.pz); veh.rotation.y = st.h;
+    if (st.boat) { boat.position.set(st.x, 0.2, st.z); boat.rotation.y = st.h; boat.userData.anim(clock.elapsedTime); }
     if (VEH.fly) { veh.rotation.x = Math.min(0.25, Math.abs(st.v) / (VEH.kmh / 3.6 * st.timeX + 1) * 0.25); }
     const vis = Math.abs(st.v) / st.timeX * 3;          // 画面上轮子/腿的速度(按现实速度放大 3 倍,看得清)
     if (vis > 0.05) walkT += dt;
     veh.userData.anim(walkT, vis, dt);
     updateNpc(dt);
+  }
+  /** 附近楼房和景点的最高高度(无人机避让) */
+  function skyline(x, z, r) {
+    let h = 0; if (world.box) for (const bb of world.box) { if (Math.abs(bb[0] - x) < r && Math.abs(bb[1] - z) < r && bb.eh > h) h = bb.eh; }
+    world.L.forEach(l => { if ((l.state === 'done' || l.state === 'build') && footD(l, x, z) < r) h = Math.max(h, l.h * (l.state === 'build' ? l.prog : 1)); });
+    return h;
   }
   /** 继续巡游(问答结束后调用) */
   function resume() {
@@ -575,23 +768,26 @@ const City = (function () {
   const tmp = V3(0, 0, 0);
   function camUpdate(dt) {
     if (!veh) return;
-    const vy = VEH.fly ? veh.position.y : 2;
+    const vy = VEH.fly ? veh.position.y : st.boat ? 5 : 2, px = st.px ?? st.x, pz = st.pz ?? st.z;
     scene.fog.far = st.view === 'god' ? 12000 : 5200;
     if (st.view === 'god') {
       orbit.enabled = true;
-      orbit.target.lerp(tmp.set(st.x, vy, st.z), Math.min(1, dt * 8));
-      orbit.apply(cam); cam.near = 2; veh.visible = true;
+      orbit.target.lerp(tmp.set(px, vy, pz), Math.min(1, dt * 8));
+      orbit.apply(cam); cam.near = 2; veh.visible = !st.boat;
     } else if (st.view === 'follow') {
       orbit.enabled = true;
-      orbit.target.lerp(tmp.set(st.x, vy, st.z), Math.min(1, dt * 8));
+      orbit.target.lerp(tmp.set(px, vy, pz), Math.min(1, dt * 8));
       if (clock.elapsedTime - st.userOrbitT > 3 && Math.abs(st.v) > 0.5) { let d = (st.h + Math.PI) - orbit.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; orbit.yaw += d * Math.min(1, dt * 1.2); }
-      orbit.apply(cam); cam.near = 0.5; veh.visible = true;
+      orbit.apply(cam); cam.near = 0.5; veh.visible = !st.boat;
+      // 镜头碰到楼:拉近到楼前面
+      const tx = orbit.target.x, ty = orbit.target.y, tz = orbit.target.z;
+      for (let k = 1; k <= 12; k++) { const f = k / 12, x = tx + (cam.position.x - tx) * f, y = ty + (cam.position.y - ty) * f, z = tz + (cam.position.z - tz) * f; if (y < 45 && !walkable(x, z) && !isWater(x, z)) { const g = Math.max(0.15, (k - 1.5) / 12); cam.position.set(tx + (cam.position.x - tx) * g, ty + (cam.position.y - ty) * g + 2, tz + (cam.position.z - tz) * g); cam.lookAt(tx, ty, tz); break; } }
     } else {
       orbit.enabled = false;
       const eye = VEH.eye, yaw = st.h + st.lookYaw, fwd = VEH.id === 'bus' ? 4.8 : VEH.id === 'ox' ? 2.6 : VEH.id === 'walk' ? 0.25 : 0.2;
-      cam.position.set(st.x + Math.sin(st.h) * fwd, (VEH.fly ? veh.position.y - 1.2 : (isWater(st.x, st.z) ? 0.7 : 0) + eye) + (VEH.id === 'walk' ? Math.abs(Math.sin(walkT * 7)) * 0.05 : 0), st.z + Math.cos(st.h) * fwd);
+      cam.position.set(px + Math.sin(st.h) * fwd, (VEH.fly ? veh.position.y - 1.2 : st.boat ? 4.8 : 0.14 + eye) + (VEH.id === 'walk' ? Math.abs(Math.sin(walkT * 7)) * 0.05 : 0), pz + Math.cos(st.h) * fwd);
       cam.lookAt(cam.position.x + Math.sin(yaw) * 10, cam.position.y + Math.tan(st.lookPitch) * 10 - (VEH.fly ? 4 : 0.6), cam.position.z + Math.cos(yaw) * 10);
-      cam.near = 0.1; veh.visible = VEH.id !== 'walk' && !VEH.fly;
+      cam.near = 0.1; veh.visible = VEH.id !== 'walk' && !VEH.fly && !st.boat;
       if (Math.abs(st.v) > 1) st.lookYaw *= Math.max(0, 1 - dt * 0.6);
     }
     cam.updateProjectionMatrix();
@@ -599,22 +795,22 @@ const City = (function () {
 
   function hud() {
     const t = st.target, dt = t ? Math.hypot(t.sx - st.x, t.sz - st.z) : 0;
-    return { city, veh: VEH, kmh: Math.abs(st.v) / st.timeX * 3.6, timeX: st.timeX, sim: st.sim, km: st.dist / 1000, target: t, tdist: dt, visited: st.visited.size, total: world.L.filter(exists).length, mode: st.mode, view: st.view, score: st.score, buildings: world.buildings, year: st.year, shown: world.shown, building: world.L.filter(l => l.state === 'build'), founded: city.founded };
+    return { city, veh: VEH, kmh: Math.abs(st.v) / st.timeX * 3.6, timeX: st.timeX, sim: st.sim, km: st.dist / 1000, target: t, tdist: dt, visited: st.visited.size, total: world.L.filter(exists).length, mode: st.mode, view: st.view, score: st.score, buildings: world.buildings, year: st.year, shown: world.shown, building: world.L.filter(l => l.state === 'build'), founded: city.founded, boat: !!st.boat };
   }
 
   return {
     init, load, start, stop, resume, goTo, relabel, keys, on, st, summary,
     setView(v) { st.view = v; st.lookYaw = 0; st.lookPitch = 0; if (VEH) viewDefaults(); },
     setYear(y) { st.year = y; if (world) applyYear(false); },
-    swapVehicle(id) { if (!running) return; VEH = VEHICLES.find(v => v.id === id) || VEH; scene.remove(veh); veh = CityModels.vehicle(VEH.id); scene.add(veh); st.timeX = VEH.x; st.v = 0; if (st.target && st.mode === 'auto') goTo(st.target.id); viewDefaults(); },
-    loadGeneric(o) { return load({ id: 'gen', generic: true, n: o.n, flag: '📍', ll0: o.ll, style: 'generic', water: [], landmarks: [], founded: -3000, radius: Math.min(4200, 1800 + (o.pop || 1) * 260), hubs: [[o.ll[0], o.ll[1], Math.min(1, 0.25 + (o.pop || 1) / 12)]], desc: '' }); },
+    swapVehicle(id) { if (!running) return; VEH = VEHICLES.find(v => v.id === id) || VEH; scene.remove(veh); veh = CityModels.vehicle(VEH.id); scene.add(veh); veh.visible = !st.boat; st.alt = VEH.eye; st.timeX = VEH.x; st.v = 0; if (st.target && st.mode === 'auto') goTo(st.target.id); viewDefaults(); },
+    loadGeneric(o) { return load({ id: 'gen', generic: true, drive: o.drive, n: o.n, flag: '📍', ll0: o.ll, style: 'generic', water: [], landmarks: [], founded: -3000, radius: Math.min(4200, 1800 + (o.pop || 1) * 260), hubs: [[o.ll[0], o.ll[1], Math.min(1, 0.25 + (o.pop || 1) / 12)]], desc: '' }); },
     get city() { return city; }, camPos: () => cam.position,
     setMode(m) { st.mode = m; if (m === 'auto') { const t = st.target && !st.visited.has(st.target.id) ? st.target : nextTarget(); if (t) goTo(t.id); } else { st.path = null; } },
     setTimeX(x) { st.timeX = x; },
     pause(p) { paused = p; }, isPaused: () => paused,
     addScore(n) { st.score += n; },
     zoom(f) { orbit.zoom(f); },
-    get world() { return world; }, get running() { return running; },
+    get world() { return world; }, get running() { return running; }, lightOf,
     _tick(n, dt) { for (let k = 0; k < n && !paused; k++) update(dt || 0.05); },   // 测试用:快速推进模拟
     _orbit: () => orbit, _walkable: (x, z) => walkable(x, z), _route: (x, z, L) => route(x, z, L)
   };
