@@ -57,3 +57,10 @@ label { cursor:pointer; }
 .ptoast { position:absolute; transform:translateX(-50%); background:#000b; padding:6px 14px; border-radius:12px; font-size:18px; opacity:0; transition:opacity .2s; max-width:46%; text-align:center; }
 #pls .pl { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:6px 0; padding:8px; border:2px solid var(--line); border-radius:12px; background:var(--card); }
 #pls select { font:inherit; background:var(--btn); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:4px 8px; }
+
+/* ===== 联网对战 ===== */
+#online { background:var(--card); border:2px solid var(--line); border-radius:14px; padding:8px 12px; margin:10px 0; }
+#online summary { cursor:pointer; font-weight:700; } #online .onbody { padding-top:6px; } .mut { color:var(--mut); font-size:14px; }
+#online input, #online textarea { background:#0b1220; color:var(--fg); border:2px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; }
+#online textarea { width:100%; font-size:12px; } #onstat { margin-top:10px; padding:6px 10px; border-radius:8px; background:var(--onbg); }
+#netinfo { position:absolute; right:10px; top:calc(62px + env(safe-area-inset-top,0px)); background:rgba(11,18,32,.75); color:#fff; border-radius:10px; padding:4px 10px; font-size:14px; z-index:3; }

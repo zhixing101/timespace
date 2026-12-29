@@ -19,6 +19,7 @@ const T = (zh, en, ja) => ({ zh, en, ja });
 /** 任务:id、名称、说明。地图由 buildWorld 生成 */
 const MISSIONS = [
   { id: 'solar', name: '太阳系巡游', desc: '飞过地球、月球、火星、小行星带、木星、土星、天王星、海王星、柯伊伯带和冥王星' },
+  { id: 'universe', name: '宇宙漫游', desc: '飞出太阳系:比邻星、天狼星、猎户座星云、银河系中心黑洞、仙女座星系、室女座星系团,一直飞到可观测宇宙的边缘。用 G 键切换曲速挡位(距离经过压缩,不是真实比例)' },
   { id: 'stars', name: '星座穿梭', desc: '在猎户座、北斗七星、仙后座的恒星之间穿梭,穿过猎户座星云,飞向仙女座星系' }
 ];
 
@@ -27,7 +28,7 @@ function buildWorld(id) {
   let s = 20261121; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const W = { objs: [], lines: [], orbits: [], belts: [], start: null, extent: null };
   const add = o => { W.objs.push(o); return o; };
-  if (id === 'solar') {
+  if (id === 'solar' || id === 'universe') {
     const P = [   // id, 轨道半径, 角度, 半径, 颜色, 名字, 事实
       ['mercury', 700, 30, 40, '#9ca3af', T('水星', 'Mercury', '水星(すいせい)'), '离太阳最近,没有大气,昼夜温差极大。'],
       ['venus', 1050, 200, 70, '#e9c28a', T('金星', 'Venus', '金星(きんせい)'), '浓厚的二氧化碳大气,是太阳系最热的行星。'],
@@ -41,9 +42,9 @@ function buildWorld(id) {
     ];
     add({ k: 'sun', id: 'sun', x: 0, y: 0, r: 380, col: '#ffcc44', name: T('太阳', 'Sun', '太陽(たいよう)'), z: 0 });
     P.forEach(p => {
-      const a = p[2] * DEG, o = add({ k: 'planet', id: p[0], x: Math.cos(a) * p[1], y: Math.sin(a) * p[1], r: p[3], col: p[4], name: p[5], fact: p[6], stop: true, trig: p[3] + 260, z: 0, ring: p[0] === 'saturn' });
+      const a = p[2] * DEG, o = add({ k: 'planet', id: p[0], x: Math.cos(a) * p[1], y: Math.sin(a) * p[1], r: p[3], col: p[4], name: p[5], fact: p[6], stop: true, land: true, trig: p[3] + 260, z: 0, ring: p[0] === 'saturn' });
       W.orbits.push(p[1]);
-      if (p[0] === 'earth') add({ k: 'planet', id: 'moon', x: o.x + 230, y: o.y - 90, r: 28, col: '#cbd5e1', name: T('月球', 'Moon', '月(つき)'), fact: '地球唯一的天然卫星,约 27.3 天绕地球一圈。', stop: true, trig: 230, z: 0 });
+      if (p[0] === 'earth') add({ k: 'planet', id: 'moon', x: o.x + 230, y: o.y - 90, r: 28, col: '#cbd5e1', name: T('月球', 'Moon', '月(つき)'), fact: '地球唯一的天然卫星,约 27.3 天绕地球一圈。', stop: true, land: true, trig: 230, z: 0 });
     });
     W.belts.push({ id: 'asteroid', r0: 2500, r1: 3300, name: T('小行星带', 'Asteroid Belt', '小惑星帯(しょうわくせいたい)'), fact: '火星和木星之间,有几十万颗岩石小天体。', col: '#9a8f80', n: 170, size: [12, 44] });
     W.belts.push({ id: 'kuiper', r0: 7600, r1: 9400, name: T('柯伊伯带', 'Kuiper Belt', 'カイパーベルト'), fact: '海王星之外的冰冻小天体带,冥王星就在这里。', col: '#8fb4d8', n: 230, size: [14, 60] });
@@ -52,6 +53,24 @@ function buildWorld(id) {
     const e = W.objs.find(o => o.id === 'earth'), a0 = Math.atan2(e.y, e.x);
     W.start = { x: e.x + Math.cos(a0) * 420, y: e.y + Math.sin(a0) * 420, a: a0 };
     W.extent = { x0: -10200, y0: -10200, x1: 10200, y1: 10200 };
+    if (id === 'universe') {          // 在太阳系之外加上恒星、星云、星系(距离按“游戏单位”大幅压缩)
+      const far = (k, i, ang, dist, r, col, nm, fact) => add({ k, id: i, x: Math.cos(ang * DEG) * dist, y: Math.sin(ang * DEG) * dist, r, col, name: nm, fact, stop: true, trig: r * (k === 'star' ? 1 : 0.2) + 3000, z: 0 });
+      far('star', 'proxima', 20, 26000, 300, '#ff8a70', T('比邻星', 'Proxima Centauri', 'プロキシマ・ケンタウリ'), '约 4.2 光年,是离太阳最近的恒星,一颗红矮星,身边有行星。');
+      far('star', 'sirius', 150, 48000, 500, '#cfe3ff', T('天狼星', 'Sirius', 'シリウス'), '约 8.6 光年,是夜空中最亮的恒星。');
+      far('star', 'vega', 250, 80000, 450, '#dfe9ff', T('织女星', 'Vega', 'ベガ'), '约 25 光年,七夕故事里的“织女”。');
+      far('star', 'trappist', 330, 100000, 260, '#ff7a50', T('特拉普斯特-1', 'TRAPPIST-1', 'トラピスト1'), '约 40 光年,有 7 颗和地球差不多大的行星,其中几颗可能有液态水。');
+      far('star', 'betelgeuse', 95, 140000, 1800, '#ff6a3d', T('参宿四', 'Betelgeuse', 'ベテルギウス'), '约 550 光年的红超巨星,大到能装下整个木星轨道。');
+      far('neb', 'm42', 200, 200000, 9000, [255, 90, 170], T('猎户座星云 M42', 'Orion Nebula', 'オリオン大星雲'), '约 1344 光年,新恒星正在这里诞生。');
+      far('galaxy', 'mw', 300, 400000, 60000, [255, 220, 160], T('银河系中心 · 人马座A*', 'Galactic Centre · Sgr A*', '銀河系中心・いて座A*'), '约 2.6 万光年,中心有一个质量约 400 万个太阳的黑洞。');
+      far('galaxy', 'lmc', 70, 650000, 18000, [190, 205, 255], T('大麦哲伦云', 'Large Magellanic Cloud', '大マゼラン雲'), '约 16 万光年,是银河系的伴星系。');
+      far('galaxy', 'm31', 170, 1000000, 90000, [190, 200, 255], T('仙女座星系 M31', 'Andromeda Galaxy', 'アンドロメダ銀河'), '约 254 万光年,离银河系最近的大星系,几十亿年后会和银河系相撞。');
+      far('galaxy', 'm33', 220, 1250000, 40000, [200, 215, 255], T('三角座星系 M33', 'Triangulum Galaxy', 'さんかく座銀河'), '约 273 万光年,本星系群的第三大成员。');
+      far('galaxy', 'm87', 40, 2400000, 80000, [255, 200, 150], T('室女座星系团 · M87', 'Virgo Cluster · M87', 'おとめ座銀河団・M87'), '约 5400 万光年,M87 的黑洞是人类 2019 年拍到的第一张黑洞照片。');
+      far('star', '3c273', 300, 4500000, 15000, '#bfe6ff', T('类星体 3C 273', 'Quasar 3C 273', 'クエーサー 3C 273'), '约 24 亿光年,星系中心的黑洞吞物质时发出极强的光。');
+      far('neb', 'edge', 100, 7000000, 200000, [120, 140, 255], T('可观测宇宙的边缘', 'Edge of the Observable Universe', '観測可能な宇宙の果て'), '约 465 亿光年。再往外光还没来得及到达我们这里,大爆炸的余晖(宇宙微波背景)来自这一带。');
+      for (let i = 0; i < 40; i++) { const a = rnd() * 6.2832, dd = 1500000 + rnd() * 4500000; add({ k: 'galaxy', x: Math.cos(a) * dd, y: Math.sin(a) * dd, r: 12000 + rnd() * 40000, col: [[255, 220, 170], [190, 205, 255], [255, 190, 210]][i % 3], z: 0 }); }
+      W.extent = { x0: -7600000, y0: -7600000, x1: 7600000, y1: 7600000 };
+    }
   } else {
     const CON = [   // 星座:原点偏移 + 星(名字、相对坐标)+ 连线
       { id: 'orion', name: T('猎户座', 'Orion', 'オリオン座'), ox: 0, oy: 0, col: '#bcd4ff', stars: [

@@ -4,13 +4,15 @@
  */
 (function () {
   const $ = id => document.getElementById(id);
-  let car = 'spark';
+  const QS = new URLSearchParams(location.search), RET = QS.get('ret') === 'space';
+  let car = 'spark'; if (CARS.some(c => c.id === QS.get('car'))) car = QS.get('car');
   let planet = new URLSearchParams(location.search).get('planet');
   if (!PLANETS[planet]) planet = 'earth';                 // 从“时空漫游”跳转时可带 ?planet=mars
 
   // 驾驶员卡片(小鸟用照片头像,其余用 emoji)与视角
   let driver = 'bird', view = 'god';
   try { driver = localStorage.getItem('race-driver') || driver; view = localStorage.getItem('race-view') || view; } catch (e) {}
+  if (DRIVERS.some(d => d.id === QS.get('driver'))) driver = QS.get('driver');
   if (!DRIVERS.some(d => d.id === driver)) driver = 'bird';
   if (view !== 'god' && view !== 'driver') view = 'god';
   DRIVERS.forEach(d => {
@@ -106,9 +108,14 @@
   mark();
 
   // 开始 / 返回
-  function begin() { $('setup').hidden = true; $('game').hidden = false; delete $('mtest').dataset.on; $('mtest').textContent = '▶ 试听'; Music.play(music); Race.start(car, planet, track, { speak: $('speak').checked, driver, view, ai: $('aifill').checked, players: nPl === 1 ? [{ driver, car }] : pl.slice(0, nPl).map(p => ({ driver: p.driver, car: p.car })) }); }
-  $('start').onclick = begin;
-  $('again').onclick = begin;
+  function begin(netOpts) {
+    const net = netOpts && netOpts.peers ? netOpts : null; if (net && nPl !== 1) { nPl = 1; mark(); }
+    $('setup').hidden = true; $('game').hidden = false; delete $('mtest').dataset.on; $('mtest').textContent = '▶ 试听'; Music.play(music);
+    Race.start(car, planet, track, { speak: $('speak').checked, driver, view, ai: $('aifill').checked, net, players: nPl === 1 ? [{ driver, car }] : pl.slice(0, nPl).map(p => ({ driver: p.driver, car: p.car })) });
+  }
+  window.RaceUI = { cfg: () => ({ car, driver, planet, track }), apply: c => { if (PLANETS[c.planet]) planet = c.planet; if (TRACKS[c.track]) track = c.track; mark(); }, begin };
+  $('start').onclick = () => begin();
+  $('again').onclick = () => { if (window.Online && Online.active()) Online.again(); else begin(); };
   $('back').onclick = $('back2').onclick = () => { Race.stop(); Music.stop(); $('game').hidden = true; $('setup').hidden = false; };
 
   // 键盘:单人 = WASD + 方向键 + 空格;多人 P1 WASD / P2 方向键 / P3 IJKL / P4 TFGH
@@ -127,4 +134,12 @@
     b.onpointerdown = e => { Race.keys[k] = true; e.preventDefault(); };
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, () => { Race.keys[k] = false; }));
   });
+  // 从「星际旅行」着陆而来:显示“起飞回太空”,并自动开始(?auto=1)
+  if (RET) {
+    const back = '../space/index.html?resume=1&from=' + planet + '&craft=' + (QS.get('craft') || 'rocket') + '&driver=' + driver + '&mission=' + (QS.get('mission') || 'solar') + '&view=' + (QS.get('view') || 'god');
+    const go = () => { Race.stop(); Music.stop(); location.href = back; };
+    $('lift').hidden = false; $('lift').onclick = go; $('liftEnd').hidden = false; $('liftEnd').href = back;
+    const n = document.createElement('p'); n.style.cssText = 'background:#14532d;color:#fff;border-radius:10px;padding:8px 12px'; n.textContent = '🚀 你驾驶火箭降落在「' + PLANETS[planet].name + '」!火箭现在是一辆赛车(火箭车),开一圈再起飞吧。'; $('setup').insertBefore(n, $('setup').children[1]);
+  }
+  if (QS.get('auto') === '1') begin();
 })();

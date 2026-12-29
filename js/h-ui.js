@@ -135,7 +135,7 @@ function buildEvents() {
   ['war', 'sci', 'old', 'fut'].forEach(g => {
     const list = EVENTS.filter(e => e.grp === g); if (!list.length) return;
     const wrap = document.createElement('div'); wrap.className = 'egrp'; wrap.innerHTML = '<b>' + pick(EV_GROUPS[g]) + '</b>'; const row = document.createElement('div');
-    list.forEach(e => { const b = document.createElement('button'); b.className = 'echip' + (e.steps ? ' war' : '') + ((PLAY.ev === e || (CARD.mode === 'point' && CARD.e === e)) ? ' live' : ''); b.textContent = (e.steps ? '▶ ' : '') + pick(e.t); b.onclick = () => e.steps ? startEvent(e) : jumpEvent(e); row.append(b); });
+    list.forEach(e => { const b = document.createElement('button'); b.className = 'echip' + (e.steps || e.url ? ' war' : '') + ((PLAY.ev === e || (CARD.mode === 'point' && CARD.e === e)) ? ' live' : ''); b.textContent = (e.steps || e.url ? '▶ ' : '') + pick(e.t); b.onclick = () => { if (e.url) location.href = e.url; else if (e.steps) startEvent(e); else jumpEvent(e); }; row.append(b); });
     wrap.append(row); box.append(wrap);
   });
 }
