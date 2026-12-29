@@ -68,8 +68,10 @@
   /* ---------------- 碰撞、高度 ---------------- */
   const S = H.stairs;
   const inStairs = (x, z) => x > S.x1 - 0.02 && x < 10.42 && z > S.z0 && z < S.z1;
+  /** 楼梯台阶的高度(一级一级的,脚不会陷进台阶里) */
+  function stairH(x) { const n = 14, run = (S.x0 - S.x1) / n, i = Math.ceil((S.x0 - x) / run - 1e-6); return Math.max(0, Math.min(n, i)) * F2 / n; }
   function heightAt(x, z, fl) {
-    if (inStairs(x, z)) { const k = (S.x0 - x) / (S.x0 - S.x1); return Math.max(0, Math.min(1, k)) * F2; }
+    if (inStairs(x, z)) return stairH(x);
     if (fl === 2) return F2;
     if (x > 10.4 && x < 12 && z > 0 && z < 1.8) return -0.22;
     if (x < 0 || x > 12 || z < (x > 6 && x < 10.4 ? -2.2 : 0) || z > 9) return -0.28;
@@ -100,7 +102,7 @@
   }
 
   /* ---------------- 玩家 ---------------- */
-  const P = { x: 13.2, z: 1.4, fl: 1, y: -0.28, yaw: Math.PI / 2, pitch: -0.05, walk: 0 };   // 从玄关外面开始,面朝西
+  const P = { x: 13.2, z: 1.4, fl: 1, y: -0.28, yaw: -Math.PI / 2, pitch: -0.05, walk: 0 };   // 从玄关外面开始,面朝西
   const keys = {};
   let view = 'first', who = 'me', godFloor = 'all', speed = 1;
   const orbit = { th: 0.7, ph: 0.9, r: 22, tx: 6, ty: 1.5, tz: 4.5 };
@@ -108,7 +110,7 @@
   /* ---------------- 演员 ---------------- */
   let subtitleT = 0;
   const world = {
-    scene, H, heightAt, stairs: S, move,
+    scene, H, heightAt, stairH, stairs: S, move,
     say(text, whoS) { bubble.textContent = text; },
     toast, subtitle(text) { $('sub').textContent = text; $('sub').hidden = !text; subtitleT = text ? 30 : 0; },
     water(v) { water.visible = v; }, steam(v) { steamOn = v; }, washer(v) { washerOn = v; },
@@ -242,8 +244,9 @@
     else if (k === 'scroll') card(`<button class="x">✕</button><h3>挂轴 · 一期一会</h3><p>茶道用语:每一次相会都只有一次,要用心对待。挂在和室的"床之间"(壁龛)里。</p>`);
     else if (k === 'fridge') { H.fridge.open = H.fridge.open ? 0 : 1; toast(H.fridge.open ? '🧊 打开冰箱:有蔬菜、鸡蛋、牛奶、肉' : '关上冰箱门,省电'); }
     else if (k === 'cloth') { const c = p.h.object.parent.userData.item ? p.h.object.parent : p.h.object; const g = c.userData.item ? c : c.parent; if (!g.userData.out) { g.position.set(1.9 + Math.random() * 1.0, F2 + 0.7, 6.6 + Math.random() * 1.2); g.rotation.set(-Math.PI / 2, 0, Math.random()); g.userData.out = true; toast('👕 把衣服拿出来放到床上了。让机器人"收拾"会挂回去'); } else { g.position.copy(g.userData.item.home); g.rotation.set(0, 0, 0); g.userData.out = false; } }
+    else if (k === 'laptop') HouseExtra.laptop();
     else if (k === 'mirror') toast('🪞 镜子:用第一视角走到镜子前面,就能看到自己');
-    else if (k === 'piano') card(`<button class="x">✕</button><h3>🎹 卡西欧 PX-760 电钢琴</h3><p>88 键数码钢琴,放在和室西边小窗旁边。</p><div class="songs">${HouseContent.Tune.LIST().map(s => `<button data-s="${s.id}">▶ ${s.n}</button>`).join('')}</div><div class="row"><button id="prob">🤖 让机器人弹</button></div>`), document.querySelectorAll('.songs [data-s]').forEach(b => b.onclick = () => HouseContent.Tune.play(b.dataset.s, keyFlash, false)), $('prob').onclick = () => { $('card').hidden = true; if (!robot.on) robot.power(true); setTimeout(() => robot.start('piano', minutes), 900); };
+    else if (k === 'piano') card(`<button class="x">✕</button><h3>🎹 卡西欧 PX-760 电钢琴</h3><p>88 键数码钢琴,放在和室西边小窗旁边。</p><div class="songs">${HouseContent.Tune.LIST().map(s => `<button data-s="${s.id}">▶ ${s.n}</button>`).join('')}</div><div class="row"><button id="prob">🤖 让机器人弹</button></div><h4 style="margin:8px 0 4px">🎹 我来弹</h4><div id="pkeys"></div>`), HouseExtra.keys($('pkeys')), document.querySelectorAll('.songs [data-s]').forEach(b => b.onclick = () => HouseContent.Tune.play(b.dataset.s, keyFlash, false)), $('prob').onclick = () => { $('card').hidden = true; if (!robot.on) robot.power(true); setTimeout(() => robot.start('piano', minutes), 900); };
     else if (k === 'cage' || k === 'bird') card(`<button class="x">✕</button><h3>🐦 玄凤鹦鹉(黄化)</h3><p>原产澳大利亚,头上有会竖起来的冠羽,脸颊是橘红色的"腮红"。寿命 15–20 年,会模仿口哨和简单的话。</p><p>笼子里有一杯水、一盆谷子。现在:${{ cage: '在笼子里', fly: '在飞', perch: '停在' + (bird.perch ? bird.perch.n : '外面'), ride: '站在机器人身上' }[bird.state]}</p>
       <div class="row"><button id="bdoor">${bird.door ? '🔒 关笼门(先让它回来)' : '🔓 打开笼门'}</button> <button id="bfeed">🌾 加水加食物</button> <button id="brobot">🤖 飞到机器人身上</button></div>`), $('bdoor').onclick = () => { if (bird.door) { bird.goHome(); setTimeout(() => bird.setDoor(false), 3000); toast('小鸟飞回笼子'); } else { bird.setDoor(true); toast('🔓 笼门开了,小鸟一会儿会飞出来'); } $('card').hidden = true; }, $('bfeed').onclick = () => { toast('🌾 加满了新鲜的水和谷子'); HouseContent.Tune.chirp(3); }, $('brobot').onclick = () => { if (!robot.on) { toast('先打开机器人'); return; } if (robot.fl !== 1) { toast('机器人要在 1 楼'); return; } if (!bird.door) bird.setDoor(true); bird.invite(); $('card').hidden = true; };
   }
@@ -268,7 +271,8 @@
   const KM = { ArrowUp: 'f', w: 'f', W: 'f', ArrowDown: 'b', s: 'b', S: 'b', ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'r', d: 'r', D: 'r' };
   addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (KM[e.key]) { keys[KM[e.key]] = true; e.preventDefault(); } if (e.key === 'v' || e.key === 'V') cycleView(); if (e.key === '1') setWho('me'); if (e.key === '2') setWho('bird'); if (e.key === '3') setWho('robot'); });
   addEventListener('keyup', e => { if (KM[e.key]) keys[KM[e.key]] = false; });
-  document.querySelectorAll('#touch button').forEach(b => { const k = b.dataset.k; b.onpointerdown = e => { keys[k] = true; e.preventDefault(); }; ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, () => keys[k] = false)); });
+  document.querySelectorAll('#touch button').forEach(b => { const k = b.dataset.k; b.onpointerdown = e => { keys[k] = true; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (er) {} }; b.oncontextmenu = e => e.preventDefault(); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => b.addEventListener(t, () => keys[k] = false)); });
+  addEventListener('blur', () => { for (const k in keys) keys[k] = false; }); document.addEventListener('visibilitychange', () => { for (const k in keys) keys[k] = false; });
 
   /* ---------------- 视角 ---------------- */
   const VIEWS = [['first', '👀 第一视角'], ['follow', '🎥 跟拍'], ['god', '🛰 上帝视角']];
@@ -308,7 +312,11 @@
     if (who === 'robot' && robot.task === 'manual') robot.drive(fw, tr, dt);
     else if (who === 'me') {
       P.yaw += tr * dt * 1.9;
-      if (fw) { const sp = 1.6 * dt * fw, r = move(P.x, P.z, P.x + Math.sin(P.yaw) * sp, P.z + Math.cos(P.yaw) * sp, P.fl, 0.24); P.x = r.x; P.z = r.z; P.fl = r.fl; }
+      if (fw) {
+        const sp = 1.6 * dt * fw; let dx = Math.sin(P.yaw) * sp, dz = Math.cos(P.yaw) * sp;
+        if (inStairs(P.x, P.z)) { dx = Math.sign(Math.sin(P.yaw) || -1) * Math.abs(sp); dz = (S.z0 + 0.5 - P.z) * Math.min(1, dt * 6); const tg = Math.sign(Math.sin(P.yaw) || -1) * Math.PI / 2 - P.yaw; P.yaw += Math.atan2(Math.sin(tg), Math.cos(tg)) * Math.min(1, dt * 4); }   // 在楼梯上:自动沿楼梯走、居中
+        const r = move(P.x, P.z, P.x + dx, P.z + dz, P.fl, 0.24); P.x = r.x; P.z = r.z; P.fl = r.fl;
+      }
       P.walk = fw ? P.walk + dt * 8 : 0;
     }
     const ty = heightAt(P.x, P.z, P.fl); P.y += (ty - P.y) * Math.min(1, dt * 12);
@@ -360,5 +368,5 @@
   setView('first'); setWho('me'); daylight();
   requestAnimationFrame(frame);
   toast('欢迎回家!' + HouseContent.greet() + '。走进玄关,点击东西可以互动', 4200);
-  window.House = { pick: (x, y) => { const r = pick({ clientX: x, clientY: y }); return r && r.it.kind; }, P, robot, bird, H, setView, setWho, move, heightAt, orbit, world, setTV, set speed(v) { speed = v; }, get view() { return view; } };
+  window.House = { inStairs, card, toast, keyFlash, blocked, get who() { return who; }, get godFloor() { return godFloor; }, pick: (x, y) => { const r = pick({ clientX: x, clientY: y }); return r && r.it.kind; }, P, robot, bird, H, setView, setWho, move, heightAt, orbit, world, setTV, set speed(v) { speed = v; }, get view() { return view; } };
 })();

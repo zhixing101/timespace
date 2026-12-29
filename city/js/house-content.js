@@ -274,7 +274,8 @@ const HouseContent = (function () {
     function stop() { if (timer) clearInterval(timer); timer = null; cur = null; onNote = null; }
     function chirp(k) { try { ensure(); const t = ac.currentTime; for (let i = 0; i < (k || 2); i++) { const o = ac.createOscillator(), e = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(2600, t + i * 0.12); o.frequency.exponentialRampToValueAtTime(3800, t + i * 0.12 + 0.05); o.frequency.exponentialRampToValueAtTime(2900, t + i * 0.12 + 0.1); e.gain.setValueAtTime(0.0001, t + i * 0.12); e.gain.exponentialRampToValueAtTime(0.08, t + i * 0.12 + 0.01); e.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.12 + 0.11); o.connect(e); e.connect(master); o.start(t + i * 0.12); o.stop(t + i * 0.12 + 0.12); } } catch (e) {} }
     function beep(f) { try { ensure(); const t = ac.currentTime, o = ac.createOscillator(), e = ac.createGain(); o.frequency.value = f || 880; e.gain.setValueAtTime(0.06, t); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.15); o.connect(e); e.connect(master); o.start(t); o.stop(t + 0.16); } catch (e) {} }
-    return { play, stop, chirp, beep, cur: () => cur, LIST: () => SONGS.filter(s => !s.loc || s.loc === key), setVol: v => { vol = v; if (master) master.gain.value = v; }, onEnd: null };
+    function note(m, d) { try { ensure(); piano(ac.currentTime + 0.005, m, d || 0.6, 0.22); } catch (e) {} }
+    return { play, stop, chirp, beep, note, cur: () => cur, LIST: () => SONGS.filter(s => !s.loc || s.loc === key), setVol: v => { vol = v; if (master) master.gain.value = v; }, onEnd: null };
   })();
 
   /* ---------------- 6. 电视:片单 + 原创动画画面 ---------------- */

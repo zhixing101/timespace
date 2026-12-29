@@ -49,7 +49,9 @@ const Globe = (function () {
     for (let la = Math.ceil(A0 / step) * step; la <= A1; la += step) { g.beginPath(); g.moveTo(0, Y(la)); g.lineTo(W, Y(la)); g.stroke(); }
   }
   function texture() {
-    const W = 4096, H = 2048, c = document.createElement('canvas'); c.width = W; c.height = H;
+    // 手机显存小:4096 的大贴图有时上传失败,地球就变成一团黑;手机上用 2048
+    const big = R && R.capabilities.maxTextureSize >= 8192 && !matchMedia('(pointer: coarse)').matches;
+    const W = big ? 4096 : 2048, H = W / 2, c = document.createElement('canvas'); c.width = W; c.height = H;
     paint(c.getContext('2d'), W, H, [-180, -90, 180, 90], 1.2);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
   }
@@ -91,6 +93,9 @@ const Globe = (function () {
     scene.add(new T.Points(sg, new T.PointsMaterial({ color: 0xffffff, size: 1.2, sizeAttenuation: false })));
     makePlaces();
     controls();
+    // 手机切到 3D 城市再回来时,浏览器可能回收地球的 WebGL 资源;恢复后重新上传贴图
+    canvas.addEventListener('webglcontextlost', e => e.preventDefault());
+    canvas.addEventListener('webglcontextrestored', () => { earth.material.map.needsUpdate = true; if (patch) { patch.material.map.needsUpdate = true; patchKey = ''; } });
   }
 
   /* ---------- 首都、城市、有 3D 数据的城市 ---------- */

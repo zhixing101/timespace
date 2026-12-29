@@ -38,3 +38,34 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-f
 #touch button { width: 52px; height: 52px; border-radius: 50%; border: none; background: rgba(255,255,255,0.75); font-size: 20px; }
 @media (pointer: coarse) { #touch { display: flex; } #hint { display: none; } }
 @media (max-width: 760px) { .lt { display: none; } .panel { width: calc(100% - 16px); left: 8px; right: 8px; top: auto; bottom: 70px; max-height: 55%; } #tp { right: 8px; } #top { font-size: 12px; gap: 4px; } .book { flex-direction: column; } .cover { height: 80px; flex: none; } }
+/* 手机上长按按钮不要弹出“复制/全选”,也不要选中文字 */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+input, textarea, #cardin p, #bk { -webkit-user-select: text; user-select: text; }
+#touch button { touch-action: none; -webkit-user-select: none; user-select: none; }
+/* 平面图 */
+#plan { position: fixed; left: 8px; top: 96px; width: 230px; background: rgba(255,255,255,0.94); border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.25); z-index: 4; padding: 5px; }
+#plan[hidden], #plantog[hidden], #stairbtn[hidden] { display: none; }
+#plan .ph { display: flex; gap: 4px; align-items: center; font-size: 11px; color: #555; margin-bottom: 4px; } #plan .ph span { flex: 1; }
+#plan button { border: 1px solid #c8d0da; background: #fff; border-radius: 7px; padding: 2px 8px; font-size: 12px; cursor: pointer; } #plan button.on { background: #1e3fb0; color: #fff; }
+#pcv { width: 100%; height: auto; display: block; border-radius: 8px; touch-action: none; cursor: crosshair; }
+#plantog { position: fixed; left: 8px; top: 96px; z-index: 4; border: none; border-radius: 10px; padding: 6px 10px; background: rgba(255,255,255,0.9); font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+#stairbtn { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); z-index: 5; border: none; border-radius: 22px; padding: 10px 22px; font-size: 17px; font-weight: 700; background: #ffca28; color: #333; box-shadow: 0 4px 14px rgba(0,0,0,0.3); cursor: pointer; }
+/* 钢琴键盘 */
+.pk { position: relative; height: 120px; margin: 4px 0; touch-action: none; }
+.pk .w { position: absolute; top: 0; height: 100%; background: #fff; border: 1px solid #999; border-radius: 0 0 5px 5px; box-sizing: border-box; cursor: pointer; }
+.pk .bk { position: absolute; top: 0; height: 62%; background: #222; border-radius: 0 0 4px 4px; z-index: 2; cursor: pointer; }
+.pk .w i { position: absolute; bottom: 18px; width: 100%; text-align: center; font-size: 9px; color: #999; font-style: normal; } .pk b { position: absolute; bottom: 3px; width: 100%; text-align: center; font-size: 10px; color: #1e3fb0; } .pk .bk b { color: #ffd54f; }
+.pk .dn { background: #ffd54f !important; } .pk .bk.dn { background: #f9a825 !important; }
+/* 笔记本电脑 */
+#cardin.wide { width: min(980px, 96vw); }
+#lap { background: #9aa0a8; border-radius: 12px 12px 4px 4px; padding: 10px; }
+#lscr { background: #111; border-radius: 6px; height: min(62vh, 560px); display: flex; flex-direction: column; overflow: hidden; color: #fff; }
+#lscr.off, #lscr.boot { align-items: center; justify-content: center; gap: 12px; } #lscr.boot { background: linear-gradient(135deg, #1e3fb0, #4fc3f7); }
+#lscr .logo { font-size: 48px; animation: lspin 1s linear infinite; } @keyframes lspin { to { transform: rotate(360deg); } }
+#lpwr { font-size: 18px; padding: 10px 20px; border-radius: 10px; }
+#lscr.on { background: #f4f6fa; color: #222; }
+#lscr .bar { display: flex; gap: 4px; padding: 6px; background: #dfe4ec; } #lscr .bar input { flex: 1; padding: 6px 8px; border: 1px solid #bbb; border-radius: 16px; font-size: 14px; min-width: 0; }
+#lscr .marks { display: flex; gap: 4px; padding: 4px 6px; flex-wrap: wrap; background: #eef1f6; } #lscr .marks button { font-size: 12px; padding: 3px 8px; }
+#lfrm { flex: 1; border: none; background: #fff; width: 100%; } #lscr small { padding: 3px 8px; margin: 0 !important; }
+@media (max-width: 760px) { #plan { width: 170px; top: 128px; } #plantog { top: 128px; } #stairbtn { bottom: 76px; } .pk { height: 100px; } #lscr { height: 60vh; } }
+#floors[hidden] { display: none; }

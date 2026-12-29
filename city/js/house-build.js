@@ -310,6 +310,15 @@ const HouseBuild = (function () {
     add(g, bc(10.1, y + 0.72, 0.5, 1.4, 0.04, 0.7, 0x9a7a55), bc(9.45, y + 0.36, 0.5, 0.04, 0.72, 0.65, 0x8a6a45), bc(10.75, y + 0.36, 0.5, 0.04, 0.72, 0.65, 0x8a6a45));
     const c = chair(); c.position.set(10.1, y, 1.15); c.rotation.y = Math.PI; g.add(c); solid(9.4, 0.15, 10.8, 0.85, 2);
     add(g, cy(10.6, y + 0.95, 0.4, 0.012, 0.012, 0.4, 0x333333, 6), cy(10.6, y + 1.16, 0.4, 0.06, 0.1, 0.1, 0xffe9a8, 12, { em: 0x554411 }));
+    // 笔记本电脑(点它可以开机上网)
+    const lap = new T.Group(); lap.position.set(9.72, y + 0.74, 0.55); lap.rotation.y = 0.15; g.add(lap);
+    add(lap, bc(0, 0.01, 0, 0.34, 0.02, 0.24, 0x9aa0a8), bc(0, 0.021, 0.02, 0.29, 0.002, 0.12, 0x2a2d33), bc(0, 0.021, 0.085, 0.09, 0.002, 0.05, 0x7a8088));
+    const scrG = new T.Group(); scrG.position.set(0, 0.02, -0.12); scrG.rotation.x = -0.28; lap.add(scrG);
+    add(scrG, bc(0, 0.115, 0, 0.34, 0.23, 0.012, 0x9aa0a8));
+    const sc = document.createElement('canvas'); sc.width = 256; sc.height = 160; const sg = sc.getContext('2d'), gr = sg.createLinearGradient(0, 0, 256, 160); gr.addColorStop(0, '#1e3fb0'); gr.addColorStop(1, '#4fc3f7'); sg.fillStyle = gr; sg.fillRect(0, 0, 256, 160);
+    sg.fillStyle = '#fff'; sg.font = 'bold 22px sans-serif'; sg.fillText('💻 点我开机', 60, 88); const st = new T.CanvasTexture(sc); st.colorSpace = T.SRGBColorSpace;
+    const scr = new T.Mesh(new T.PlaneGeometry(0.31, 0.2), new T.MeshBasicMaterial({ map: st })); scr.position.set(0, 0.115, 0.007); scrG.add(scr);
+    item(lap, 'laptop'); out.laptop = lap;
     out.desk = V(10.1, y + 0.76, 0.5); out.spots.desk = [10.1, 1.25, 2]; out.studyChair = V(10.1, y + 0.45, 1.15);
     // 书架(西墙),书由 HouseContent 填
     const sh = new T.Group(); sh.position.set(8.42, y, 1.2); sh.rotation.y = Math.PI / 2; g.add(sh);
@@ -361,7 +370,8 @@ const HouseBuild = (function () {
     for (let i = 0; i < 6; i++) add(g, bx(-6 + i * 5, -0.25, 16.9, 2.4, 0.01, 0.15, 0xf2f2e8));
     for (const x0 of [12.3, 16.3]) add(g, bx(x0, -0.25, -0.8, 0.08, 0.01, 7, 0xffffff));
     // 停着的家用车
-    const car = CityModels.vehicle('car'); car.position.set(14.3, -0.28, 2.8); car.rotation.y = Math.PI; car.traverse(o => { if (o.userData && o.userData.upper) o.visible = false; }); g.add(car);
+    const car = CityModels.vehicle('suv'); car.position.set(15.1, -0.28, 2.8); car.rotation.y = Math.PI; g.add(car);
+    out.boxes[1].push([14.15, 0.65, 16.05, 4.95]);   // 车占的地方,人走不过去
     // 围栏
     const fence = (x0, z0, x1, z1) => { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.25); for (let i = 0; i <= n; i++) add(g, bc(x0 + (x1 - x0) * i / n, 0.25, z0 + (z1 - z0) * i / n, 0.06, 1.1, 0.06, 0xe9e2d0)); add(g, bc((x0 + x1) / 2, 0.7, (z0 + z1) / 2, Math.abs(x1 - x0) + 0.06, 0.06, Math.abs(z1 - z0) + 0.06, 0xe9e2d0)); };
     fence(-1, 13.6, 11.8, 13.6); fence(-1, -3.4, -1, 13.6); fence(-1, -3.4, 12.0, -3.4);
@@ -433,7 +443,8 @@ const HouseBuild = (function () {
     toilet(7.6, 0.55, 0);
     out.spots.toilet1 = [7.6, 1.3, 1];
     // 1 楼天花板
-    out.groups.ceil1 = bx(0, F2 - 0.3, 0, 12, 0.02, 9, 0xfaf8f2); G.add(out.groups.ceil1);
+    out.groups.ceil1 = new T.Group(); G.add(out.groups.ceil1);   // 一楼天花板,楼梯口留空
+    [[0, 0, 12, 3.0], [0, 3.0, 7.2, 1.0], [10.4, 3.0, 1.6, 1.0], [0, 4.0, 12, 5.0]].forEach(([x, z, w, d]) => out.groups.ceil1.add(bx(x, F2 - 0.3, z, w, 0.02, d, 0xfaf8f2)));
     // ===== 2 楼 =====
     G = new T.Group(); scene.add(G); out.groups[2] = G; FL = 2;
     const fm2 = floorMat(texWood, 6, 4.5);

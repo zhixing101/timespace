@@ -9,8 +9,8 @@
   const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const LI = () => ({ zh: 0, ja: 1, en: 2 }[TS3D.LANG] ?? 0);
   const q = new URLSearchParams(location.search);
-  let veh = q.get('veh') || get('city-veh', 'walk'), view = q.get('view') || get('city-view2', 'follow'), mode = get('city-mode', 'auto'), bank = get('city-bank', 'city'), music = get('city-music', 'seasons'), vol = +get('city-vol', 50);
-  if (!VEHICLES.some(v => v.id === veh)) veh = 'walk'; if (!['follow', 'first', 'god'].includes(view)) view = 'follow'; if (!QUIZ.BANKS.some(b => b.id === bank)) bank = 'city';
+  let veh = q.get('veh') || get('city-veh', 'walk'), view = q.get('view') || get('city-view2', 'follow'), mode = get('city-mode', 'auto'), bank = get('city-bank2', 'none'), music = get('city-music', 'seasons'), vol = +get('city-vol', 50);
+  if (!VEHICLES.some(v => v.id === veh)) veh = 'walk'; if (!['follow', 'first', 'god'].includes(view)) view = 'follow'; if (bank !== 'none' && !QUIZ.BANKS.some(b => b.id === bank)) bank = 'none';
   let cur = null;          // 当前所在的城市(进入 3D 后)
   let curVeh = null;       // 城市里实际在用的交通工具(年代不对时会自动换)
   /** 那个年代还没有发明的交通工具 → 换成当时最快的 */
@@ -81,7 +81,8 @@
   VIEWS.forEach(v => card('views', v[0], `<b>${v[1]}</b><small>${v[2]}</small>`, () => setView(v[0])));
   function setView(v) { view = v; put('city-view2', v); mark(); if (City.running) City.setView(v); }
   [['auto', '🧭 自动巡游', '沿道路依次去每个景点'], ['free', '🕹 自由驾驶', '方向键自己开']].forEach(v => card('modes', v[0], `<b>${v[1]}</b><small>${v[2]}</small>`, () => { mode = v[0]; put('city-mode', v[0]); mark(); if (City.running) { City.setMode(mode); markMode(); } }));
-  QUIZ.BANKS.forEach(b => card('banks', b.id, `<b>${b.n}</b>`, () => { bank = b.id; put('city-bank', b.id); mark(); }));
+  card('banks', 'none', '<b>🚫 不做问答</b>(只看介绍,自动继续)', () => { bank = 'none'; put('city-bank2', 'none'); mark(); });
+  QUIZ.BANKS.forEach(b => card('banks', b.id, `<b>${b.n}</b>`, () => { bank = b.id; put('city-bank2', b.id); mark(); }));
   [['all', '中 / 日 / EN'], ['zh', '中文'], ['ja', '日本語'], ['en', 'English']].forEach(l => card('langs', l[0], `<b>${l[1]}</b>`, () => { TS3D.setLang(l[0]); mark(); Globe.relabel(); if (City.world) City.relabel(); }));
   function mark() {
     [['vehicles', veh], ['views', view], ['modes', mode], ['banks', bank], ['langs', TS3D.LANG]].forEach(p => document.querySelectorAll('#' + p[0] + ' .opt').forEach(e => e.classList.toggle('on', e.dataset.id === p[1])));
@@ -159,7 +160,13 @@
   City.on.zoomOut = () => leaveCity();
   $('musbtn').onclick = () => { const id = cur && cur.id; location.href = 'museum.html?m=' + (id === 'amsterdam' ? 'rijks' : id === 'london' || id === 'cambridge' ? 'british' : 'louvre'); };
   $('matchbtn').onclick = () => { location.href = 'match.html'; };
-  $('housebtn').onclick = () => { location.href = 'house.html?city=' + (cur && !cur.generic ? cur.id : 'tokyo'); };
+  /** 进家里:只有东京是日式两层住宅(house.html),其他城市进各地风格的公寓(indoor.html,上海/东京/纽约/巴黎四种) */
+  $('housebtn').onclick = () => {
+    const id = cur && !cur.generic ? cur.id : '', lon = cur ? cur.ll0[1] : 139;
+    if (id === 'tokyo') { location.href = 'house.html?city=tokyo'; return; }
+    const home = id === 'kyoto' ? 'tokyo' : ['chengdu', 'hangzhou', 'datong', 'dalian', 'shanghai'].includes(id) ? 'shanghai' : id === 'newyork' ? 'newyork' : id ? 'paris' : lon < -30 ? 'newyork' : lon > 60 ? 'shanghai' : 'paris';
+    location.href = 'indoor.html#' + home;
+  };
   $('globebtn').onclick = () => leaveCity(); $('back2').onclick = () => leaveCity();
   $('again').onclick = () => { if (cur) { const c = cur; cur = null; c.generic ? enterPlace({ n: c.n, lat: c.ll0[0], lon: c.ll0[1], pop: 3 }) : enterCity(c); } };
 
@@ -207,8 +214,20 @@
     const nm = lang === 'all' ? `<div class="nm"><h3>${L.n[0]}</h3><div class="ja">${L.n[1]}</div><div class="en">${L.n[2]}</div></div>` : `<div class="nm"><h3>${L.n[LI()]}</h3></div>`;
     const yr = L.eras ? `<p class="yr">🕰 ${L.eras.map(e => `${yname(Math.floor(e[0]))}开工 → ${yname(Math.floor(e[1]))}建成${e[2] != null ? ' → ' + yname(Math.floor(e[2])) + '消失' : ''}`).join(';')}${L.state === 'build' ? ` · <b>现在(${yname(Math.floor(Y))})正在建造,完成约 ${Math.round(L.prog * 100)}%</b>` : ''}</p>` : '';
     const info = `<div class="info">${yr}${show('zh') ? `<p>${L.i[0]}</p>` : ''}${show('ja') ? `<p class="ja">${L.i[1]}</p>` : ''}${show('en') ? `<p class="en">${L.i[2]}</p>` : ''}</div>`;
-    const Q = QUIZ.next(bank, L), B = QUIZ.BANKS.find(b => b.id === bank);
     const e = $('qa'); e.hidden = false;
+    if (bank === 'none') {   // 默认:不做问答,只弹出简短介绍,不停车,几秒后自动收起
+      e.classList.add('mini');
+      e.innerHTML = `<button class="qx" id="qx">✕</button>${nm}<div class="acts"><button data-say="zh">🔊 中</button><button data-say="ja">🔊 日</button><button data-say="en">🔊 EN</button></div>${info}`;
+      e.style.animation = 'none'; void e.offsetWidth; e.style.animation = '';
+      e.querySelectorAll('[data-say]').forEach(b => b.onclick = () => { clearTimeout(e._t); TS3D.say(L.n[{ zh: 0, ja: 1, en: 2 }[b.dataset.say]], b.dataset.say); });
+      $('qx').onclick = () => { e.hidden = true; clearTimeout(e._t); };
+      clearTimeout(e._t); e._t = setTimeout(() => { e.hidden = true; }, 9000);
+      City.resume();
+      if ($('speak').checked) { const l = lang === 'all' ? 'zh' : lang; TS3D.say(L.n[{ zh: 0, ja: 1, en: 2 }[l]], l); }
+      return;
+    }
+    e.classList.remove('mini'); clearTimeout(e._t);
+    const Q = QUIZ.next(bank, L), B = QUIZ.BANKS.find(b => b.id === bank);
     e.innerHTML = `${nm}<div class="acts"><button data-say="zh">🔊 中</button><button data-say="ja">🔊 日</button><button data-say="en">🔊 EN</button></div>${info}`
       + `<div class="q"><span class="tag">❓ ${B.n}</span><div class="qt">${Q.q}</div><div class="opts">${Q.c.map((c, i) => `<button data-i="${i}">${'ABCD'[i]}. ${c}</button>`).join('')}</div><div class="exp"></div></div>`
       + `<div class="acts"><button class="go" id="qnext">▶ 继续${City.st.mode === 'auto' ? '巡游' : ''}</button><button id="qmore">换一道题</button></div>`;
@@ -243,7 +262,8 @@
     if (map[e.key]) { City.keys[map[e.key]] = true; e.preventDefault(); }
   });
   addEventListener('keyup', e => { if (map[e.key]) City.keys[map[e.key]] = false; });
-  document.querySelectorAll('#touch button').forEach(b => { const k = b.dataset.k; b.onpointerdown = e => { City.keys[k] = true; e.preventDefault(); }; ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, () => { City.keys[k] = false; })); });
+  document.querySelectorAll('#touch button').forEach(b => { const k = b.dataset.k; b.onpointerdown = e => { City.keys[k] = true; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (er) {} }; b.oncontextmenu = e => e.preventDefault(); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => b.addEventListener(t, () => { City.keys[k] = false; })); });
+  addEventListener('blur', () => { for (const k in City.keys) City.keys[k] = false; }); document.addEventListener('visibilitychange', () => { for (const k in City.keys) City.keys[k] = false; });
 
   /* ---------- 启动 ---------- */
   mark(); setYear(Y);

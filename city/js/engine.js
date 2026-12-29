@@ -340,6 +340,7 @@ const City = (function () {
   }
   const nodeKey = (x, z) => Math.round(x) + ',' + Math.round(z);
   const axisOf = (dx, dz) => Math.abs(dx) > Math.abs(dz) ? 'ew' : 'ns';
+  const TLS = 1.45;   // 红绿灯放大一些,走路和开车时都看得清
   function buildTraffic() {
     const b = world.b, nx = (b.x1 - b.x0) / S, nz = (b.z1 - b.z0) / S, list = [], set = new Map();
     for (let j = 4; j < nz; j += 4) for (let i = 4; i < nx; i += 4) {
@@ -360,7 +361,7 @@ const City = (function () {
     list.forEach((p, li) => {
       // 四个角:每根灯杆朝向驶来的车辆。face 是灯面朝向
       [[H, H, 0, 'ns'], [-H, -H, Math.PI, 'ns'], [H, -H, Math.PI / 2, 'ew'], [-H, H, -Math.PI / 2, 'ew']].forEach(([ox, oz, ry, ax], c) => {
-        const k = li * 4 + c; q.setFromAxisAngle(up, ry); m4.compose(V3(p[0] + ox, 0, p[1] + oz), q, V3(1, 1, 1)); poles.setMatrixAt(k, m4);
+        const k = li * 4 + c; q.setFromAxisAngle(up, ry); m4.compose(V3(p[0] + ox, 0, p[1] + oz), q, V3(TLS, TLS, TLS)); poles.setMatrixAt(k, m4);
         info.push({ x: p[0] + ox, z: p[1] + oz, ry, ax });
       });
     });
@@ -385,8 +386,8 @@ const City = (function () {
     if (!traffic) return; const ns = lightOf('ns'), ew = lightOf('ew'), key = ns + ew; if (key === traffic.key) return; traffic.key = key;
     const m4 = new T.Matrix4(), q = new T.Quaternion(), up = V3(0, 1, 0), col = new T.Color(), Y = { r: 5.45, y: 5.0, g: 4.55 }, CO = { r: 0xff2b2b, y: 0xffc400, g: 0x2bff6a };
     traffic.info.forEach((f, k) => {
-      const s2 = f.ax === 'ns' ? ns : ew, off = V3(0, Y[s2], 0.27).applyAxisAngle(up, f.ry);
-      m4.compose(V3(f.x + off.x, off.y, f.z + off.z), q, V3(1, 1, 1)); traffic.lamps.setMatrixAt(k, m4); traffic.lamps.setColorAt(k, col.setHex(CO[s2]));
+      const s2 = f.ax === 'ns' ? ns : ew, off = V3(0, Y[s2] * TLS, 0.29 * TLS).applyAxisAngle(up, f.ry);
+      m4.compose(V3(f.x + off.x, off.y, f.z + off.z), q, V3(TLS, TLS, TLS)); traffic.lamps.setMatrixAt(k, m4); traffic.lamps.setColorAt(k, col.setHex(CO[s2]));
     });
     traffic.lamps.instanceMatrix.needsUpdate = true; traffic.lamps.instanceColor.needsUpdate = true;
   }
@@ -439,20 +440,40 @@ const City = (function () {
       c.s = sg; c.t = t;
     }
   }
+  /* ---- 不相撞:行人和车辆的位置网格(每帧更新),车辆前方有人或车就停下来礼让 ---- */
+  const HC = 8, hkey = (x, z) => Math.floor(x / HC) * 100003 + Math.floor(z / HC);
+  let pedHash = new Map(), carHash = new Map();
+  function hashPut(h, x, z, o) { const k = hkey(x, z), a = h.get(k); a ? a.push(o) : h.set(k, [o]); }
+  /** 从 (x,z) 朝 (fx,fz) 看,前方 0–dist 米、左右 halfW 米内有没有行人 / 车 */
+  function blockedAhead(x, z, fx, fz, dist, halfW, self, cars) {
+    const r = Math.ceil(dist / HC);
+    for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) {
+      const k = (Math.floor(x / HC) + i) * 100003 + Math.floor(z / HC) + j;
+      for (const h of cars ? [pedHash, carHash] : [pedHash]) { const a = h.get(k); if (!a) continue;
+        for (const o of a) { if (o === self) continue; const dx = o.x - x, dz = o.z - z, f = dx * fx + dz * fz; if (f < 0.5 || f > dist) continue; if (Math.abs(dx * fz - dz * fx) < halfW) return o; } }
+    }
+    return null;
+  }
   function updateNpc(dt) {
     if (!npc) return;
     if (!VEH.fly && st.view !== 'god') { recycle(npc.cars, 700, ['main']); if (peds) recycle(peds.list, 450, ['main', 'st']); } const m4 = new T.Matrix4(), q = new T.Quaternion(), up = V3(0, 1, 0), k0 = Math.min(st.timeX, 10) * 0.3, side = world.left ? -1 : 1;
+    const carHash2 = new Map();
     const bySeg = new Map(); npc.cars.forEach(c => { const a = bySeg.get(c.s); a ? a.push(c) : bySeg.set(c.s, [c]); });
     if (npc.im.visible) npc.cars.forEach((c, k) => {
       const len = Math.hypot(c.s.b[0] - c.s.a[0], c.s.b[1] - c.s.a[1]) || 1;
       // 跟车:同一车道前面 9 米内有车就等一等
       const ahead = (bySeg.get(c.s) || []).some(o => o !== c && o.dir === c.dir && o.lane === c.lane && (o.t - c.t) * c.dir > 0 && (o.t - c.t) * c.dir * len < 9);
-      if (!ahead && !mustWait(c, len, 20)) c.t += c.sp / len * dt * c.dir * k0;
+      // 前面斑马线上有行人、或者是我的车,就停下来等
+      const fx0 = (c.s.b[0] - c.s.a[0]) * c.dir / len, fz0 = (c.s.b[1] - c.s.a[1]) * c.dir / len;
+      const yieldP = c.x != null && (blockedAhead(c.x, c.z, fx0, fz0, 8, 1.7, c, false) || (!VEH.fly && Math.hypot((st.px ?? st.x) - c.x, (st.pz ?? st.z) - c.z) < 12 && ((st.px ?? st.x) - c.x) * fx0 + ((st.pz ?? st.z) - c.z) * fz0 > 0.5 && Math.abs(((st.px ?? st.x) - c.x) * fz0 - ((st.pz ?? st.z) - c.z) * fx0) < 2.2));
+      if (!ahead && !yieldP && !mustWait(c, len, 20)) c.t += c.sp / len * dt * c.dir * k0;
       if (c.t > 1 || c.t < 0) nextSeg(c, ['main']);
       const L2 = Math.hypot(c.s.b[0] - c.s.a[0], c.s.b[1] - c.s.a[1]) || 1, dx = (c.s.b[0] - c.s.a[0]) * c.dir / L2, dz = (c.s.b[1] - c.s.a[1]) * c.dir / L2, off = side * (c.lane === 1 ? 3.3 : 9.5);
       const x = c.s.a[0] + (c.s.b[0] - c.s.a[0]) * c.t - dz * off, z = c.s.a[1] + (c.s.b[1] - c.s.a[1]) * c.t + dx * off;
+      c.x = x; c.z = z; hashPut(carHash2, x, z, c);
       q.setFromAxisAngle(up, Math.atan2(dx, dz)); m4.compose(V3(x, isWater(x, z) ? 0.85 : 0.14, z), q, V3(1, 1, 1)); npc.im.setMatrixAt(k, m4);
     });
+    carHash = carHash2;
     npc.im.instanceMatrix.needsUpdate = true;
     if (peds && peds.a.visible) updatePeds(dt);
     updateLights();
@@ -467,16 +488,22 @@ const City = (function () {
   }
   function updatePeds(dt) {
     const m4 = new T.Matrix4(), q = new T.Quaternion(), up = V3(0, 1, 0), k0 = Math.min(st.timeX, 10) * 0.3, zero = V3(0.0001, 0.0001, 0.0001), one = V3(1, 1, 1), pos = V3(0, 0, 0);
+    const hash2 = new Map(), bySeg = new Map(); peds.list.forEach(p => { const a = bySeg.get(p.s); a ? a.push(p) : bySeg.set(p.s, [p]); });
     peds.list.forEach((p, k) => {
       const len = Math.hypot(p.s.b[0] - p.s.a[0], p.s.b[1] - p.s.a[1]) || 1, w = p.s.kind === 'main' ? 26 : 13;
       const wait = mustWait(p, len, 17);
-      if (!wait) { p.t += p.sp / len * dt * p.dir * k0; p.ph += p.sp * dt * k0 * 0.9; }
+      // 同一条人行道、同方向前面 1.2 米内有人就放慢跟着走,不会穿过别人
+      const close = (bySeg.get(p.s) || []).some(o => o !== p && o.side === p.side && o.dir === p.dir && (o.t - p.t) * p.dir > 0 && (o.t - p.t) * p.dir * len < 1.2);
+      const remain = (p.dir > 0 ? 1 - p.t : p.t) * len, crossing = remain < 16;   // 正在过斑马线:走快一点
+      if (!wait && !close) { const v = p.sp * (crossing ? 1.7 : 1); p.t += v / len * dt * p.dir * k0; p.ph += v * dt * k0 * 0.9; }
       if (p.t > 1 || p.t < 0) nextSeg(p, ['main', 'st']);
-      const L2 = Math.hypot(p.s.b[0] - p.s.a[0], p.s.b[1] - p.s.a[1]) || 1, w2 = p.s.kind === 'main' ? 26 : 13, dx = (p.s.b[0] - p.s.a[0]) * p.dir / L2, dz = (p.s.b[1] - p.s.a[1]) * p.dir / L2, off = p.side * (w2 / 2 + 2);
+      const L2 = Math.hypot(p.s.b[0] - p.s.a[0], p.s.b[1] - p.s.a[1]) || 1, w2 = p.s.kind === 'main' ? 26 : 13, dx = (p.s.b[0] - p.s.a[0]) * p.dir / L2, dz = (p.s.b[1] - p.s.a[1]) * p.dir / L2, off = p.side * (w2 / 2 + 2 + (p.dir > 0 ? 0.45 : -0.45));
       pos.set(p.s.a[0] + (p.s.b[0] - p.s.a[0]) * p.t - dz * off, 0.12, p.s.a[1] + (p.s.b[1] - p.s.a[1]) * p.t + dx * off);
-      q.setFromAxisAngle(up, Math.atan2(dx, dz)); const stepA = wait || (Math.floor(p.ph * 2) % 2 === 0);
+      p.x = pos.x; p.z = pos.z; hashPut(hash2, pos.x, pos.z, p);
+      q.setFromAxisAngle(up, Math.atan2(dx, dz)); const stepA = wait || close || (Math.floor(p.ph * 2) % 2 === 0);
       m4.compose(pos, q, stepA ? one : zero); peds.a.setMatrixAt(k, m4); m4.compose(pos, q, stepA ? zero : one); peds.b.setMatrixAt(k, m4);
     });
+    pedHash = hash2;
     peds.a.instanceMatrix.needsUpdate = peds.b.instanceMatrix.needsUpdate = true;
   }
   /** 自己的交通规则检查:自动巡游时红灯停;自由驾驶闯红灯扣分 */
@@ -676,6 +703,15 @@ const City = (function () {
     for (let i = 0; i < im.count; i++) { const a = (i * 2.399) % (Math.PI * 2), r = (i * 7.3) % 25, k = phase ? ((t * 0.08 + i * 0.013) % 1) : 0; const x = Math.cos(a) * (r - 25 + k * 50) * (i % 2 ? 1 : 0.7), z = Math.sin(a) * (r - 25 + k * 50); m4.makeTranslation(x, 0.8, z); im.setMatrixAt(i, m4); }
     im.instanceMatrix.needsUpdate = true;
   }
+  /** 我的车前面有行人或车:停车礼让(步行、无人机、渡轮不用) */
+  function yieldAhead() {
+    if (VEH.fly || st.boat || VEH.id === 'walk' || !peds) return false;
+    const len = { bus: 7, car: 4, tractor: 4, ox: 4, horse: 3 }[VEH.id] || 3, fx = Math.sin(st.h), fz = Math.cos(st.h);
+    const o = blockedAhead(st.px ?? st.x, st.pz ?? st.z, fx, fz, len + 5, VEH.id === 'bus' ? 2.0 : 1.6, null, true);
+    if (o) { st.yieldT = (st.yieldT || 0) + 1 / 60; if (st.yieldT > 10) { if (st.yieldT > 12) st.yieldT = 0; return false; } } else st.yieldT = 0;   // 万一一直被挡住,10 秒后慢慢绕过去
+    if (o) rule('yield', o.sp && o.sp < 3 ? '🚸 前面有行人在过马路,停车等他们走过去' : '🚗 前面有车,保持车距,不要撞上', 'red', 30);
+    return !!o;
+  }
   function update(dt) {
     const vmax = (st.boat ? 25 : VEH.kmh) / 3.6 * st.timeX;           // 游戏里的速度(米/秒);渡轮约 25 km/h
     const manual = keys.up || keys.down || keys.left || keys.right;
@@ -695,6 +731,7 @@ const City = (function () {
           mv = Math.max(0, Math.min(mv, ra.d - ra.stopD)); if (ra.d - ra.stopD < 6) st.v *= Math.max(0, 1 - dt * 6);
           if (ra.d - ra.stopD < 3) { lastLight = ra.key; rule('red', VEH.id === 'walk' ? '🔴 红灯亮了:站在斑马线前等一等,不要跑过去' : '🔴 红灯停!车停在停止线后面,让行人先走', 'red', 40); }
         } else if (ra && lastLight === ra.key && ra.l === 'g') { lastLight = null; rule('green', VEH.id === 'walk' ? '🟢 绿灯行:走斑马线,先看左右有没有转弯的车' : '🟢 绿灯行:慢慢起步,注意过马路的行人', 'green', 40); }
+        if (yieldAhead()) { mv = 0; st.v *= Math.max(0, 1 - dt * 8); }
         if (d > 0.01) { st.x += dx / d * mv; st.z += dz / d * mv; }
         if (d - mv < 0.5) st.pi++;
         if (st.pi >= st.path.length) { st.path = null; st.v = 0; }
@@ -705,6 +742,7 @@ const City = (function () {
       st.v = Math.max(-vmax * 0.3, Math.min(vmax, st.v));
       const turnK = VEH.id === 'walk' ? 1 : Math.min(1, Math.abs(st.v) / (vmax * 0.3 + 0.01));
       if (keys.left) st.h += turn * dt * turnK * (st.v < 0 ? -1 : 1); if (keys.right) st.h -= turn * dt * turnK * (st.v < 0 ? -1 : 1);
+      if (st.v > 0 && yieldAhead()) st.v = 0;   // 自由驾驶也不能撞人、撞车
       const nx = st.x + Math.sin(st.h) * st.v * dt, nz = st.z + Math.cos(st.h) * st.v * dt, look = Math.sign(st.v) * 2;
       if (VEH.fly) { mv = Math.hypot(nx - st.x, nz - st.z); st.x = Math.max(world.b.x0, Math.min(world.b.x1, nx)); st.z = Math.max(world.b.z0, Math.min(world.b.z1, nz)); }
       else if (walkable(nx + Math.sin(st.h) * look, nz + Math.cos(st.h) * look)) { mv = Math.hypot(nx - st.x, nz - st.z); st.x = nx; st.z = nz; }
@@ -810,7 +848,7 @@ const City = (function () {
     pause(p) { paused = p; }, isPaused: () => paused,
     addScore(n) { st.score += n; },
     zoom(f) { orbit.zoom(f); },
-    get world() { return world; }, get running() { return running; }, lightOf,
+    get world() { return world; }, get npc() { return npc; }, get peds() { return peds; }, get running() { return running; }, lightOf,
     _tick(n, dt) { for (let k = 0; k < n && !paused; k++) update(dt || 0.05); },   // 测试用:快速推进模拟
     _orbit: () => orbit, _walkable: (x, z) => walkable(x, z), _route: (x, z, L) => route(x, z, L)
   };

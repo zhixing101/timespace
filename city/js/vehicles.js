@@ -168,6 +168,25 @@
     const wheelS = put(mk(new T.TorusGeometry(0.17, 0.025, 8, 24), 0x222222), -0.38, 1.0, 0.42, -1.0); g.add(wheelS);
     return { g, anim: (t, v, dt) => { spinW(ws, v * dt / 0.34); bar.userData.blink(t + performance.now() / 1000); } };
   };
+  /** 小排量城市越野车(亮黄色,方正车身、黑色护板、车顶行李架、后挂备胎),停在家门口用 */
+  veh.suv = function () {
+    const g = new T.Group(), W = 1.74, Y = 0xffd21f, K = 0x26282c;
+    const lower = profile([[-1.95, 0.36], [1.9, 0.36], [2.02, 0.56], [2.0, 0.92], [1.72, 1.02], [1.0, 1.08], [-1.85, 1.1], [-2.0, 1.0], [-2.02, 0.6]], W, Y, 0.1, { shin: 120, spec: 0x888866 });
+    const glass = profile([[1.0, 1.06], [0.55, 1.62], [-1.7, 1.64], [-1.86, 1.08]], W - 0.16, 0x1f3348, 0.05, { opacity: 0.85, shin: 140, spec: 0xaaaaaa });
+    const roofM = profile([[0.6, 1.6], [0.55, 1.68], [-1.72, 1.7], [-1.78, 1.62]], W - 0.12, Y, 0.03, { shin: 120 });
+    add(g, lower, glass, roofM);
+    for (const s of [-1, 1]) {   // 车顶行李架、侧面黑色护板和轮眉、门把手、后视镜
+      add(g, box(0.05, 0.05, 2.1, K, s * 0.68, 1.76, -0.55), box(0.05, 0.08, 0.05, K, s * 0.68, 1.72, 0.45), box(0.05, 0.08, 0.05, K, s * 0.68, 1.72, -1.55));
+      add(g, box(0.04, 0.16, 3.6, K, s * (W / 2 + 0.01), 0.48, 0), box(0.03, 0.05, 0.14, 0xdddddd, s * (W / 2 + 0.01), 0.98, 0.25), box(0.03, 0.05, 0.14, 0xdddddd, s * (W / 2 + 0.01), 0.98, -0.75));
+      add(g, box(0.07, 0.12, 0.18, Y, s * 0.94, 1.14, 0.85));
+      for (const z of [1.28, -1.28]) { const fl = mk(new T.TorusGeometry(0.44, 0.06, 6, 24, Math.PI), K, { shin: 10 }); fl.rotation.y = Math.PI / 2; fl.position.set(s * (W / 2 + 0.02), 0.4, z); g.add(fl); }
+      add(g, put(mk(new T.SphereGeometry(0.12, 16, 10), 0xfffbe0, { basic: true }), s * 0.6, 0.82, 1.96), box(0.12, 0.3, 0.05, 0xd81b1b, s * 0.76, 0.86, -2.02, { basic: true }));
+    }
+    add(g, box(1.5, 0.2, 0.12, K, 0, 0.45, 2.0), box(1.0, 0.18, 0.05, 0x3a3f46, 0, 0.7, 2.01), box(1.6, 0.2, 0.12, K, 0, 0.45, -2.02));
+    const spare = tire(0.33, 0.22, Y); spare.rotation.y = Math.PI / 2; spare.position.set(0, 0.9, -2.16); g.add(spare);
+    const ws = []; for (const [x, z] of [[-0.78, 1.28], [0.78, 1.28], [-0.78, -1.28], [0.78, -1.28]]) { const w = tire(0.38, 0.26); w.position.set(x, 0.38, z); g.add(w); ws.push(w); }
+    return { g, anim: (t, v, dt) => spinW(ws, v * dt / 0.38) };
+  };
   /** 警用摩托 */
   veh.moto = function () {
     const g = new T.Group();

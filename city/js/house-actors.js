@@ -163,7 +163,7 @@ const HouseActors = (function () {
           const th = Math.atan2(dx, dz); let dh = th - R.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); R.h += dh * Math.min(1, R.dt * R.speed * 8);
           R.x += dx / d * st; R.z += dz / d * st;
           const s = W.stairs, inS = R.x > s.x1 - 0.3 && R.x < s.x0 + 0.45 && R.z > s.z0 && R.z < s.z1;
-          if (inS) { const k = (s.x0 - R.x) / (s.x0 - s.x1); R.y = Math.max(0, Math.min(1, k)) * HB.F2; R.fl = R.y > HB.F2 / 2 ? 2 : 1; } else R.y = W.heightAt(R.x, R.z, R.fl);
+          if (inS) { const ty = W.stairH(R.x); R.y += (ty - R.y) * Math.min(1, R.dt * R.speed * 14); R.z += (s.z0 + 0.5 - R.z) * Math.min(1, R.dt * 4); R.fl = ty > HB.F2 / 2 ? 2 : 1; } else R.y = W.heightAt(R.x, R.z, R.fl);
           R.pose = 'walk'; place(); requestAnimationFrame(f);
         };
         f();
