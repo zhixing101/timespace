@@ -40,6 +40,12 @@ const HouseContent = (function () {
     fr: ['Bonjour', 'Bon après-midi', 'Bonsoir', 'Bonne nuit']
   };
   function greet() { const h = localTime().h, i = h >= 5 && h < 11 ? 0 : h >= 11 && h < 18 ? 1 : h >= 18 && h < 22 ? 2 : 3; return GREET[lg()][i]; }
+  /** 新年问候(按当地日期):12 月 31 日预祝新年快乐,1 月 1 日祝元旦快乐,其他日子没有 */
+  const EVE = { zh: y => `预祝 ${y} 年新年快乐!`, ja: y => `もうすぐ${y}年ですね。よいお年をお迎えください!`, en: y => `Wishing you a very happy New Year ${y}!`, nl: y => `Alvast een gelukkig ${y}!`, fr: y => `Bonnes fêtes de fin d’année, et une très bonne année ${y} !` };
+  const NEWYEAR = { zh: y => `${y} 元旦快乐!`, ja: y => `明けましておめでとうございます!${y}年もよろしくお願いします。`, en: y => `Happy New Year ${y}!`, nl: y => `Gelukkig nieuwjaar ${y}!`, fr: y => `Bonne année ${y} !` };
+  function festival() { const f = new Intl.DateTimeFormat('en-GB', { timeZone: LOC[key].tz, year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date()), g = t => +f.find(p => p.type === t).value, y = g('year'), k = g('month') * 100 + g('day'); return k === 1231 ? EVE[lg()](y + 1) : k === 101 ? NEWYEAR[lg()](y) : ''; }
+  /** 见面问候:早上好 / こんにちは…,加上新年问候 */
+  const hello = () => { const h = localTime().h; return (h >= 22 || h < 5 ? GREET[lg()][2] : greet()) + '!' + (lg() === 'zh' || lg() === 'ja' ? '' : ' ') + festival(); };   // 夜里见面说"晚上好",不说"晚安"
   /** 机器人回答"收到,预计 N 分钟完成" */
   function ack(task, min) {
     const l = lg(), n = Math.round(min * 10) / 10;
@@ -52,6 +58,7 @@ const HouseContent = (function () {
     meal: { ja: 'ごはんができましたよ。', zh: '饭做好啦,快来吃吧!', nl: 'Het eten is klaar!', en: 'Dinner is ready!', fr: 'Le repas est prêt !' },
     bird: { ja: 'ピーちゃん、こんにちは。', zh: '小鸟你好呀!', nl: 'Hallo vogeltje!', en: 'Hello, little bird!', fr: 'Bonjour, petit oiseau !' },
     off: { ja: '電源を切ります。', zh: '关机了,再见。', nl: 'Ik ga uit. Tot ziens.', en: 'Powering off. Bye!', fr: 'Je m’éteins. Au revoir !' },
+    free: { ja: 'はい、自由にしますね。', zh: '好的,我自由活动啦。', nl: 'Oké, ik ga mijn eigen gang.', en: 'Okay, free time for me.', fr: 'D’accord, temps libre !' },
     here: { ja: 'はい、ご用でしょうか。', zh: '我在,请吩咐。', nl: 'Ja, ik luister.', en: 'Yes, I am listening.', fr: 'Oui, je vous écoute.' },
     iam: { ja: '{r}です。', zh: '我是{r}。', nl: 'Ik ben {r}.', en: 'I am {r}.', fr: 'Je suis {r}.' },
     unknown: { ja: 'すみません、もう一度お願いします。', zh: '我没听懂,请再说一遍。', nl: 'Sorry, dat begreep ik niet.', en: 'Sorry, I did not get that.', fr: 'Pardon, je n’ai pas compris.' },
@@ -65,6 +72,12 @@ const HouseContent = (function () {
     poop: { ja: 'あ、鳥のフンだ。きれいにします。', zh: '咦,小鸟拉便便了,我来擦干净。', nl: 'Oei, vogelpoep. Ik maak het schoon.', en: 'Oops, bird droppings. Cleaning up.', fr: 'Oh, une fiente. Je nettoie.' }
   };
   const phrase = k => PHRASE[k][lg()];
+  // 刚打开页面时浏览器不让网页出声:先记下来,等第一次点屏幕或按键再读
+  let later = [];
+  function speakSoon(text) {
+    const ua = navigator.userActivation; if (!ua || ua.hasBeenActive) { speak(text); return; }
+    later.push(text); if (later.length > 1) return; const go = () => { removeEventListener('pointerup', go, true); removeEventListener('keydown', go, true); const t = later.join(' '); later = []; if (!window.speechSynthesis || !speechSynthesis.speaking) speak(t); }; addEventListener('pointerup', go, true); addEventListener('keydown', go, true);
+  }
   let voices = [];
   try { speechSynthesis.onvoiceschanged = () => { voices = speechSynthesis.getVoices(); }; voices = speechSynthesis.getVoices(); } catch (e) {}
   /** 朗读;lang 不写时用回答语言('ja'、'zh'…) */
@@ -216,5 +229,5 @@ const HouseContent = (function () {
     g.fillStyle = '#333'; g.font = 'bold 18px sans-serif'; g.fillText(['机器人:早上好!', '小鸟:啾啾~', '机器人:一起打扫吧', '小鸟:我来帮忙!'][Math.floor(t / 3) % 4], 20, 36);
   }
 
-  return { setCity, loc: () => ({ key, cityId, ...LOC[key] }), books, painting, paintingTex, scrollTex, localTime, greet, ack, phrase, speak, setReplyLang: l => { reply = l; }, replyLang: lg, Tune, TV, films };
+  return { setCity, loc: () => ({ key, cityId, ...LOC[key] }), books, painting, paintingTex, scrollTex, localTime, greet, hello, festival, speakSoon, ack, phrase, speak, setReplyLang: l => { reply = l; }, replyLang: lg, Tune, TV, films };
 })();

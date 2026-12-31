@@ -10,7 +10,7 @@ const HouseExtra = (function () {
   const X0 = -0.6, X1 = 12.6, Z0 = -2.6, Z1 = 10.6;   // 平面图范围(米)
   let planFl = 1, planOpen = innerWidth > 760;
   const ROOMS = { 1: [['厨房', 2.6, 0.7], ['餐厅', 3.8, 3.3], ['客厅', 9.0, 6.6], ['和室', 3.0, 7.2], ['玄关', 11.2, 1.0], ['浴室', 7.2, -1.2], ['洗面', 9.3, -0.8], ['楼梯', 8.6, 3.5]],
-    2: [['书房', 9.6, 1.0], ['主卧', 3.4, 6.6], ['儿童房', 9.0, 6.6], ['阳台', 6.0, 9.75], ['楼梯', 8.6, 3.5], ['走廊', 5.0, 2.0]] };
+    2: [['书房', 9.6, 1.0], ['主卧', 3.4, 6.6], ['小卧室', 9.0, 6.6], ['阳台', 6.0, 9.75], ['楼梯', 8.6, 3.5], ['走廊', 5.0, 2.0]] };
   function planUI() {
     const box = document.createElement('div'); box.id = 'plan';
     box.innerHTML = `<div class="ph"><button data-pf="1">1F</button><button data-pf="2">2F</button><span>平面图 · 点一下走过去</span><button id="pclose">−</button></div><canvas id="pcv" width="300" height="300"></canvas>`;

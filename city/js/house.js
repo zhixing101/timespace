@@ -187,12 +187,12 @@
       <span class="bat"><i style="width:${R.bat.toFixed(0)}%;background:${R.bat < 10 ? '#e53935' : R.bat < 30 ? '#fb8c00' : '#43a047'}"></i></span> ${R.bat.toFixed(0)}% ${R.pose === 'charge' ? '⚡充电中' : ''}</div>
       <div class="modes">${Object.entries(R.TASKS).map(([k, v]) => `<button data-m="${k}" class="${R.task === k ? 'on' : ''}">${v.icon}<br>${v.zh}</button>`).join('')}</div>
       <div class="row">时长 <input id="rmin" type="range" min="1" max="30" value="${minutes}"> <b>${minutes}</b> 分钟</div>
-      <div class="row st">${t ? `当前:${t.icon}${t.zh} · 剩余 ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} <button id="rstop">⏹ 停止</button>` : R.on ? '待机中,选一个模式吧' : '已关机'}</div>`;
+      <div class="row st">${t ? `当前:${t.icon}${t.zh} · ${left === Infinity ? '' : '剩余 ' + Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0')} <button id="rstop">⏹ 停止</button>` : R.on ? '待机中,选一个模式吧' : '已关机'}</div>`;
     $('rpx').onclick = () => $('rp').hidden = true;
     $('rpow').onclick = () => { robot.power(); renderRobotPanel(); };
     $('rmin').oninput = e => { minutes = +e.target.value; e.target.nextElementSibling.textContent = minutes; };
     $('rp').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { if (!robot.on) robot.power(true); setTimeout(() => { robot.start(b.dataset.m, minutes); renderRobotPanel(); }, robot.on ? 0 : 900); });
-    const st = $('rstop'); if (st) st.onclick = () => { robot.stopTask(); renderRobotPanel(); };
+    const st = $('rstop'); if (st) st.onclick = () => { robot.halt(); renderRobotPanel(); };
   }
   setInterval(() => { if (!$('rp').hidden && !document.activeElement.matches('#rmin')) renderRobotPanel(); }, 1000);
   /* 电视遥控器 */
@@ -312,7 +312,7 @@
     const t = HouseContent.localTime(), h = t.h + t.m / 60, k = Math.max(0, Math.min(1, (Math.sin((h - 6) / 12 * Math.PI) + 0.15) * 1.6));
     const sky = new T.Color(0x0b1430).lerp(new T.Color(0x9cd0f5), k); scene.background = sky;
     sun.intensity = 0.15 + 0.85 * k; hemi.intensity = 0.35 + 0.6 * k; amb.intensity = 0.2;
-    const on = k < 0.35; H.lights.forEach(o => o.l.intensity = on ? 1.1 : 0.15); if (P.asleep) H.lights[4].l.intensity = 0.02;
+    const on = k < 0.35; H.lights.forEach(o => o.l.intensity = on ? 1.1 : 0.15); if (P.asleep) H.lights[P.bedLight ?? 4].l.intensity = 0.02;
     const a = (h - 6) / 12 * Math.PI; sun.position.set(-Math.cos(a) * 30, Math.max(5, Math.sin(a) * 30), 25);
     $('clk').textContent = '🕐 ' + String(t.h).padStart(2, '0') + ':' + String(t.m).padStart(2, '0') + ' ' + HouseContent.greet();
   }
@@ -387,6 +387,6 @@
   if (H.tv && robot.no) { /* 语音遥控:说"知行5号"加动作 */ Voice.init({ robots: () => [robot], lang: L.lang, ui: 'zh', minutes: () => minutes }); }
   setView('first'); setWho('me'); daylight();
   requestAnimationFrame(frame);
-  toast('欢迎回家!' + HouseContent.greet() + '。走进玄关,点击东西可以互动', 4200);
+  setTimeout(() => robot.enter(), 900);   // 开机、问候、自由活动
   window.House = { inStairs, card, toast, blocked, me, scene, robots: [robot], openPiano, openShelf, relight: () => { dayT = 0; }, get speed() { return speed; }, get who() { return who; }, get godFloor() { return godFloor; }, pick: (x, y) => { const r = pick({ clientX: x, clientY: y }); return r && r.it.kind; }, P, robot, bird, H, setView, setWho, move, heightAt, orbit, world, setTV, set speed(v) { speed = v; }, get view() { return view; } };
 })();

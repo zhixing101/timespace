@@ -38,6 +38,7 @@
         <select id="vehsel"></select>
         <select id="goto"></select>
         <div class="xrow"><button id="slow">−</button><span id="xlab">×10</span><button id="fast">+</button></div>
+        <button id="sndbtn" title="音乐、音效和自动朗读的总开关">🔇 声音关</button>
         <button id="mbtn">🎵</button>
         <button id="housebtn">🏠 进家里</button>
         <button id="musbtn">🏛 博物馆</button>
@@ -70,7 +71,7 @@
     <h2>标签语言</h2><div class="grid" id="langs"></div>
     <h2>背景音乐</h2><div class="grid" id="music"></div>
     <div class="row">音量 <input type="range" id="vol" min="0" max="100" value="50" style="width:160px"> <button id="mtest">▶ 试听</button></div>
-    <div class="row"><label><input type="checkbox" id="speak" checked> 🔊 到达景点时读出名字</label></div>
+    <div class="row"><label><input type="checkbox" id="speak" checked> 🔊 到达景点时读出名字(要先打开声音)</label></div>
     <p class="note">景点位置按真实经纬度换算(1 格 = 1 米),距离和现实一样。街区楼房是程序生成的示意;时间轴上楼房的高度和数量按年代估算。地球的国界是现代国界。地图数据:Natural Earth(公共领域)。</p>
     <p class="note">自由驾驶:← → 转向,↑ 前进,↓ 刹车 · V 切换视角 · +/− 快进倍数 · 点小地图上的景点直接前往</p>
   </aside>
@@ -79,5 +80,5 @@
 <script src="../lib/three.min.js"></script><script src="../lib/ts3d.js"></script><script src="../race/js/music.js"></script>
 <script src="geo.js"></script><script src="data.js?v=6"></script><script src="data-world.js?v=6"></script><script src="quiz.js"></script>
 <script src="js/models.js?v=6"></script>
-<script src="js/vehicles.js"></script><script src="js/models-world.js?v=6"></script><script src="js/engine.js?v=6"></script><script src="js/globe.js"></script><script src="js/ui.js?v=6"></script>
+<script src="js/vehicles.js"></script><script src="js/models-world.js?v=6"></script><script src="js/engine.js?v=6"></script><script src="js/globe.js"></script><script src="js/ui.js?v=7"></script>
 </body></html>

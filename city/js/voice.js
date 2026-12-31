@@ -3,7 +3,7 @@
  * 依赖:js/tunes.js、js/books.js、js/house-content.js(当地语言的回答和朗读)、js/robots.js、css/voice.css
  * 全局 Voice:
  *   init({ robots: () => [机器人…], lang: 当地语言, ui: 'zh'|'ja'|'en' })
- *     机器人要有:no、on、bat、task、TASKS、power(v)、start(模式, 分钟)、stopTask()、come()、charge()、say(文字)、wantSong
+ *     机器人要有:no、on、bat、task、TASKS、power(v)、start(模式, 分钟)、halt()(停下待命)、attend()(停下来听)、come()、charge()、say(文字)、wantSong
  *   handle(文字)   直接处理一句话(打字输入和测试用),返回识别结果
  *   parse(文字)    只识别,不执行:{ nos, all, named, bad, cmd, min, song, book }
  * 说法:"知行5号,做饭 10 分钟"、"知行4号弹茉莉花"、"知行3号读《子夜》"、"ロボット、掃除して"、"Robot, play the piano"…
@@ -62,15 +62,15 @@ const Voice = (function () {
   function exec(r, p) {
     const c = p.cmd; cur = r;
     const run = f => { if (r.on) f(); else { r.power(true); setTimeout(f, 900); } };
-    if (!c) { if (!r.on) r.power(true); setTimeout(() => r.say((p.rest && p.rest.length > 1 && !p.named) || (p.rest && p.rest.length > 3) ? ph('unknown') : ph('here')), r.on ? 0 : 500); return p.rest.length <= 3; }
+    if (!c) { if (!r.on) r.power(true); else r.attend(); setTimeout(() => r.say((p.rest && p.rest.length > 1 && !p.named) || (p.rest && p.rest.length > 3) ? ph('unknown') : ph('here')), r.on ? 0 : 500); return p.rest.length <= 3; }
     if (c === 'on') { if (r.on) r.say(ph('here')); else r.power(true); }
     else if (c === 'off') { if (r.on) r.power(false); }
-    else if (c === 'stop') run(() => { r.stopTask(); r.say(ph('stopped')); });
+    else if (c === 'stop') run(() => { r.halt(); r.say(ph('stopped')); });
     else if (c === 'charge') run(() => { r.say(ph('charge')); r.charge(); });
     else if (c === 'come') run(() => { r.say(ph('come')); r.come(); });
     else if (c === 'time') run(() => { const t = HouseContent.localTime(); r.say(HouseContent.phrase('time').replace('{t}', t.h + ':' + String(t.m).padStart(2, '0'))); });
     else if (c === 'battery') run(() => r.say(ph('bat').replace('{n}', r.bat.toFixed(0))));
-    else if (c === 'hello') run(() => r.say(HouseContent.greet() + '! ' + ph('iam').replace('{r}', Robots.name(r.no, HouseContent.replyLang()))));
+    else if (c === 'hello') run(() => r.say(HouseContent.hello() + ' ' + ph('iam').replace('{r}', Robots.name(r.no, HouseContent.replyLang()))));
     else run(() => { if (p.song) r.wantSong = p.song; if (p.book) r.wantBook = p.book; r.start(c, p.min || O.minutes && O.minutes() || 7); });
     return false;
   }

@@ -4,7 +4,7 @@
  * 提供(全局 HouseActors):
  *   HouseActors.init(world) → { robot, bird }
  *   world 由 house.js 提供:{ scene, H(HouseBuild 结果), heightAt(x,z,fl), say(text, who), toast(text), speed(), playerPos() }
- * 机器人:9 种模式(做饭/洗碗/洗衣/扫地/收拾/弹琴/读书/自由活动/受控),默认 7 分钟;电量低于 10% 自动回充电座。
+ * 机器人:打开页面就开机,走过来问候,然后自由活动;干完活也会回到自由活动(点停止或说"停下"就待命)。9 种模式(做饭/洗碗/洗衣/扫地/收拾/弹琴/读书/自由活动/受控),默认 7 分钟;电量低于 10% 自动回充电座。
  * 小鸟:在笼子里吃东西喝水;打开笼门会飞出来,停在沙发、电视、窗帘杆上,也会落到机器人头上或肩膀上;偶尔拉便便,扫地模式下机器人会去擦掉。
  */
 const HouseActors = (function () {
@@ -272,7 +272,7 @@ const HouseActors = (function () {
         const spots = ['livWin', 'tv', 'cage', 'tatWin', 'table', 'genkan', 'liv2'];
         while (!timeUp()) {
           const s = spots[Math.floor(Math.random() * spots.length)]; await go(s, tok);
-          if (s === 'cage') { await face(11.3, 8.35, tok); say(HouseContent.phrase('bird')); W.birdInvite(); await act('wave', 3, tok); }
+          if (s === 'cage') { await face(11.3, 8.35, tok); if (R.simT - (R.birdT ?? -999) > 240) { R.birdT = R.simT; say(HouseContent.phrase('bird')); } W.birdInvite(); await act('wave', 3, tok); }
           else if (s === 'tv') { W.tvOn(true); await go('sofaFront', tok); await face(11.6, 6.4, tok); await act('stand', 8, tok); }
           else if (s === 'livWin' || s === 'tatWin') { await face(R.x, 10, tok); W.curtainOpen(R.x, 1); await act('stand', 5, tok); }
           else { await act('look', 4, tok); }
@@ -281,27 +281,42 @@ const HouseActors = (function () {
       async manual(tok) { R.pose = 'stand'; W.toast('🎮 方向键 / WASD 控制机器人走动'); while (!timeUp()) await wait(1, tok); }
     };
     /** 开始一个模式 */
-    R.start = function (mode, minutes) {
+    R.start = function (mode, minutes, quiet) {
       if (!R.on) { W.toast('机器人还没开机,先按电源开关'); return; }
-      R.stopTask(); const tok = ++R.tok; R.task = mode; R.t0 = R.simT; R.dur = minutes;
-      say(HouseContent.ack(TASKS[mode], minutes));
+      R.stopTask(); const tok = ++R.tok; R.autoFree = true; R.task = mode; R.t0 = R.simT; R.dur = mode === 'free' ? Infinity : minutes;
+      if (!quiet) say(mode === 'free' ? HouseContent.phrase('free') : HouseContent.ack(TASKS[mode], minutes));
       (async () => {
-        try { await wait(0.8, tok); await S[mode](tok); if (tok === R.tok) { say(HouseContent.phrase('done')); R.task = null; R.pose = 'stand'; drop(); if (R.bat < 30) await battery(tok); } }
+        try { await wait(0.8, tok); await S[mode](tok); if (tok === R.tok) { say(HouseContent.phrase('done')); R.task = null; R.pose = 'stand'; R.idleMax = 8; drop(); if (R.bat < 30) await battery(tok); } }
         catch (e) { if (e !== STOP) console.error(e); }
       })();
     };
-    R.stopTask = function () { if (R.task === 'read' && R.book) { W.bookOut(R.book, false); if (R.sitY != null) R.z = 1.45; } if (R.task === 'piano') { HouseContent.Tune.stop(); PianoStage.strip(false); } R.tok++; R.task = null; R.sitY = null; drop(); W.water(false); W.steam(false); H().flames.forEach(f => f.visible = false); W.washer(false); if (R.on) R.pose = 'stand'; W.subtitle(''); };
-    R.power = function (v) {
+    R.stopTask = function () { if (R.task === 'read' && R.book) { W.bookOut(R.book, false); if (R.sitY != null) R.z = 1.45; } if (R.task === 'piano') { HouseContent.Tune.stop(); PianoStage.strip(false); } R.tok++; R.task = null; R.busy = false; R.idle = 0; R.sitY = null; drop(); W.water(false); W.steam(false); H().flames.forEach(f => f.visible = false); W.washer(false); if (R.on) R.pose = 'stand'; W.subtitle(''); };
+    /** 停下待命:不再自动回到自由活动,直到给它新的任务 */
+    R.halt = () => { R.stopTask(); R.autoFree = false; };
+    /** 听到名字:如果在自由活动就停下来,转向 Vi,等 25 秒 */
+    R.attend = () => { if (R.task && R.task !== 'free') return; R.stopTask(); R.idleMax = 25; const p = W.playerPos(); if (p.fl === R.fl) R.h = Math.atan2(p.x - R.x, p.z - R.z); };
+    /** 刚进门:开机,走到 Vi 身边问候(Vi 睡着了就不过去),然后自由活动 */
+    R.enter = () => {
+      R.power(true, true); const t = HouseContent.hello(); R.bubble = t; R.bubbleT = 14; W.say(t, 'robot'); W.toast('🤖 ' + Robots.name(R.no, 'zh') + ':' + t, 7000); HouseContent.speakSoon(t); R.idleMax = 2;
+      if (!W.playerPos().asleep) errand(async tok => { await wait(1.2, tok); await near(tok); R.bubble = t; R.bubbleT = 6; await act('wave', 3, tok); });
+    };
+    R.power = function (v, quiet) {
       v = v === undefined ? !R.on : v; if (v === R.on) return;
       if (!v) { say(HouseContent.phrase('off')); R.stopTask(); R.on = false; R.pose = 'off'; }
-      else { R.on = true; R.pose = 'stand'; setTimeout(() => { if (!R.task) say(HouseContent.greet() + '!'); }, 400); }
+      else { R.on = true; R.pose = 'stand'; R.autoFree = true; R.idle = 0; R.idleMax = 6; if (!quiet) setTimeout(() => { if (!R.task && !R.busy) say(HouseContent.hello()); }, 400); }
       P.led.material = M(R.on ? 0x22dd66 : 0xdd3322, { basic: true }); P.eyes.forEach(e => e.material = M(R.on ? 0x6fd3ff : 0x223344, { basic: true }));
     };
     R.TASKS = TASKS;
     /** 不在遥控器上的两个动作(语音用):去充电、走到 Vi 身边 */
-    function errand(fn) { R.stopTask(); const tok = ++R.tok; (async () => { try { await fn(tok); if (tok === R.tok) R.pose = 'stand'; } catch (e) { if (e !== STOP) console.error(e); } })(); }
+    function errand(fn) { R.stopTask(); const tok = ++R.tok; R.busy = true; (async () => { try { await fn(tok); if (tok === R.tok) { R.pose = 'stand'; R.busy = false; } } catch (e) { if (e !== STOP) console.error(e); } })(); }
+    /** 走到 Vi 跟前约 0.9 米的地方 */
+    async function near(tok) {
+      const end = W.playerPos(), list = path(nearest(R.x, R.z, R.fl), nearest(end.x, end.z, end.fl));
+      for (const k of list) { const n = N[k], p = W.playerPos(), d = Math.hypot(n[0] - p.x, n[1] - p.z); if (n[2] === p.fl && d < 0.95) { const e = Math.hypot(R.x - p.x, R.z - p.z); if (R.fl === p.fl && e > 1) await walkTo(p.x + (R.x - p.x) / e * 0.95, p.z + (R.z - p.z) / e * 0.95, p.fl, tok); R.node = null; break; } await walkTo(n[0], n[1], n[2], tok); R.node = k; }
+      const p = W.playerPos(); await face(p.x, p.z, tok);
+    }
     R.charge = () => errand(async tok => { await wait(1, tok); await go('dock', tok); await face(12, 4.5, tok); R.h = -Math.PI / 2; R.pose = 'charge'; while (R.bat < 100) await wait(1, tok); say(HouseContent.phrase('full')); });
-    R.come = () => errand(async tok => { const p = W.playerPos(); await go(nearest(p.x, p.z, p.fl), tok); await face(p.x, p.z, tok); await act('wave', 2.5, tok); });
+    R.come = () => { errand(async tok => { await near(tok); await act('wave', 2.5, tok); }); R.idleMax = 25; };
     /** 受控模式:由 house.js 的键盘直接驱动 */
     R.drive = function (fw, turn, dt) {
       if (!R.on || R.task !== 'manual') return;
@@ -312,10 +327,11 @@ const HouseActors = (function () {
     /** 每帧:电量、动作姿势 */
     R.update = function (dt, speed) {
       R.dt = dt; R.speed = speed; R.simT += dt * speed;
-      if (R.on) R.bat = Math.max(0, R.bat - dt * speed * (R.pose === 'charge' ? 0 : R.task ? 0.06 : 0.01));
+      if (R.on) R.bat = Math.max(0, R.bat - dt * speed * (R.pose === 'charge' ? 0 : R.task === 'free' ? 0.02 : R.task ? 0.06 : 0.01));
       if (R.pose === 'charge') R.bat = Math.min(100, R.bat + dt * speed * 0.55);
       if (R.on && R.bat <= 0) { R.power(false); W.toast('🔋 电量耗尽,机器人关机了'); }
       if (R.bubbleT > 0) R.bubbleT -= dt;
+      if (R.on && !R.task && !R.busy && !R.charging && R.autoFree) { R.idle = (R.idle || 0) + dt * speed; if (R.idle > (R.idleMax || 8)) { R.idleMax = 8; R.start('free', Infinity, true); } } else R.idle = 0;
       animate(dt * Math.min(speed, 3));
     };
     /* ---- 姿势 ---- */

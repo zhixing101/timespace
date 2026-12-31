@@ -91,14 +91,18 @@
   }
   $('setbtn').onclick = () => { $('settings').hidden = !$('settings').hidden; };
   $('setclose').onclick = () => { $('settings').hidden = true; };
+  // 声音总开关:每次进来默认静音(音乐、音效、自动报站名都不响);点 🔇 或自己选音乐才打开。卡片上的 🔊 按钮不受影响
+  let sound = false; const sfx0 = Music.sfx; Music.sfx = (...a) => { if (sound) sfx0(...a); };
+  function setSound(v) { sound = v; $('sndbtn').textContent = v ? '🔊 声音开' : '🔇 声音关'; $('sndbtn').classList.toggle('on', v); if (!v) { Music.stop(); try { speechSynthesis.cancel(); } catch (e) {} } else if (cur) Music.play(music); }
+  $('sndbtn').onclick = () => setSound(!sound);
   // 音乐
   if (!Music.LIST.some(m => m.id === music)) music = 'seasons';
-  Music.LIST.forEach(m => card('music', m.id, `<b>${m.name}</b><small>${m.desc}</small>`, () => { music = m.id; put('city-music', m.id); markMusic(); if (cur) Music.play(music); }));
+  Music.LIST.forEach(m => card('music', m.id, `<b>${m.name}</b><small>${m.desc}</small>`, () => { music = m.id; put('city-music', m.id); markMusic(); if (cur) setSound(true); }));
   function markMusic() { document.querySelectorAll('#music .opt').forEach(e => e.classList.toggle('on', e.dataset.id === music)); $('mbtn').textContent = '🎵 ' + Music.LIST.find(m => m.id === music).short; }
   $('vol').value = vol; Music.setVolume(vol / 100); $('vol').oninput = () => { vol = +$('vol').value; Music.setVolume(vol / 100); put('city-vol', vol); };
   $('mtest').onclick = () => { if ($('mtest').dataset.on) { Music.stop(); delete $('mtest').dataset.on; $('mtest').textContent = '▶ 试听'; } else { Music.play(music); $('mtest').dataset.on = 1; $('mtest').textContent = '■ 停止'; } };
-  $('mbtn').onclick = () => { const i = Music.LIST.findIndex(m => m.id === music); music = Music.LIST[(i + 1) % Music.LIST.length].id; put('city-music', music); markMusic(); Music.play(music); };
-  markMusic();
+  $('mbtn').onclick = () => { if (!sound) { setSound(true); return; } const i = Music.LIST.findIndex(m => m.id === music); music = Music.LIST[(i + 1) % Music.LIST.length].id; put('city-music', music); markMusic(); Music.play(music); };
+  markMusic(); setSound(false);
 
   /* ================= 顶部城市栏 + 地球 ================= */
   CITIES.forEach(c => { const b = document.createElement('button'); b.dataset.id = c.id; b.textContent = c.flag + ' ' + c.n[LI()]; b.onclick = () => { if (cur && cur.id === c.id) return; if (cur) leaveCity(true); Globe.flyTo(c.ll0[0], c.ll0[1], 60); showCity(c); }; $('chips').append(b); });
@@ -139,7 +143,7 @@
   function go(c, loader) {
     cur = c; markChip(c.id); $('pick').hidden = true; $('ghint').hidden = true;
     Globe.hide(); $('gl').style.visibility = 'hidden'; $('game').hidden = false; $('end').hidden = true; $('qa').hidden = true;
-    Music.play(music); toast('🛬 正在降落,生成城市… ⏳');
+    if (sound) Music.play(music); toast('🛬 正在降落,生成城市… ⏳');
     setTimeout(() => {
       City.setYear(Y); loader();
       curVeh = effVeh(Y); const V = VEHICLES.find(v => v.id === curVeh);
@@ -199,7 +203,7 @@
   City.on.announce = (L, km, min) => {
     const V = VEHICLES.find(v => v.id === curVeh) || VEHICLES[0];
     toast(`${V.icon} 前往 ${L.n[LI()]}:${V.fly ? '直线' : '沿道路'}约 ${km.toFixed(1)} km,${V.n[0]}现实中约需 ${Math.max(1, Math.round(min))} 分钟`, 4500);
-    if ($('speak').checked && curVeh === 'bus') { const l = TS3D.LANG === 'all' ? 'zh' : TS3D.LANG; TS3D.say({ zh: '下一站,' + L.n[0], ja: '次は、' + L.n[1] + 'です', en: 'Next stop, ' + L.n[2] }[l], l); }
+    if (sound && $('speak').checked && curVeh === 'bus') { const l = TS3D.LANG === 'all' ? 'zh' : TS3D.LANG; TS3D.say({ zh: '下一站,' + L.n[0], ja: '次は、' + L.n[1] + 'です', en: 'Next stop, ' + L.n[2] }[l], l); }
   };
   let ruleQ = 0;
   City.on.rule = (t, cls) => { const now = Date.now(); setTimeout(() => toast(t, 4500), Math.max(0, ruleQ - now)); ruleQ = Math.max(now, ruleQ) + 2500; };
@@ -221,7 +225,7 @@
       $('qx').onclick = () => { e.hidden = true; clearTimeout(e._t); };
       clearTimeout(e._t); e._t = setTimeout(() => { e.hidden = true; }, 9000);
       City.resume();
-      if ($('speak').checked) { const l = lang === 'all' ? 'zh' : lang; TS3D.say(L.n[{ zh: 0, ja: 1, en: 2 }[l]], l); }
+      if (sound && $('speak').checked) { const l = lang === 'all' ? 'zh' : lang; TS3D.say(L.n[{ zh: 0, ja: 1, en: 2 }[l]], l); }
       return;
     }
     e.classList.remove('mini'); clearTimeout(e._t);
@@ -247,7 +251,7 @@
       e.querySelector('.opts').innerHTML = Q2.c.map((c, i) => `<button data-i="${i}">${'ABCD'[i]}. ${c}</button>`).join(''); bindQ(Q2);
     };
     $('qnext').onclick = () => { e.hidden = true; City.resume(); };
-    if ($('speak').checked) { const l = lang === 'all' ? 'zh' : lang; TS3D.say(L.n[{ zh: 0, ja: 1, en: 2 }[l]], l); }
+    if (sound && $('speak').checked) { const l = lang === 'all' ? 'zh' : lang; TS3D.say(L.n[{ zh: 0, ja: 1, en: 2 }[l]], l); }
   };
 
   /* ---------- 按键 / 触屏 ---------- */
