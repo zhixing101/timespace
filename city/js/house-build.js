@@ -251,7 +251,11 @@ const HouseBuild = (function () {
     add(pi, bc(0, 0.82, 0.12, 1.36, 0.1, 0.36, 0x1c1c1c, { phong: 60 }), bc(0, 0.97, -0.05, 1.36, 0.22, 0.05, 0x1c1c1c, { phong: 60 }), bc(0, 0.06, 0.2, 0.4, 0.04, 0.12, 0x333333));
     const keys = []; out.pianoKeys = keys;
     for (let i = 0; i < 52; i++) { const k = bc(-0.63 + i * (1.26 / 51), 0.885, 0.24, 0.022, 0.02, 0.14, 0xf8f8f8); pi.add(k); keys.push(k); }
-    for (let i = 0; i < 51; i++) { const n = i % 7; if (n === 2 || n === 6) continue; pi.add(bc(-0.63 + (i + 0.5) * (1.26 / 51), 0.9, 0.21, 0.013, 0.02, 0.085, 0x111111)); }
+    const blacks = {};   // 白键 0 = A0;第 n 个白键后面有没有黑键:B、E 后面没有
+    for (let i = 0; i < 51; i++) { const n = i % 7; if (n === 1 || n === 4) continue; blacks[i] = bc(-0.63 + (i + 0.5) * (1.26 / 51), 0.9, 0.21, 0.013, 0.02, 0.085, 0x111111); pi.add(blacks[i]); }
+    // midi 音高 → 琴键模型;pressKey(midi, 按下?)
+    const WI = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
+    out.pressKey = (m, down) => { const o = Math.floor(m / 12) - 1, w = o * 7 + WI[m % 12] - 5, bk = [1, 3, 6, 8, 10].includes(m % 12), k = bk ? blacks[w] : keys[w]; if (k) k.position.y = (bk ? 0.9 : 0.885) - (down ? 0.012 : 0); };
     const lbl = new T.Mesh(new T.PlaneGeometry(0.4, 0.05), new T.MeshBasicMaterial({ map: canvasTex(256, 32, (c, w, h) => { c.fillStyle = '#1c1c1c'; c.fillRect(0, 0, w, h); c.fillStyle = '#ddd'; c.font = 'bold 20px sans-serif'; c.fillText('CASIO  PRIVIA PX-760', 6, 23); }) })); lbl.position.set(-0.4, 1.0, -0.02 + 0.027); pi.add(lbl);
     // 琴凳
     add(g, bc(1.15, 0.24, 6.0, 0.36, 0.06, 0.7, 0x1c1c1c), bc(1.15, 0.12, 6.0, 0.3, 0.24, 0.6, 0x222222));
@@ -318,7 +322,7 @@ const HouseBuild = (function () {
     const sc = document.createElement('canvas'); sc.width = 256; sc.height = 160; const sg = sc.getContext('2d'), gr = sg.createLinearGradient(0, 0, 256, 160); gr.addColorStop(0, '#1e3fb0'); gr.addColorStop(1, '#4fc3f7'); sg.fillStyle = gr; sg.fillRect(0, 0, 256, 160);
     sg.fillStyle = '#fff'; sg.font = 'bold 22px sans-serif'; sg.fillText('💻 点我开机', 60, 88); const st = new T.CanvasTexture(sc); st.colorSpace = T.SRGBColorSpace;
     const scr = new T.Mesh(new T.PlaneGeometry(0.31, 0.2), new T.MeshBasicMaterial({ map: st })); scr.position.set(0, 0.115, 0.007); scrG.add(scr);
-    item(lap, 'laptop'); out.laptop = lap;
+    item(lap, 'laptop'); out.laptop = lap; out.laptopScr = scr;
     out.desk = V(10.1, y + 0.76, 0.5); out.spots.desk = [10.1, 1.25, 2]; out.studyChair = V(10.1, y + 0.45, 1.15);
     // 书架(西墙),书由 HouseContent 填
     const sh = new T.Group(); sh.position.set(8.42, y, 1.2); sh.rotation.y = Math.PI / 2; g.add(sh);

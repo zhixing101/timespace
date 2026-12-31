@@ -1,5 +1,5 @@
 /**
- * city/js/house-extra.js — 日式住宅的附加功能:1F / 2F 平面图(点一下就走过去)、上楼 / 下楼按钮、自己弹钢琴、书房笔记本电脑
+ * city/js/house-extra.js — 日式住宅的附加功能:1F / 2F 平面图(点一下就走过去)、上楼 / 下楼按钮、笔记本电脑(书房;Vi 看剧时在卧室)
  * 依赖:house.js 先加载(用 window.House 提供的 P、H、heightAt、blocked、card、toast、keyFlash 等)
  */
 const HouseExtra = (function () {
@@ -29,7 +29,7 @@ const HouseExtra = (function () {
   function sync() { $('plan').hidden = !planOpen; $('plantog').hidden = planOpen; }
   /** 瞬移到平面图上点的位置(附近找一个不挡路的空地) */
   function teleport(x, z, fl) {
-    const H = HS(); if (!H) return;
+    const H = HS(); if (!H) return; if (window.ViCtl) ViCtl.release();
     for (let r = 0; r < 1.5; r += 0.1) for (let a = 0; a < 6.28; a += 0.5) {
       const tx = x + Math.cos(a) * r, tz = z + Math.sin(a) * r;
       if (H.inStairs(tx, tz)) continue;
@@ -61,13 +61,13 @@ const HouseExtra = (function () {
     if (R.fl === planFl) dot(R.x, R.z, '#1e88e5', 5);
     if (B.fl === planFl) dot(B.g.position.x, B.g.position.z, '#f9a825', 4);
     if (P.fl === planFl) dot(P.x, P.z, '#e53935', 6, P.yaw);
-    g.fillStyle = '#333'; g.font = '11px sans-serif'; g.fillText('● 我', 6, c.height - 8); g.fillStyle = '#1e88e5'; g.fillText('● 机器人', 40, c.height - 8); g.fillStyle = '#f9a825'; g.fillText('● 小鸟', 96, c.height - 8);
+    g.fillStyle = '#333'; g.font = '11px sans-serif'; g.fillText('● Vi', 6, c.height - 8); g.fillStyle = '#1e88e5'; g.fillText('● ' + Robots.name(H.robot.no, 'zh'), 36, c.height - 8); g.fillStyle = '#f9a825'; g.fillText('● 小鸟', 100, c.height - 8);
   }
 
   /* ---------------- 2. 上楼 / 下楼 ---------------- */
   let auto = null;   // 自动走楼梯
   function nearStairs() {
-    const H = HS(); if (!H || H.who !== 'me' || auto) return null; const P = H.P;
+    const H = HS(); if (!H || H.who !== 'me' || auto || (H.P.auto && window.ViCtl && ViCtl.busy)) return null; const P = H.P;
     if (P.fl === 1 && Math.hypot(P.x - 10.15, P.z - 3.2) < 1.7) return 'up';
     if (P.fl === 2 && Math.hypot(P.x - 6.6, P.z - 3.5) < 1.7) return 'down';
     if (H.inStairs(P.x, P.z)) return P.fl === 1 ? 'up' : 'down';
@@ -75,7 +75,7 @@ const HouseExtra = (function () {
   }
   function stairsWalk() {
     const H = HS(), P = H.P, up = nearStairs() === 'up';
-    const pts = up ? [[10.2, 2.6], [10.2, 3.5], [7.0, 3.5], [6.0, 3.5]] : [[7.0, 3.5], [10.2, 3.5], [10.2, 2.5]];
+    if (window.ViCtl) ViCtl.release(true); const pts = up ? [[10.2, 2.6], [10.2, 3.5], [7.0, 3.5], [6.0, 3.5]] : [[7.0, 3.5], [10.2, 3.5], [10.2, 2.5]];
     auto = { pts, i: 0, up };
   }
   function autoStep(dt) {
@@ -86,52 +86,38 @@ const HouseExtra = (function () {
     P.walk = (P.walk || 0) + dt * 8;
   }
 
-  /* ---------------- 3. 自己弹钢琴 ---------------- */
-  // 低音 C3–B3:Z X C V B N M(黑键 S D G H J);高音 C4–E5:Q W E R T Y U I O P(黑键 2 3 5 6 7 9 0)
-  const KEYMAP = { z: 48, s: 49, x: 50, d: 51, c: 52, v: 53, g: 54, b: 55, h: 56, n: 57, j: 58, m: 59, q: 60, 2: 61, w: 62, 3: 63, e: 64, r: 65, 5: 66, t: 67, 6: 68, y: 69, 7: 70, u: 71, i: 72, 9: 73, o: 74, 0: 75, p: 76 };
-  let keysEl = null;
-  function hit(m) {
-    HouseContent.Tune.note(m); try { HS().keyFlash(m); } catch (e) {}
-    if (keysEl) { const k = keysEl.querySelector(`[data-m="${m}"]`); if (k) { k.classList.add('dn'); setTimeout(() => k.classList.remove('dn'), 160); } }
-  }
-  function keys(el) {
-    keysEl = el; const white = [], NAMES = ['C', 'D', 'E', 'F', 'G', 'A', 'B'], WM = [0, 2, 4, 5, 7, 9, 11];
-    for (let m = 48; m <= 76; m++) if (WM.includes(m % 12)) white.push(m);
-    const lab = {}; Object.entries(KEYMAP).forEach(([k, m]) => lab[m] = k.toUpperCase());
-    let html = '<div class="pk">';
-    white.forEach((m, i) => { html += `<div class="w" data-m="${m}" style="left:${i * 100 / white.length}%;width:${100 / white.length}%"><i>${NAMES[WM.indexOf(m % 12)]}${Math.floor(m / 12) - 1}</i><b>${lab[m] || ''}</b></div>`;
-      if ([0, 2, 5, 7, 9].includes(m % 12) && m + 1 <= 76) html += `<div class="bk" data-m="${m + 1}" style="left:${(i + 0.68) * 100 / white.length}%;width:${64 / white.length}%"><b>${lab[m + 1] || ''}</b></div>`; });
-    el.innerHTML = html + '</div><small>点琴键,或用电脑键盘弹:Z–M 低音,Q–P 高音;S D G H J 和 2 3 5 6 7 9 0 是黑键</small>';
-    el.querySelectorAll('[data-m]').forEach(k => k.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); hit(+k.dataset.m); }));
-  }
-  addEventListener('keydown', e => {
-    if (!keysEl || !document.body.contains(keysEl) || $('card').hidden || e.repeat || e.target.tagName === 'INPUT') return;
-    const m = KEYMAP[e.key.toLowerCase()]; if (m) { hit(m); e.preventDefault(); e.stopPropagation(); }
-  }, true);
-
-  /* ---------------- 4. 笔记本电脑 ---------------- */
+  /* ---------------- 3. 笔记本电脑 ---------------- */
   const MARKS = [['📚 维基百科', 'https://zh.m.wikipedia.org'], ['▶ YouTube', 'https://www.youtube.com', 1], ['🔎 Google', 'https://www.google.com/webhp?igu=1'], ['🌐 Wikipedia (日本語)', 'https://ja.m.wikipedia.org'], ['🚀 时空漫游', '../index.html']];
-  function normUrl(u) { u = u.trim(); if (!u) return ''; if (/^https?:\/\//i.test(u) || u.startsWith('../')) return u; if (!/\./.test(u) || /\s/.test(u)) return 'https://www.google.com/search?igu=1&q=' + encodeURIComponent(u); return 'https://' + u; }
+  /** YouTube 的视频链接 → 可以嵌在小窗口里的地址 */
+  function tube(u) { const m = /(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/.exec(u); return m ? 'https://www.youtube-nocookie.com/embed/' + m[1] + '?playsinline=1' : ''; }
+  function normUrl(u) { u = u.trim(); if (!u) return ''; if (tube(u)) return tube(u); if (/^https?:\/\//i.test(u) || u.startsWith('../')) return u; if (!/\./.test(u) || /\s/.test(u)) return 'https://www.google.com/search?igu=1&q=' + encodeURIComponent(u); return 'https://' + u; }
+  /** 打开电脑。Vi 正在看剧时直接显示相关视频页 */
   function laptop() {
-    const H = HS();
-    H.card(`<button class="x">✕</button><h3>💻 书房的笔记本电脑</h3><div id="lap"><div id="lscr" class="off"><button id="lpwr">⏻ 开机</button></div></div>`);
-    $('cardin').classList.add('wide');
-    $('lpwr').onclick = () => {
-      $('lscr').className = 'boot'; $('lscr').innerHTML = '<div class="logo">◆</div><div>正在启动…</div>';
-      setTimeout(() => {
-        if (!$('lscr')) return;
-        $('lscr').className = 'on';
-        $('lscr').innerHTML = `<div class="bar"><input id="lurl" placeholder="输入网址或要搜索的词,按回车" spellcheck="false" autocomplete="off"><button id="lgo">↵</button><button id="lout" title="在新窗口打开">↗</button></div>
-          <div class="marks">${MARKS.map(([n, u, o]) => `<button data-u="${u}"${o ? ' data-o="1"' : ''}>${n}</button>`).join('')}</div>
-          <iframe id="lfrm" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" allow="fullscreen"></iframe>
-          <small>YouTube 等不允许嵌在小窗口里的网站会在新窗口打开;有的网站显示空白时,点 ↗。</small>`;
-        const go = u => { const url = normUrl(u); if (!url) return; $('lurl').value = url; $('lfrm').src = url; };
-        $('lscr').querySelectorAll('[data-u]').forEach(b => b.onclick = () => { if (b.dataset.o) window.open(b.dataset.u, '_blank', 'noopener'); else go(b.dataset.u); });
-        $('lurl').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go($('lurl').value); };
-        $('lgo').onclick = () => go($('lurl').value); $('lout').onclick = () => { const u = normUrl($('lurl').value); if (u) window.open(u, '_blank', 'noopener'); };
-        go('https://zh.m.wikipedia.org');
-      }, 1400);
+    const H = HS(), v = window.ViCtl && H.P.pose === 'lap' ? ViCtl.now : null;
+    H.card(`<button class="x">✕</button><h3>💻 ${v ? 'Vi 的笔记本电脑' : '书房的笔记本电脑'}</h3><div id="lap"><div id="lscr" class="off"><button id="lpwr">⏻ 开机</button></div></div>`);
+    $('cardin').classList.add('wide'); $('lpwr').onclick = () => { $('lscr').className = 'boot'; $('lscr').innerHTML = '<div class="logo">◆</div><div>正在启动…</div>'; setTimeout(() => desk(null), 1400); };
+    if (v) desk(v);
+  }
+  function desk(v) {
+    if (!$('lscr')) return; $('lscr').className = 'on'; let saved = ''; try { saved = localStorage.getItem('vi-video') || ''; } catch (e) {}
+    $('lscr').innerHTML = `<div class="bar"><input id="lurl" placeholder="输入网址、YouTube 视频链接或要搜索的词,按回车" spellcheck="false" autocomplete="off"><button id="lgo">↵</button><button id="lout" title="在新窗口打开">↗</button></div>
+      <div class="marks">${v ? '<button id="lshow">📺 相关视频</button>' : ''}${MARKS.map(([n, u, o]) => `<button data-u="${u}"${o ? ' data-o="1"' : ''}>${n}</button>`).join('')}</div><div id="lvid" hidden></div>
+      <iframe id="lfrm" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation" allow="fullscreen; autoplay; encrypted-media; picture-in-picture"></iframe>
+      <small>YouTube 首页不能嵌在小窗口里,会在新窗口打开;单个视频的链接可以贴在上面直接播放。有的网站显示空白时,点 ↗。</small>`;
+    // YouTube 播放器需要知道来自哪个网站,其他网站不带来源
+    const go = u => { const url = normUrl(u); if (!url) return; $('lvid').hidden = true; $('lfrm').hidden = false; $('lurl').value = u; $('lfrm').referrerPolicy = tube(url) ? 'strict-origin-when-cross-origin' : 'no-referrer'; $('lfrm').src = url; if (tube(url)) try { localStorage.setItem('vi-video', u); } catch (e) {} };
+    const search = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+    const show = () => {
+      $('lfrm').hidden = true; $('lfrm').removeAttribute('src'); $('lvid').hidden = false; const en = v.title === '伊甸园之东' ? ' East of Eden' : '';
+      $('lvid').innerHTML = `<h3>📺 ${v.title}${en}</h3><p>Vi 正在看第 <b>${v.ep}</b> 集。剧集要在正版平台看,这里可以找相关的视频:</p>
+        <div class="row"><a href="${search(v.title + en + ' official trailer')}" target="_blank" rel="noopener">▶ 官方预告(YouTube)</a><a href="${search(v.title + ' 第' + v.ep + '集')}" target="_blank" rel="noopener">▶ 第 ${v.ep} 集相关视频(YouTube)</a><a href="https://zh.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(v.title)}" target="_blank" rel="noopener">📚 维基百科</a></div>
+        <p>想在这台电脑里直接播放:在 YouTube 复制视频链接,贴到上面的地址栏,按回车。${saved ? '<br><button id="lagain">⏯ 继续播放上次的视频</button>' : ''}</p>`;
+      if ($('lagain')) $('lagain').onclick = () => go(saved);
     };
+    $('lscr').querySelectorAll('[data-u]').forEach(b => b.onclick = () => { if (b.dataset.o) window.open(b.dataset.u, '_blank', 'noopener'); else go(b.dataset.u); });
+    $('lurl').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go($('lurl').value); };
+    $('lgo').onclick = () => go($('lurl').value); $('lout').onclick = () => { const u = normUrl($('lurl').value); if (u) window.open(u, '_blank', 'noopener'); };
+    if (v) { $('lshow').onclick = show; show(); } else go('https://zh.m.wikipedia.org');
   }
   // 关掉卡片时去掉宽样式
   new MutationObserver(() => { if ($('card').hidden) $('cardin').classList.remove('wide'); }).observe($('card'), { attributes: true, attributeFilter: ['hidden'] });
@@ -147,5 +133,5 @@ const HouseExtra = (function () {
     requestAnimationFrame(loop);
   }
   planUI(); requestAnimationFrame(loop);
-  return { keys, laptop, teleport, get planFl() { return planFl; } };
+  return { laptop, teleport, get planFl() { return planFl; } };
 })();

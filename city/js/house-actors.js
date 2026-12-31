@@ -129,21 +129,11 @@ const HouseActors = (function () {
   function nearest(x, z, fl) { let best = null, bd = 1e9; for (const k in N) { if (N[k][2] !== fl) continue; const d = Math.hypot(N[k][0] - x, N[k][1] - z); if (d < bd) { bd = d; best = k; } } return best; }
 
   /* ================= 机器人 ================= */
-  const TASKS = {
-    cook: { icon: '🍳', zh: '做饭', ja: '料理', nl: 'koken', en: 'cooking', fr: 'la cuisine' },
-    dish: { icon: '🍽', zh: '洗碗', ja: '皿洗い', nl: 'afwassen', en: 'washing dishes', fr: 'la vaisselle' },
-    laundry: { icon: '👕', zh: '洗衣', ja: '洗濯', nl: 'de was', en: 'the laundry', fr: 'la lessive' },
-    sweep: { icon: '🧹', zh: '扫地', ja: '掃除', nl: 'schoonmaken', en: 'cleaning the floor', fr: 'le ménage' },
-    tidy: { icon: '🧺', zh: '收拾', ja: '片付け', nl: 'opruimen', en: 'tidying up', fr: 'le rangement' },
-    piano: { icon: '🎹', zh: '弹琴', ja: 'ピアノ', nl: 'piano spelen', en: 'playing the piano', fr: 'le piano' },
-    read: { icon: '📖', zh: '读书', ja: '読書', nl: 'voorlezen', en: 'reading aloud', fr: 'la lecture' },
-    free: { icon: '🎈', zh: '自由活动', ja: '自由時間', nl: 'vrije tijd', en: 'free time', fr: 'temps libre' },
-    manual: { icon: '🎮', zh: '受控', ja: '手動操作', nl: 'handbediening', en: 'manual control', fr: 'le contrôle manuel' }
-  };
+  const TASKS = Robots.TASKS;
   const STOP = { stop: true };
   function makeRobot() {
     const g = robotModel(), P = g.userData.P;
-    const R = { g, P, on: false, bat: 86, charging: false, x: 11.35, z: 4.5, y: 0, fl: 1, h: -Math.PI / 2, node: 'dock', task: null, tok: 0, t0: 0, dur: 7, simT: 0, pose: 'off', ph: 0, act: 0, holding: null, sitY: null, look: null, keyHit: [], speed: 1, vel: 0, bubble: '' };
+    const R = { g, P, no: Robots.nos(HouseContent.loc().cityId)[0], on: false, bat: 86, charging: false, x: 11.35, z: 4.5, y: 0, fl: 1, h: -Math.PI / 2, node: 'dock', task: null, tok: 0, t0: 0, dur: 7, simT: 0, pose: 'off', ph: 0, act: 0, holding: null, sitY: null, look: null, keyHit: [], speed: 1, vel: 0, bubble: '' };
     W.scene.add(g);
     const sim = () => R.simT;
     function place() { g.position.set(R.x, R.y, R.z); g.rotation.y = R.h; }
@@ -257,16 +247,17 @@ const HouseActors = (function () {
       },
       async piano(tok) {
         await go('bench', tok); R.h = -Math.PI / 2; place(); R.pose = 'sit'; R.sitY = 0.27; await wait(0.6, tok);
-        const list = HouseContent.Tune.LIST(); let k = 0;
+        const list = HouseContent.Tune.LIST(); let k = Math.max(0, list.findIndex(x => x.id === R.wantSong)); R.wantSong = null;
         while (!timeUp()) {
           const song = list[k++ % list.length]; W.toast('🎹 机器人弹奏:' + song.n);
           let ended = false; HouseContent.Tune.onEnd = () => { ended = true; };
-          HouseContent.Tune.play(song.id, (m, d, left) => { if (tok === R.tok) R.keyHit.push({ m, d, left, t: performance.now() }); }, false);
+          HouseContent.Tune.play(song.id, (m, d, left) => { if (tok !== R.tok) return; R.keyHit.push({ m, d, left, t: performance.now() }); H().pressKey(m, true); setTimeout(() => H().pressKey(m, false), Math.max(110, Math.min(2500, d * 850))); }, false);
+          PianoStage.strip(true, '🎹 ' + Robots.name(R.no, 'zh') + ' · ' + song.n);
           R.pose = 'piano';
           while (!ended && !timeUp()) await wait(0.5, tok);
           HouseContent.Tune.stop(); await wait(1.2, tok);
         }
-        R.sitY = null;
+        PianoStage.strip(false); R.sitY = null;
       },
       async read(tok) {
         const books = HouseContent.books(); R.book = R.wantBook || books[Math.floor(Math.random() * books.length)]; R.wantBook = null;
@@ -274,7 +265,7 @@ const HouseActors = (function () {
         await go('desk', tok); R.h = Math.PI; place(); R.pose = 'sitRead'; R.sitY = 0.47; R.z = 1.15; place(); await wait(0.5, tok);
         const b = R.book, parts = [b.t, b.a, b.pre, ...(b.toc || []), b.rev, b.inf];
         let i = 0;
-        while (!timeUp()) { const txt = parts[i % parts.length]; say(txt); W.subtitle('📖 ' + txt); await wait(Math.max(4, txt.length * 0.13), tok); i++; }
+        while (!timeUp()) { const txt = parts[i % parts.length]; R.bubble = txt; R.bubbleT = 5; W.say(txt, 'robot'); HouseContent.speak(txt, 1, HouseContent.loc().lang); W.subtitle('📖 ' + txt); await wait(Math.max(4, txt.length * 0.13), tok); i++; }
         R.sitY = null; R.z = 1.45; await go('shelf', tok); await face(8.3, 1.2, tok); await act('reach', 1, tok); drop(); W.bookOut(b, false); W.subtitle('');
       },
       async free(tok) {
@@ -299,7 +290,7 @@ const HouseActors = (function () {
         catch (e) { if (e !== STOP) console.error(e); }
       })();
     };
-    R.stopTask = function () { R.tok++; R.task = null; R.sitY = null; drop(); HouseContent.Tune.stop(); W.water(false); W.steam(false); H().flames.forEach(f => f.visible = false); W.washer(false); if (R.on) R.pose = 'stand'; W.subtitle(''); };
+    R.stopTask = function () { if (R.task === 'piano') { HouseContent.Tune.stop(); PianoStage.strip(false); } R.tok++; R.task = null; R.sitY = null; drop(); W.water(false); W.steam(false); H().flames.forEach(f => f.visible = false); W.washer(false); if (R.on) R.pose = 'stand'; W.subtitle(''); };
     R.power = function (v) {
       v = v === undefined ? !R.on : v; if (v === R.on) return;
       if (!v) { say(HouseContent.phrase('off')); R.stopTask(); R.on = false; R.pose = 'off'; }
@@ -307,6 +298,10 @@ const HouseActors = (function () {
       P.led.material = M(R.on ? 0x22dd66 : 0xdd3322, { basic: true }); P.eyes.forEach(e => e.material = M(R.on ? 0x6fd3ff : 0x223344, { basic: true }));
     };
     R.TASKS = TASKS;
+    /** 不在遥控器上的两个动作(语音用):去充电、走到 Vi 身边 */
+    function errand(fn) { R.stopTask(); const tok = ++R.tok; (async () => { try { await fn(tok); if (tok === R.tok) R.pose = 'stand'; } catch (e) { if (e !== STOP) console.error(e); } })(); }
+    R.charge = () => errand(async tok => { await wait(1, tok); await go('dock', tok); await face(12, 4.5, tok); R.h = -Math.PI / 2; R.pose = 'charge'; while (R.bat < 100) await wait(1, tok); say(HouseContent.phrase('full')); });
+    R.come = () => errand(async tok => { const p = W.playerPos(); await go(nearest(p.x, p.z, p.fl), tok); await face(p.x, p.z, tok); await act('wave', 2.5, tok); });
     /** 受控模式:由 house.js 的键盘直接驱动 */
     R.drive = function (fw, turn, dt) {
       if (!R.on || R.task !== 'manual') return;
@@ -327,42 +322,14 @@ const HouseActors = (function () {
     const lerp = (o, k, v, s) => { o[k] += (v - o[k]) * s; };
     function animate(dt) {
       const s = Math.min(1, dt * 10), pose = R.pose, t = performance.now() / 1000;
-      const tg = { hipL: 0, hipR: 0, kneeL: 0, kneeR: 0, shL: 0.05, shR: 0.05, shLz: 0.08, shRz: -0.08, shLy: 0, shRy: 0, elL: -0.15, elR: -0.15, torso: 0, head: 0, headY: 0, hipsY: 0.76 };
-      if (pose === 'walk') { R.ph += dt * R.speed * 7 * Math.max(0.6, R.vel); const a = Math.sin(R.ph); tg.hipL = -a * 0.45; tg.hipR = a * 0.45; tg.kneeL = Math.max(0, a) * 0.7; tg.kneeR = Math.max(0, -a) * 0.7; tg.shL = a * 0.35; tg.shR = -a * 0.35; tg.elL = tg.elR = -0.35; tg.hipsY = 0.76 + Math.abs(Math.cos(R.ph)) * 0.02; }
-      else if (pose === 'off') { tg.head = 0.55; tg.torso = 0.12; tg.kneeL = tg.kneeR = 0.25; tg.hipL = tg.hipR = -0.12; tg.hipsY = 0.73; tg.elL = tg.elR = 0; }
-      else if (pose === 'charge') { tg.head = 0.25; tg.shL = tg.shR = 0.05; }
-      else if (pose === 'reach') { tg.shL = tg.shR = -1.25; tg.elL = tg.elR = -0.25; tg.torso = 0.08; }
-      else if (pose === 'reachLow') { tg.shL = tg.shR = -0.9; tg.elL = tg.elR = -0.2; tg.torso = 0.45; tg.kneeL = tg.kneeR = 0.5; tg.hipL = tg.hipR = -0.55; tg.hipsY = 0.68; tg.head = 0.3; }
-      else if (pose === 'wash') { const w = Math.sin(t * 9) * 0.15; tg.shL = -0.95 + w; tg.shR = -0.95 - w; tg.elL = tg.elR = -0.7; tg.torso = 0.15; tg.head = 0.35; }
-      else if (pose === 'stir') { tg.shR = -1.0 + Math.sin(t * 5) * 0.15; tg.shRy = Math.cos(t * 5) * 0.2; tg.elR = -0.8; tg.shL = -0.5; tg.elL = -0.9; tg.head = 0.35; tg.torso = 0.08; }
-      else if (pose === 'mop') { const w = Math.sin(t * 4); tg.shL = tg.shR = -0.75; tg.elL = tg.elR = -0.5; tg.shRy = w * 0.4; tg.shLy = w * 0.4; tg.torso = 0.15; tg.head = 0.3; }
-      else if (pose === 'hang') { tg.shL = tg.shR = -2.6; tg.elL = tg.elR = -0.2; tg.head = -0.3; }
-      else if (pose === 'wave') { tg.shR = -2.7; tg.shRz = -0.3 + Math.sin(t * 8) * 0.35; tg.elR = -0.3; tg.head = -0.1; }
-      else if (pose === 'look') { tg.headY = Math.sin(t * 0.8) * 0.7; tg.head = -0.1; }
-      else if (pose === 'sit' || pose === 'piano' || pose === 'sitRead') {
-        tg.hipL = tg.hipR = -1.5; tg.kneeL = tg.kneeR = 1.5; tg.hipsY = (R.sitY || 0.45) + 0.05;
-        if (pose === 'piano') { tg.shL = tg.shR = -1.05; tg.elL = tg.elR = -0.75; tg.head = 0.3; tg.torso = 0.05;
-          // 跟随按下的键移动双手
-          const now = performance.now(); R.keyHit = R.keyHit.filter(k => now - k.t < k.d * 1000 + 150);
-          const lastR = [...R.keyHit].reverse().find(k => !k.left), lastL = [...R.keyHit].reverse().find(k => k.left);
-          const yaw = m => -((m - 60) / 26) * 0.55;
-          if (lastR) { tg.shRy = yaw(lastR.m); tg.shR = -1.1 + (now - lastR.t < 120 ? 0.12 : 0); } else tg.shRy = -0.2;
-          if (lastL) { tg.shLy = yaw(lastL.m); tg.shL = -1.1 + (now - lastL.t < 120 ? 0.12 : 0); } else tg.shLy = 0.25;
-          pressKeys(now);
-        }
-        if (pose === 'sitRead') { tg.shL = tg.shR = -0.9; tg.elL = tg.elR = -1.1; tg.shLy = -0.35; tg.shRy = 0.35; tg.head = 0.45; }
-      } else { tg.head = Math.sin(t * 0.7) * 0.05; tg.hipsY = 0.76 + Math.sin(t * 2) * 0.003; }
+      if (pose === 'walk') R.ph += dt * R.speed * 7 * Math.max(0.6, R.vel);
+      const tg = Robots.pose(R, t);
       const c = R.cur || (R.cur = { ...tg });
       for (const k in tg) lerp(c, k, tg[k], s);
       P.hipL.rotation.x = c.hipL; P.hipR.rotation.x = c.hipR; P.kneeL.rotation.x = c.kneeL; P.kneeR.rotation.x = c.kneeR;
       P.ankL.rotation.x = -(c.hipL + c.kneeL) * (pose.startsWith('s') || pose === 'piano' ? 0 : 1); P.ankR.rotation.x = -(c.hipR + c.kneeR) * (pose.startsWith('s') || pose === 'piano' ? 0 : 1);
       P.shL.rotation.set(c.shL, c.shLy, c.shLz); P.shR.rotation.set(c.shR, c.shRy, c.shRz); P.elL.rotation.x = c.elL; P.elR.rotation.x = c.elR;
       P.torso.rotation.x = c.torso; P.head.rotation.x = c.head; P.head.rotation.y = c.headY; P.hips.position.y = c.hipsY;
-    }
-    /** 琴键按下 */
-    function pressKeys(now) {
-      const keys = H().pianoKeys; keys.forEach(k => k.position.y = 0.885);
-      R.keyHit.forEach(k => { const white = Math.round((k.m - 36) * 7 / 12); const kk = keys[Math.max(0, Math.min(keys.length - 1, white))]; if (kk && now - k.t < Math.min(400, k.d * 1000)) kk.position.y = 0.875; });
     }
     /** 头顶 / 肩膀的世界坐标(小鸟落脚点) */
     R.anchor = function (which) { const v = which === 'head' ? V(0, 0.15, -0.01) : V(0, 0.06, 0); const o = which === 'head' ? P.head : P.shR; return o.localToWorld(v); };
@@ -436,5 +403,7 @@ const HouseActors = (function () {
   }
 
   function init(world) { W = world; HB = HouseBuild; const robot = makeRobot(), bird = makeBird(robot); return { robot, bird, TASKS }; }
-  return { init, TASKS, N };
+  /** 从某处走到路线图上的一个点,经过的点 [[x, z, 楼层], …](Vi 走路也用) */
+  const route = (x, z, fl, name) => path(nearest(x, z, fl), name).map(k => N[k]);
+  return { init, TASKS, N, route };
 })();

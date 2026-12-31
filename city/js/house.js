@@ -102,7 +102,7 @@
   }
 
   /* ---------------- 玩家 ---------------- */
-  const P = { x: 13.2, z: 1.4, fl: 1, y: -0.28, yaw: -Math.PI / 2, pitch: -0.05, walk: 0 };   // 从玄关外面开始,面朝西
+  const P = { x: 13.2, z: 1.4, fl: 1, y: -0.28, yaw: -1.34, pitch: -0.05, walk: 0 };   // 从玄关外面开始,面朝走廊
   const keys = {};
   let view = 'first', who = 'me', godFloor = 'all', speed = 1;
   const orbit = { th: 0.7, ph: 0.9, r: 22, tx: 6, ty: 1.5, tz: 4.5 };
@@ -128,9 +128,10 @@
     tvOn(v) { setTV(v); },
     near: (p, r) => camera.position.distanceTo(p) < r,
     isNight: () => { const h = HouseContent.localTime().h; return h < 6 || h >= 20; },
-    speed: () => speed
+    speed: () => speed, playerPos: () => P
   };
-  const A = HouseActors.init(world), robot = A.robot, bird = A.bird;
+  const A = HouseActors.init(world), robot = A.robot, bird = A.bird, robotName = Robots.name(robot.no, 'zh');
+  document.querySelector('[data-w=robot]').textContent = '🤖 ' + robotName;
 
   /* ---------------- 电视 ---------------- */
   const tvCan = document.createElement('canvas'); tvCan.width = 512; tvCan.height = 288; const tvCtx = tvCan.getContext('2d');
@@ -171,7 +172,7 @@
   let minutes = 7;
   function renderRobotPanel() {
     const R = robot, t = R.task ? R.TASKS[R.task] : null, left = R.task ? Math.max(0, R.dur * 60 - (R.simT - R.t0)) : 0;
-    $('rp').innerHTML = `<div class="hd">🤖 机器人遥控器 <button class="x" id="rpx">✕</button></div>
+    $('rp').innerHTML = `<div class="hd">🤖 ${robotName} 遥控器 <button class="x" id="rpx">✕</button></div>
       <div class="row"><button id="rpow" class="${R.on ? 'on' : ''}">⏻ ${R.on ? '关机' : '开机'}</button>
       <span class="bat"><i style="width:${R.bat.toFixed(0)}%;background:${R.bat < 10 ? '#e53935' : R.bat < 30 ? '#fb8c00' : '#43a047'}"></i></span> ${R.bat.toFixed(0)}% ${R.pose === 'charge' ? '⚡充电中' : ''}</div>
       <div class="modes">${Object.entries(R.TASKS).map(([k, v]) => `<button data-m="${k}" class="${R.task === k ? 'on' : ''}">${v.icon}<br>${v.zh}</button>`).join('')}</div>
@@ -246,11 +247,18 @@
     else if (k === 'cloth') { const c = p.h.object.parent.userData.item ? p.h.object.parent : p.h.object; const g = c.userData.item ? c : c.parent; if (!g.userData.out) { g.position.set(1.9 + Math.random() * 1.0, F2 + 0.7, 6.6 + Math.random() * 1.2); g.rotation.set(-Math.PI / 2, 0, Math.random()); g.userData.out = true; toast('👕 把衣服拿出来放到床上了。让机器人"收拾"会挂回去'); } else { g.position.copy(g.userData.item.home); g.rotation.set(0, 0, 0); g.userData.out = false; } }
     else if (k === 'laptop') HouseExtra.laptop();
     else if (k === 'mirror') toast('🪞 镜子:用第一视角走到镜子前面,就能看到自己');
-    else if (k === 'piano') card(`<button class="x">✕</button><h3>🎹 卡西欧 PX-760 电钢琴</h3><p>88 键数码钢琴,放在和室西边小窗旁边。</p><div class="songs">${HouseContent.Tune.LIST().map(s => `<button data-s="${s.id}">▶ ${s.n}</button>`).join('')}</div><div class="row"><button id="prob">🤖 让机器人弹</button></div><h4 style="margin:8px 0 4px">🎹 我来弹</h4><div id="pkeys"></div>`), HouseExtra.keys($('pkeys')), document.querySelectorAll('.songs [data-s]').forEach(b => b.onclick = () => HouseContent.Tune.play(b.dataset.s, keyFlash, false)), $('prob').onclick = () => { $('card').hidden = true; if (!robot.on) robot.power(true); setTimeout(() => robot.start('piano', minutes), 900); };
+    else if (k === 'piano') openPiano();
     else if (k === 'cage' || k === 'bird') card(`<button class="x">✕</button><h3>🐦 玄凤鹦鹉(黄化)</h3><p>原产澳大利亚,头上有会竖起来的冠羽,脸颊是橘红色的"腮红"。寿命 15–20 年,会模仿口哨和简单的话。</p><p>笼子里有一杯水、一盆谷子。现在:${{ cage: '在笼子里', fly: '在飞', perch: '停在' + (bird.perch ? bird.perch.n : '外面'), ride: '站在机器人身上' }[bird.state]}</p>
       <div class="row"><button id="bdoor">${bird.door ? '🔒 关笼门(先让它回来)' : '🔓 打开笼门'}</button> <button id="bfeed">🌾 加水加食物</button> <button id="brobot">🤖 飞到机器人身上</button></div>`), $('bdoor').onclick = () => { if (bird.door) { bird.goHome(); setTimeout(() => bird.setDoor(false), 3000); toast('小鸟飞回笼子'); } else { bird.setDoor(true); toast('🔓 笼门开了,小鸟一会儿会飞出来'); } $('card').hidden = true; }, $('bfeed').onclick = () => { toast('🌾 加满了新鲜的水和谷子'); HouseContent.Tune.chirp(3); }, $('brobot').onclick = () => { if (!robot.on) { toast('先打开机器人'); return; } if (robot.fl !== 1) { toast('机器人要在 1 楼'); return; } if (!bird.door) bird.setDoor(true); bird.invite(); $('card').hidden = true; };
   }
-  function keyFlash(m) { const keys = H.pianoKeys, i = Math.max(0, Math.min(keys.length - 1, Math.round((m - 36) * 7 / 12))); keys[i].position.y = 0.875; setTimeout(() => keys[i].position.y = 0.885, 200); }
+/** 坐到琴凳上弹琴:手机横屏全键盘,电脑在下半屏;上面是五线谱和简谱 */
+  function openPiano() {
+    $('card').hidden = true; if (window.ViCtl) ViCtl.release(true); if (robot.task === 'piano') robot.stopTask(); setWho('me'); const v0 = view; setView('first');   // 第一视角低头看琴键
+    Object.assign(P, { x: 1.5, z: 6.0, fl: 1, y: heightAt(1.5, 6.0, 1), yaw: -Math.PI / 2, pitch: -0.45, pose: 'sit', hands: [0, 0] }); let n = 0;
+    PianoStage.open({ title: '卡西欧 PX-760(88 键数码钢琴)', lang: 'zh', onKey(m, down) { H.pressKey(m, down); if (down) P.hands[m >= 60 ? 1 : 0] = Math.max(-0.35, Math.min(0.35, (m - (m >= 60 ? 72 : 48)) / 40)) + (n++ % 2) * 0.02; },
+      robots: [{ name: robotName, play(id) { if (!robot.on) robot.power(true); robot.wantSong = id; setTimeout(() => robot.start('piano', minutes), 900); } }],
+      onClose() { P.pose = null; P.eye = null; P.pitch = -0.05; setView(v0); } });
+  }
 
   /* ---------------- 指针:拖动转视角 / 拖窗帘 / 点击 ---------------- */
   let drag = null;
@@ -278,7 +286,7 @@
   const VIEWS = [['first', '👀 第一视角'], ['follow', '🎥 跟拍'], ['god', '🛰 上帝视角']];
   function cycleView() { const i = VIEWS.findIndex(v => v[0] === view); setView(VIEWS[(i + 1) % 3][0]); }
   function setView(v) { view = v; document.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v)); $('floors').hidden = v !== 'god'; applyFloor(); }
-  function setWho(w) { who = w; document.querySelectorAll('[data-w]').forEach(b => b.classList.toggle('on', b.dataset.w === w)); if (w === 'robot' && !robot.on) toast('机器人还没开机:点餐桌上的遥控器,或点机器人身上'); if (w === 'bird') toast('🐦 小鸟视角' + (bird.state === 'cage' ? '(点笼子打开笼门,它就会飞出来)' : '')); }
+  function setWho(w) { who = w; P.pitch = P.pose ? P.pitch : -0.05; document.querySelectorAll('[data-w]').forEach(b => b.classList.toggle('on', b.dataset.w === w)); if (w === 'robot' && !robot.on) toast('机器人还没开机:点餐桌上的遥控器,或点机器人身上'); if (w === 'bird') toast('🐦 小鸟视角' + (bird.state === 'cage' ? '(点笼子打开笼门,它就会飞出来)' : '')); }
   function applyFloor() {
     const god = view === 'god';
     H.groups.roof.visible = !god || godFloor === 'all';
@@ -296,13 +304,13 @@
     const t = HouseContent.localTime(), h = t.h + t.m / 60, k = Math.max(0, Math.min(1, (Math.sin((h - 6) / 12 * Math.PI) + 0.15) * 1.6));
     const sky = new T.Color(0x0b1430).lerp(new T.Color(0x9cd0f5), k); scene.background = sky;
     sun.intensity = 0.15 + 0.85 * k; hemi.intensity = 0.35 + 0.6 * k; amb.intensity = 0.2;
-    const on = k < 0.35; H.lights.forEach(o => o.l.intensity = on ? 1.1 : 0.15);
+    const on = k < 0.35; H.lights.forEach(o => o.l.intensity = on ? 1.1 : 0.15); if (P.asleep) H.lights[4].l.intensity = 0.02;
     const a = (h - 6) / 12 * Math.PI; sun.position.set(-Math.cos(a) * 30, Math.max(5, Math.sin(a) * 30), 25);
     $('clk').textContent = '🕐 ' + String(t.h).padStart(2, '0') + ':' + String(t.m).padStart(2, '0') + ' ' + HouseContent.greet();
   }
 
   /* ---------------- 主循环 ---------------- */
-  let last = performance.now(), dayT = 0;
+  let last = performance.now(), dayT = 0, coverH = 0;
   function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   addEventListener('resize', resize); resize();
   function frame(now) {
@@ -312,15 +320,16 @@
     if (who === 'robot' && robot.task === 'manual') robot.drive(fw, tr, dt);
     else if (who === 'me') {
       P.yaw += tr * dt * 1.9;
-      if (fw) {
+      if (fw && !PianoStage.isOpen() && (P.auto || P.pose) && window.ViCtl) ViCtl.release();
+      if (fw && !P.pose) {
         const sp = 1.6 * dt * fw; let dx = Math.sin(P.yaw) * sp, dz = Math.cos(P.yaw) * sp;
         if (inStairs(P.x, P.z)) { dx = Math.sign(Math.sin(P.yaw) || -1) * Math.abs(sp); dz = (S.z0 + 0.5 - P.z) * Math.min(1, dt * 6); const tg = Math.sign(Math.sin(P.yaw) || -1) * Math.PI / 2 - P.yaw; P.yaw += Math.atan2(Math.sin(tg), Math.cos(tg)) * Math.min(1, dt * 4); }   // 在楼梯上:自动沿楼梯走、居中
         const r = move(P.x, P.z, P.x + dx, P.z + dz, P.fl, 0.24); P.x = r.x; P.z = r.z; P.fl = r.fl;
       }
-      P.walk = fw ? P.walk + dt * 8 : 0;
+      if (!P.auto) P.walk = fw ? P.walk + dt * 8 : 0;
     }
     const ty = heightAt(P.x, P.z, P.fl); P.y += (ty - P.y) * Math.min(1, dt * 12);
-    me.position.set(P.x, P.y, P.z); me.rotation.y = P.yaw; CityModels.walkCrew(me, P.walk, P.walk ? 0.5 : 0);
+    me.position.set(P.x, P.y, P.z); me.rotation.y = P.yaw; CityModels.walkCrew(me, P.walk, P.walk ? 0.5 : 0); if (P.apply) P.apply();
     // 演员
     robot.update(dt, speed); bird.update(dt, speed);
     // 门:有人靠近就自动滑开
@@ -343,18 +352,20 @@
       camera.lookAt(orbit.tx, orbit.ty, orbit.tz);
     } else {
       let ex, ey, ez, yaw, pitch, fl;
-      if (who === 'me') { ex = P.x; ey = P.y + 1.58; ez = P.z; yaw = P.yaw; pitch = P.pitch; fl = P.fl; }
+      if (who === 'me') { [ex, ey, ez] = P.eye || [P.x, P.y + 1.58, P.z]; yaw = P.yaw; pitch = P.pitch; fl = P.fl; }
       else if (who === 'robot') { const hp = robot.P.head.localToWorld(V(0, 0.07, 0.09)); ex = hp.x; ey = hp.y; ez = hp.z; yaw = robot.h + robot.P.head.rotation.y; pitch = -robot.P.head.rotation.x * 0.8 + P.pitch * 0.5; fl = robot.fl; }
       else { const bp = bird.g.position; ex = bp.x; ey = bp.y + 0.2; ez = bp.z; yaw = bird.g.rotation.y; pitch = -0.15 + P.pitch * 0.5; fl = bird.fl; }
       const fx = Math.sin(yaw) * Math.cos(pitch), fy = Math.sin(pitch), fz = Math.cos(yaw) * Math.cos(pitch);
       if (view === 'first') { camera.position.set(ex + fx * (who === 'robot' ? 0.02 : 0.05), ey, ez + fz * 0.05); camera.lookAt(ex + fx * 5, ey + fy * 5, ez + fz * 5); }
       else {
-        const back = who === 'bird' ? 0.7 : 2.0, up = who === 'bird' ? 0.15 : 0.5;
+        const back = who === 'bird' ? 0.7 : P.pose && who === 'me' ? 2.5 : 2.0, up = who === 'bird' ? 0.15 : 0.5;
         let cx = ex - Math.sin(yaw) * back, cz = ez - Math.cos(yaw) * back;
         const k = rayWall(ex, ez, cx, cz, fl); if (k < 1) { cx = ex + (cx - ex) * Math.max(0.05, k - 0.08); cz = ez + (cz - ez) * Math.max(0.05, k - 0.08); }
         camera.position.set(cx, ey + up, cz); camera.lookAt(ex + fx * 2, ey + fy * 2 - 0.1, ez + fz * 2);
       }
     }
+    // 钢琴台打开时(电脑),把画面中心移到没被挡住的上半部分
+    const cover = PianoStage.isOpen() ? document.getElementById('ps').offsetHeight : 0; if (cover !== coverH) { coverH = cover; if (cover && cover < innerHeight * 0.9) camera.setViewOffset(innerWidth, innerHeight, 0, cover / 2 - 32, innerWidth, innerHeight); else camera.clearViewOffset(); }
     camera.updateMatrixWorld();
     // 镜子
     H.mirrors.forEach(renderMirror);
@@ -362,11 +373,12 @@
     // 机器人气泡
     if (robot.bubbleT > 0) { const p = robot.P.head.localToWorld(V(0, 0.3, 0)).project(camera); const vis = p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1 && camera.position.distanceTo(robot.g.position) < 12; bubble.hidden = !vis; if (vis) { bubble.style.left = ((p.x + 1) / 2 * innerWidth) + 'px'; bubble.style.top = ((1 - p.y) / 2 * innerHeight) + 'px'; } } else bubble.hidden = true;
     if (subtitleT > 0 && (subtitleT -= dt) <= 0) $('sub').hidden = true;
-    $('rbat').textContent = robot.on ? `🤖 ${robot.bat.toFixed(0)}%${robot.task ? ' ' + robot.TASKS[robot.task].icon : ''}${robot.pose === 'charge' ? '⚡' : ''}` : '🤖 关机';
+    $('rbat').textContent = robot.on ? `🔋 ${robot.bat.toFixed(0)}%${robot.task ? ' ' + robot.TASKS[robot.task].icon : ''}${robot.pose === 'charge' ? '⚡' : ''}` : '🤖 关机';
     requestAnimationFrame(frame);
   }
+  if (H.tv && robot.no) { /* 语音遥控:说"知行5号"加动作 */ Voice.init({ robots: () => [robot], lang: L.lang, ui: 'zh', minutes: () => minutes }); }
   setView('first'); setWho('me'); daylight();
   requestAnimationFrame(frame);
   toast('欢迎回家!' + HouseContent.greet() + '。走进玄关,点击东西可以互动', 4200);
-  window.House = { inStairs, card, toast, keyFlash, blocked, get who() { return who; }, get godFloor() { return godFloor; }, pick: (x, y) => { const r = pick({ clientX: x, clientY: y }); return r && r.it.kind; }, P, robot, bird, H, setView, setWho, move, heightAt, orbit, world, setTV, set speed(v) { speed = v; }, get view() { return view; } };
+  window.House = { inStairs, card, toast, blocked, me, scene, robots: [robot], openPiano, relight: () => { dayT = 0; }, get speed() { return speed; }, get who() { return who; }, get godFloor() { return godFloor; }, pick: (x, y) => { const r = pick({ clientX: x, clientY: y }); return r && r.it.kind; }, P, robot, bird, H, setView, setWho, move, heightAt, orbit, world, setTV, set speed(v) { speed = v; }, get view() { return view; } };
 })();

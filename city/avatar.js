@@ -148,5 +148,12 @@ const AVATAR = (() => {
     });
     return out;
   }
-  return { build };
+  // 平面盒子(机器人的关节、手里的东西):中心在原点,宽 w 高 h 深 d
+  function boxM(w, h, d, m, col) {
+    const p = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]].map(q => ap(m, [q[0] * w / 2, q[1] * h / 2, q[2] * d / 2]));
+    [[[4, 5, 6, 7], 2, 1], [[1, 0, 3, 2], 2, -1], [[5, 1, 2, 6], 0, 1], [[0, 4, 7, 3], 0, -1], [[7, 6, 2, 3], 1, 1], [[0, 1, 5, 4], 1, -1]].forEach(([f, k, s]) => { const n = [m[k] * s, m[4 + k] * s, m[8 + k] * s]; out.push({ v: f.map(i => p[i]), n, c: p[f[0]], col }); });
+  }
+  /** 给别的模型用的造型工具;run(画的函数) 返回面 */
+  const kit = { mul, chain, Tr, Rx, Ry, Rz, ap, mesh, tube, ball, wire, boxM, run(f) { out = []; f(); return out; } };
+  return { build, kit };
 })();

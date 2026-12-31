@@ -50,12 +50,6 @@ input, textarea, #cardin p, #bk { -webkit-user-select: text; user-select: text; 
 #pcv { width: 100%; height: auto; display: block; border-radius: 8px; touch-action: none; cursor: crosshair; }
 #plantog { position: fixed; left: 8px; top: 96px; z-index: 4; border: none; border-radius: 10px; padding: 6px 10px; background: rgba(255,255,255,0.9); font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
 #stairbtn { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); z-index: 5; border: none; border-radius: 22px; padding: 10px 22px; font-size: 17px; font-weight: 700; background: #ffca28; color: #333; box-shadow: 0 4px 14px rgba(0,0,0,0.3); cursor: pointer; }
-/* 钢琴键盘 */
-.pk { position: relative; height: 120px; margin: 4px 0; touch-action: none; }
-.pk .w { position: absolute; top: 0; height: 100%; background: #fff; border: 1px solid #999; border-radius: 0 0 5px 5px; box-sizing: border-box; cursor: pointer; }
-.pk .bk { position: absolute; top: 0; height: 62%; background: #222; border-radius: 0 0 4px 4px; z-index: 2; cursor: pointer; }
-.pk .w i { position: absolute; bottom: 18px; width: 100%; text-align: center; font-size: 9px; color: #999; font-style: normal; } .pk b { position: absolute; bottom: 3px; width: 100%; text-align: center; font-size: 10px; color: #1e3fb0; } .pk .bk b { color: #ffd54f; }
-.pk .dn { background: #ffd54f !important; } .pk .bk.dn { background: #f9a825 !important; }
 /* 笔记本电脑 */
 #cardin.wide { width: min(980px, 96vw); }
 #lap { background: #9aa0a8; border-radius: 12px 12px 4px 4px; padding: 10px; }
@@ -67,5 +61,9 @@ input, textarea, #cardin p, #bk { -webkit-user-select: text; user-select: text; 
 #lscr .bar { display: flex; gap: 4px; padding: 6px; background: #dfe4ec; } #lscr .bar input { flex: 1; padding: 6px 8px; border: 1px solid #bbb; border-radius: 16px; font-size: 14px; min-width: 0; }
 #lscr .marks { display: flex; gap: 4px; padding: 4px 6px; flex-wrap: wrap; background: #eef1f6; } #lscr .marks button { font-size: 12px; padding: 3px 8px; }
 #lfrm { flex: 1; border: none; background: #fff; width: 100%; } #lscr small { padding: 3px 8px; margin: 0 !important; }
-@media (max-width: 760px) { #plan { width: 170px; top: 128px; } #plantog { top: 128px; } #stairbtn { bottom: 76px; } .pk { height: 100px; } #lscr { height: 60vh; } }
+@media (max-width: 760px) { #plan { width: 170px; top: 128px; } #plantog { top: 128px; } #stairbtn { bottom: 76px; } #lscr { height: 60vh; } }
 #floors[hidden] { display: none; }
+#lvid { flex: 1; overflow: auto; padding: 14px 18px; background: #fff; } #lvid a { display: inline-block; padding: 8px 14px; border-radius: 9px; background: #e50914; color: #fff; text-decoration: none; font-weight: 600; } #lvid a:last-child { background: #1e3fb0; } #lvid[hidden], #lfrm[hidden] { display: none; }
+/* Vi 的日程 */
+#top #vibtn.on { background: #fff3cd; color: #333; border-color: #f0c040; }
+.vilist { display: flex; flex-direction: column; gap: 4px; max-height: 38vh; overflow: auto; margin: 8px 0; } .vilist button { text-align: left; } #vicard .st small { margin: 0; }

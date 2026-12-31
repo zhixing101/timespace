@@ -1,6 +1,6 @@
 /**
  * city/js/house-content.js — 家里的"内容":按城市本地化的书、名画、电视节目、音乐、问候语
- * 依赖:lib/three.min.js
+ * 依赖:js/tunes.js(曲谱和合成钢琴);画和挂轴的贴图用到 lib/three.min.js(公寓页面不用贴图,可以不加载)
  * 提供(全局 HouseContent):
  *   setCity(id)、loc(当前本地化数据)、books()、paintingTex()、scrollTex()、localTime()、greet()、speak(text)
  *   Tune:音乐播放器(合成钢琴音色)play(id, onNote) / stop() / LIST()
@@ -18,9 +18,13 @@ const HouseContent = (function () {
     fr: { tz: 'Europe/Paris', lang: 'fr', voice: 'fr-FR', name: '法国' },
     us: { tz: 'America/New_York', lang: 'en', voice: 'en-US', name: '美国' }
   };
-  const CITY = { tokyo: 'jp', kyoto: 'jp', chengdu: 'cn', hangzhou: 'cn', datong: 'cn', dalian: 'cn', amsterdam: 'nl', london: 'gb', cambridge: 'gb', paris: 'fr', newyork: 'us' };
+  const CITY = { tokyo: 'jp', kyoto: 'jp', shanghai: 'cn', chengdu: 'cn', hangzhou: 'cn', datong: 'cn', dalian: 'cn', amsterdam: 'nl', london: 'gb', cambridge: 'gb', paris: 'fr', newyork: 'us' };
   let key = 'jp', cityId = 'tokyo';
-  function setCity(id) { cityId = id || 'tokyo'; key = CITY[cityId] || 'jp'; }
+  function setCity(id) { cityId = id || 'tokyo'; key = CITY[cityId] || 'jp'; Tunes.setLocal(key); }
+
+  // 回答用的语言:默认当地语言;语音遥控里换了语言,就用那种语言回答
+  const VOICE = { zh: 'zh-CN', ja: 'ja-JP', en: 'en-GB', nl: 'nl-NL', fr: 'fr-FR' };
+  let reply = null; const lg = () => reply || LOC[key].lang;
 
   /* ---------------- 2. 时间、问候、语音 ---------------- */
   function localTime() {
@@ -35,10 +39,10 @@ const HouseContent = (function () {
     en: ['Good morning', 'Good afternoon', 'Good evening', 'Good night'],
     fr: ['Bonjour', 'Bon après-midi', 'Bonsoir', 'Bonne nuit']
   };
-  function greet() { const h = localTime().h, i = h >= 5 && h < 11 ? 0 : h >= 11 && h < 18 ? 1 : h >= 18 && h < 22 ? 2 : 3; return GREET[LOC[key].lang][i]; }
+  function greet() { const h = localTime().h, i = h >= 5 && h < 11 ? 0 : h >= 11 && h < 18 ? 1 : h >= 18 && h < 22 ? 2 : 3; return GREET[lg()][i]; }
   /** 机器人回答"收到,预计 N 分钟完成" */
   function ack(task, min) {
-    const l = LOC[key].lang, n = Math.round(min * 10) / 10;
+    const l = lg(), n = Math.round(min * 10) / 10;
     return { ja: `了解しました。${task.ja}を始めます。約${n}分で終わります。`, zh: `收到!开始${task.zh},预计 ${n} 分钟完成。`, nl: `Begrepen. Ik begin met ${task.nl}. Ongeveer ${n} minuten.`, en: `Got it. Starting ${task.en}. About ${n} minutes.`, fr: `Bien reçu. Je commence : ${task.fr}. Environ ${n} minutes.` }[l];
   }
   const PHRASE = {
@@ -48,15 +52,26 @@ const HouseContent = (function () {
     meal: { ja: 'ごはんができましたよ。', zh: '饭做好啦,快来吃吧!', nl: 'Het eten is klaar!', en: 'Dinner is ready!', fr: 'Le repas est prêt !' },
     bird: { ja: 'ピーちゃん、こんにちは。', zh: '小鸟你好呀!', nl: 'Hallo vogeltje!', en: 'Hello, little bird!', fr: 'Bonjour, petit oiseau !' },
     off: { ja: '電源を切ります。', zh: '关机了,再见。', nl: 'Ik ga uit. Tot ziens.', en: 'Powering off. Bye!', fr: 'Je m’éteins. Au revoir !' },
+    here: { ja: 'はい、ご用でしょうか。', zh: '我在,请吩咐。', nl: 'Ja, ik luister.', en: 'Yes, I am listening.', fr: 'Oui, je vous écoute.' },
+    iam: { ja: '{r}です。', zh: '我是{r}。', nl: 'Ik ben {r}.', en: 'I am {r}.', fr: 'Je suis {r}.' },
+    unknown: { ja: 'すみません、もう一度お願いします。', zh: '我没听懂,请再说一遍。', nl: 'Sorry, dat begreep ik niet.', en: 'Sorry, I did not get that.', fr: 'Pardon, je n’ai pas compris.' },
+    nobody: { ja: '{x}はこの家にいません。', zh: '{x}不在这个家里。', nl: '{x} woont niet in dit huis.', en: '{x} is not in this home.', fr: '{x} n’est pas dans cette maison.' },
+    stopped: { ja: 'わかりました。やめます。', zh: '好的,我停下来了。', nl: 'Oké, ik stop.', en: 'Okay, stopping.', fr: 'D’accord, j’arrête.' },
+    charge: { ja: '充電してきます。', zh: '好的,我去充电。', nl: 'Ik ga opladen.', en: 'Going to recharge.', fr: 'Je vais me recharger.' },
+    come: { ja: '今行きます。', zh: '来啦!', nl: 'Ik kom eraan.', en: 'Coming!', fr: 'J’arrive !' },
+    time: { ja: '今は{t}です。', zh: '现在是 {t}。', nl: 'Het is nu {t}.', en: 'It is {t}.', fr: 'Il est {t}.' },
+    bat: { ja: '電池は{n}パーセントです。', zh: '电量还有百分之{n}。', nl: 'Mijn batterij is {n} procent.', en: 'My battery is at {n} percent.', fr: 'Ma batterie est à {n} pour cent.' },
+    busy: { ja: '{x}が使っています。少し待ってください。', zh: '{x}正在用那里,等一下吧。', nl: '{x} is daar al bezig. Even wachten.', en: '{x} is already working there. Please wait.', fr: '{x} y travaille déjà. Un instant.' },
     poop: { ja: 'あ、鳥のフンだ。きれいにします。', zh: '咦,小鸟拉便便了,我来擦干净。', nl: 'Oei, vogelpoep. Ik maak het schoon.', en: 'Oops, bird droppings. Cleaning up.', fr: 'Oh, une fiente. Je nettoie.' }
   };
-  const phrase = k => PHRASE[k][LOC[key].lang];
+  const phrase = k => PHRASE[k][lg()];
   let voices = [];
   try { speechSynthesis.onvoiceschanged = () => { voices = speechSynthesis.getVoices(); }; voices = speechSynthesis.getVoices(); } catch (e) {}
-  function speak(text, rate) {
+  /** 朗读;lang 不写时用回答语言('ja'、'zh'…) */
+  function speak(text, rate, spk) {
     try {
       if (!window.speechSynthesis || !text) return;
-      speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text), lang = LOC[key].voice;
+      speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text), lang = spk ? VOICE[spk] : reply ? VOICE[reply] : LOC[key].voice;
       u.lang = lang; u.rate = rate || 1; u.pitch = 1.25;
       const v = voices.find(v => v.lang === lang) || voices.find(v => v.lang && v.lang.startsWith(lang.slice(0, 2))); if (v) u.voice = v;
       speechSynthesis.speak(u);
@@ -209,74 +224,8 @@ const HouseContent = (function () {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
 
-  /* ---------------- 5. 音乐:合成钢琴 + 简谱音序器 ---------------- */
-  // 记谱:'E4/1.5 G4/.5' = 音名+八度 / 拍数;R = 休止;chords 每小节一个和弦(4 拍)
-  const SONGS = [
-    { id: 'newworld', n: '新世界交响曲 第二乐章《念故乡》主题', who: '德沃夏克(1893,纽约)', bpm: 54, chords: 'C C F C C G C C C C F C G G C C',
-      mel: 'E4/1.5 G4/.5 G4/2 E4/1.5 D4/.5 C4/2 D4/1 E4/1 G4/1 E4/1 D4/4 E4/1.5 G4/.5 G4/2 E4/1.5 D4/.5 C4/2 D4/1 E4/1 D4/1 C4/1 C4/4 A4/1.5 C5/.5 C5/2 B4/1.5 G4/.5 G4/2 A4/1 C5/1 B4/1 G4/1 E4/4 E4/1.5 G4/.5 G4/2 E4/1.5 D4/.5 C4/2 D4/1 E4/1 D4/1 C4/1 C4/4' },
-    { id: 'beach', n: '原创《海边奔跑》(电子合成器风格)', who: '本站原创', bpm: 68, pulse: true, chords: 'C C Am Am F F G G C C Am Am F G C C',
-      mel: 'C5/1.5 D5/.5 E5/1 G5/1 E5/3 R/1 D5/1.5 C5/.5 D5/1 E5/1 C5/3 R/1 A4/1.5 C5/.5 D5/1 F5/1 E5/2 D5/2 G4/1 B4/1 D5/1 G5/1 G5/4 C5/1.5 D5/.5 E5/1 G5/1 A5/3 G5/1 E5/1.5 D5/.5 C5/1 A4/1 C5/4' },
-    { id: 'ode', n: '欢乐颂', who: '贝多芬(1824)', bpm: 108, chords: 'C G C G C G C G G C G C C G C G',
-      mel: 'E4/1 E4/1 F4/1 G4/1 G4/1 F4/1 E4/1 D4/1 C4/1 C4/1 D4/1 E4/1 E4/1.5 D4/.5 D4/2 E4/1 E4/1 F4/1 G4/1 G4/1 F4/1 E4/1 D4/1 C4/1 C4/1 D4/1 E4/1 D4/1.5 C4/.5 C4/2' },
-    { id: 'elise', n: '致爱丽丝(开头)', who: '贝多芬(1810)', bpm: 76, chords: 'Am Am E Am Am E Am Am',
-      mel: 'E5/.5 D#5/.5 E5/.5 D#5/.5 E5/.5 B4/.5 D5/.5 C5/.5 A4/1.5 C4/.5 E4/.5 A4/.5 B4/1.5 E4/.5 G#4/.5 B4/.5 C5/1.5 E4/.5 E5/.5 D#5/.5 E5/.5 D#5/.5 E5/.5 B4/.5 D5/.5 C5/.5 A4/1.5 C4/.5 E4/.5 A4/.5 B4/1.5 E4/.5 C5/.5 B4/.5 A4/3' },
-    { id: 'sakura', loc: 'jp', n: 'さくら さくら', who: '日本传统民谣', bpm: 66, chords: 'Am Am Am Dm Am E Am Am',
-      mel: 'A4/1 A4/1 B4/2 A4/1 A4/1 B4/2 A4/1 B4/1 C5/1 B4/1 A4/1 B4/.5 A4/.5 F4/2 E4/1 C4/1 E4/1 F4/1 E4/1 E4/.5 C4/.5 B3/2 A4/1 B4/1 C5/1 B4/1 A4/1 B4/.5 A4/.5 F4/2 E4/1 C4/1 E4/1 F4/1 E4/1 E4/.5 C4/.5 B3/2 A4/1 A4/1 B4/2 A4/1 A4/1 B4/2 E4/1 F4/1 B4/.5 A4/.5 F4/1 E4/4' },
-    { id: 'furusato', loc: 'jp', n: 'ふるさと(故乡)', who: '冈野贞一 曲(1914)', bpm: 80, chords: 'C C F C C C G G C C F C F G C C',
-      mel: 'C4/1 C4/1 C4/1 D4/1.5 E4/.5 D4/1 E4/1 E4/1 F4/1 G4/3 F4/1 F4/1 E4/1 E4/1.5 F4/.5 E4/1 C4/1 D4/1 D4/1 D4/3 C4/1 C4/1 C4/1 D4/1.5 E4/.5 D4/1 E4/1 E4/1 F4/1 G4/3 A4/1 G4/1 F4/1 E4/1.5 F4/.5 E4/1 D4/1 D4/1 C4/3' },
-    { id: 'jasmine', loc: 'cn', n: '茉莉花', who: '中国民歌', bpm: 72, chords: 'C C C C G G C C',
-      mel: 'E4/1 E4/.5 G4/.5 A4/.5 C5/.5 C5/.5 A4/.5 G4/1 G4/.5 A4/.5 G4/2 E4/1 E4/.5 G4/.5 A4/.5 C5/.5 C5/.5 A4/.5 G4/1 G4/.5 A4/.5 G4/2 G4/1 G4/1 G4/1 E4/.5 G4/.5 A4/1 A4/1 G4/2 E4/1 D4/.5 E4/.5 G4/1 E4/.5 D4/.5 C4/1 C4/.5 D4/.5 C4/2' },
-    { id: 'twinkle', loc: 'nl', n: 'Altijd is Kortjakje ziek(荷兰童谣)', who: '荷兰传统童谣', bpm: 100, chords: 'C C F C G C G C C F C G C G C G',
-      mel: 'C4/1 C4/1 G4/1 G4/1 A4/1 A4/1 G4/2 F4/1 F4/1 E4/1 E4/1 D4/1 D4/1 C4/2 G4/1 G4/1 F4/1 F4/1 E4/1 E4/1 D4/2 G4/1 G4/1 F4/1 F4/1 E4/1 E4/1 D4/2 C4/1 C4/1 G4/1 G4/1 A4/1 A4/1 G4/2 F4/1 F4/1 E4/1 E4/1 D4/1 D4/1 C4/2' },
-    { id: 'green', loc: 'gb', n: 'Greensleeves(绿袖子)', who: '英格兰传统歌曲(16 世纪)', bpm: 96, chords: 'Am Am G G Am Am E E Am Am G G Am E Am Am',
-      mel: 'A4/1 C5/2 D5/1 E5/1.5 F5/.5 E5/1 D5/2 B4/1 G4/1.5 A4/.5 B4/1 C5/2 A4/1 A4/1.5 G#4/.5 A4/1 B4/2 G#4/1 E4/2 A4/1 C5/2 D5/1 E5/1.5 F5/.5 E5/1 D5/2 B4/1 G4/1.5 A4/.5 B4/1 C5/1.5 B4/.5 A4/1 G#4/1.5 F#4/.5 G#4/1 A4/3' },
-    { id: 'claire', loc: 'fr', n: 'Au clair de la lune(月光下)', who: '法国传统儿歌', bpm: 96, chords: 'C C C G C C G C',
-      mel: 'C4/1 C4/1 C4/1 D4/1 E4/2 D4/2 C4/1 E4/1 D4/1 D4/1 C4/4 C4/1 C4/1 C4/1 D4/1 E4/2 D4/2 C4/1 E4/1 D4/1 D4/1 C4/4' },
-    { id: 'susanna', loc: 'us', n: 'Oh! Susanna', who: '斯蒂芬·福斯特(1848)', bpm: 120, chords: 'C C C G C C G C',
-      mel: 'C4/.5 D4/.5 E4/1 G4/1 G4/1.5 A4/.5 G4/1 E4/1 C4/1.5 D4/.5 E4/1 E4/1 D4/1 C4/1 D4/3 C4/.5 D4/.5 E4/1 G4/1 G4/1.5 A4/.5 G4/1 E4/1 C4/1.5 D4/.5 E4/1 E4/1 D4/1 D4/1 C4/3' }
-  ];
-  const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-  const midi = s => { const m = /^([A-G])(#|b)?(\d)$/.exec(s); return m ? 12 * (+m[3] + 1) + NOTE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) : null; };
-  const CH = { C: [48, 52, 55], Am: [45, 48, 52], F: [41, 45, 48], G: [43, 47, 50], Dm: [50, 53, 57], E: [40, 44, 47] };
-  const Tune = (function () {
-    let ac = null, master = null, timer = null, cur = null, onNote = null, vol = 0.45;
-    function ensure() { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = vol; const comp = ac.createDynamicsCompressor(); master.connect(comp); comp.connect(ac.destination); } if (ac.state === 'suspended') ac.resume(); }
-    /** 钢琴音色:三角波 + 正弦泛音,快速起音、指数衰减 */
-    function piano(t, m, dur, g) {
-      const f = 440 * Math.pow(2, (m - 69) / 12);
-      [[1, 'triangle', 1], [2, 'sine', 0.35], [3, 'sine', 0.12]].forEach(([k, type, a]) => {
-        const o = ac.createOscillator(), e = ac.createGain(); o.type = type; o.frequency.value = f * k;
-        e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(g * a, t + 0.008); e.gain.exponentialRampToValueAtTime(g * a * 0.35, t + 0.25); e.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.4, dur * 1.6));
-        o.connect(e); e.connect(master); o.start(t); o.stop(t + dur * 1.6 + 0.1);
-      });
-    }
-    function synth(t, m, dur, g) { const f = 440 * Math.pow(2, (m - 69) / 12), o = ac.createOscillator(), o2 = ac.createOscillator(), e = ac.createGain(), lp = ac.createBiquadFilter(); o.type = 'sawtooth'; o2.type = 'sawtooth'; o.frequency.value = f; o2.frequency.value = f * 1.006; lp.type = 'lowpass'; lp.frequency.value = 1800; e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(g, t + 0.15); e.gain.setValueAtTime(g, t + dur * 0.8); e.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.6); o.connect(lp); o2.connect(lp); lp.connect(e); e.connect(master); o.start(t); o2.start(t); o.stop(t + dur + 0.7); o2.stop(t + dur + 0.7); }
-    function parse(s) { return s.mel.trim().split(/\s+/).map(tok => { const [n, d] = tok.split('/'); return { m: n === 'R' ? null : midi(n), d: +d }; }); }
-    /** 播放:loop = 是否循环;onNote(midi, 秒, 是否左手) 给机器人按键用 */
-    function play(id, cb, loop) {
-      stop(); ensure(); const s = SONGS.find(x => x.id === id); if (!s) return; onNote = cb || null;
-      const notes = parse(s), beat = 60 / s.bpm, chords = s.chords.split(' ');
-      let i = 0, t = ac.currentTime + 0.15, beatPos = 0, bar = -1; cur = { id, s, start: t };
-      timer = setInterval(() => {
-        while (t < ac.currentTime + 0.3) {
-          if (i >= notes.length) { if (!loop) { const left = (t - ac.currentTime) * 1000; setTimeout(() => { if (cur && cur.id === id) { stop(); Tune.onEnd && Tune.onEnd(id); } }, left + 800); clearInterval(timer); timer = null; return; } i = 0; beatPos = 0; bar = -1; }
-          const n = notes[i], b = Math.floor(beatPos / 4);
-          if (b !== bar) { bar = b; const ch = CH[chords[b % chords.length]] || CH.C, when = t;
-            if (s.pulse) for (let k = 0; k < 8; k++) synth(when + k * beat / 2, ch[0] - 12, beat * 0.4, 0.05);
-            ch.forEach(m => (s.pulse ? synth : piano)(when, m, beat * 3.6, s.pulse ? 0.05 : 0.07));
-            if (onNote) { const dl = (when - ac.currentTime) * 1000; setTimeout(() => onNote && onNote(ch[0], beat * 2, true), Math.max(0, dl)); } }
-          if (n.m != null) { (s.pulse ? (tt, m, d, g) => { synth(tt, m, d, g * 0.9); piano(tt, m + 12, d, g * 0.5); } : piano)(t, n.m, n.d * beat, 0.2);
-            if (onNote) { const dl = (t - ac.currentTime) * 1000, m = n.m, d = n.d * beat; setTimeout(() => onNote && onNote(m, d, false), Math.max(0, dl)); } }
-          t += n.d * beat; beatPos += n.d; i++;
-        }
-      }, 40);
-    }
-    function stop() { if (timer) clearInterval(timer); timer = null; cur = null; onNote = null; }
-    function chirp(k) { try { ensure(); const t = ac.currentTime; for (let i = 0; i < (k || 2); i++) { const o = ac.createOscillator(), e = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(2600, t + i * 0.12); o.frequency.exponentialRampToValueAtTime(3800, t + i * 0.12 + 0.05); o.frequency.exponentialRampToValueAtTime(2900, t + i * 0.12 + 0.1); e.gain.setValueAtTime(0.0001, t + i * 0.12); e.gain.exponentialRampToValueAtTime(0.08, t + i * 0.12 + 0.01); e.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.12 + 0.11); o.connect(e); e.connect(master); o.start(t + i * 0.12); o.stop(t + i * 0.12 + 0.12); } } catch (e) {} }
-    function beep(f) { try { ensure(); const t = ac.currentTime, o = ac.createOscillator(), e = ac.createGain(); o.frequency.value = f || 880; e.gain.setValueAtTime(0.06, t); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.15); o.connect(e); e.connect(master); o.start(t); o.stop(t + 0.16); } catch (e) {} }
-    function note(m, d) { try { ensure(); piano(ac.currentTime + 0.005, m, d || 0.6, 0.22); } catch (e) {} }
-    return { play, stop, chirp, beep, note, cur: () => cur, LIST: () => SONGS.filter(s => !s.loc || s.loc === key), setVol: v => { vol = v; if (master) master.gain.value = v; }, onEnd: null };
-  })();
+  /* ---------------- 5. 音乐:曲谱和合成钢琴在 js/tunes.js(住宅、公寓共用) ---------------- */
+  const Tune = Tunes;
 
   /* ---------------- 6. 电视:片单 + 原创动画画面 ---------------- */
   const FILMS = {
@@ -340,5 +289,5 @@ const HouseContent = (function () {
     g.fillStyle = '#333'; g.font = 'bold 18px sans-serif'; g.fillText(['机器人:早上好!', '小鸟:啾啾~', '机器人:一起打扫吧', '小鸟:我来帮忙!'][Math.floor(t / 3) % 4], 20, 36);
   }
 
-  return { setCity, loc: () => ({ key, cityId, ...LOC[key] }), books, painting, paintingTex, scrollTex, localTime, greet, ack, phrase, speak, Tune, TV, films, SONGS: () => SONGS, midi };
+  return { setCity, loc: () => ({ key, cityId, ...LOC[key] }), books, painting, paintingTex, scrollTex, localTime, greet, ack, phrase, speak, setReplyLang: l => { reply = l; }, replyLang: lg, Tune, TV, films };
 })();

@@ -1,0 +1,9 @@
+/* city/css/voice.css — 语音遥控(js/voice.js) */
+#vbtn { position: fixed; right: 12px; bottom: 84px; width: 54px; height: 54px; border-radius: 50%; border: none; background: #1e3fb0; color: #fff; font-size: 25px; line-height: 1; padding: 0; z-index: 7; box-shadow: 0 4px 14px rgba(0,0,0,0.35); cursor: pointer; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+#vbtn.on { background: #e53935; animation: vpulse 1s infinite; } @keyframes vpulse { 50% { box-shadow: 0 0 0 12px rgba(229,57,53,0.25); } }
+#vp { position: fixed; right: 12px; bottom: 148px; width: min(340px, calc(100vw - 24px)); z-index: 7; background: rgba(255,255,255,0.97); color: #222; border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,0.3); padding: 9px 11px; font: 13.5px/1.5 system-ui, "PingFang SC", "Hiragino Sans", "Microsoft YaHei", sans-serif; }
+#vp[hidden] { display: none; } #vp .vh { display: flex; gap: 6px; align-items: center; } #vst { flex: 1; font-weight: 600; color: #1e3fb0; }
+#vp select, #vp button, #vp input { font: inherit; font-size: 13px; border: 1px solid #c8d0da; border-radius: 8px; padding: 4px 8px; background: #fff; color: #222; } #vp button { cursor: pointer; }
+#vheard { min-height: 1.4em; font-size: 15px; } #vrep { color: #2e7d32; min-height: 1.3em; } .vi { display: flex; gap: 6px; margin: 4px 0; } .vi input { flex: 1; min-width: 0; font-size: 16px !important; }
+#vchips { display: flex; flex-wrap: wrap; gap: 5px; } #vchips button { font-size: 12px; background: #eef3fb; border-color: #d5dff0; }
+.atpc #vbtn, .atpc #vp { display: none; }

@@ -1,25 +1,19 @@
 <!DOCTYPE html>
 <!--
   时空漫游 · 室内漫游(3D)——城市漫游里每座城市的家
-  indoor-data.js(文字、城市风格、钢琴曲)  indoor.js(户型、家具、钢琴、笔记本电脑、小鸟)
+  indoor-data.js(文字、装修风格、每座城市的家)  indoor.js(户型、家具、窗外、视角)  indoor-play.js(钢琴、笔记本电脑、小鸟)  indoor-robot.js(机器人)
+  与住宅共用:js/robots.js(机器人编号)  js/tunes.js + js/piano.js(曲谱、88 键钢琴台)  js/voice.js(语音遥控)  js/house-content.js(当地语言、书)
   复用:../js/mini3d.js(3D 渲染)、../css/m3d.css(样式)、../js/theme.js
 -->
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>室内漫游 · 时空漫游</title>
 <script src="../js/theme.js"></script>
-<link rel="stylesheet" href="../css/m3d.css">
+<link rel="stylesheet" href="../css/m3d.css"><link rel="stylesheet" href="css/piano.css?v=5"><link rel="stylesheet" href="css/voice.css?v=5"><link rel="stylesheet" href="css/indoor.css?v=5">
 <style>
   #cv { cursor: grab; }
   #mini { width:280px; height:200px; right:10px; top:calc(100px + env(safe-area-inset-top,0px)); cursor:pointer; }
   @media (max-width:640px) { #hud { display:none !important; } #touch [data-k=fwd] { grid-area:1/2; } #touch [data-k=left] { grid-area:2/1; } #touch [data-k=back] { grid-area:2/2; } #touch [data-k=right] { grid-area:2/3; } #mini { display:block !important; width:170px; height:122px; top:auto; bottom:150px; } }
-  #pno { position:fixed; z-index:7; left:0; right:0; bottom:0; padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px)); background:var(--card); border-top:1px solid var(--bd); }
-  #pno .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:6px; }
-  #pno .row .mut { flex:1 1 260px; }
-  #kb { position:relative; height:clamp(90px,20vh,150px); user-select:none; touch-action:none; max-width:900px; margin:0 auto; }
-  #kb .w { position:absolute; top:0; bottom:0; background:#f7f5ee; border:1px solid #888; border-radius:0 0 5px 5px; color:#555; font-size:11px; display:flex; align-items:flex-end; justify-content:center; padding-bottom:4px; }
-  #kb .b { position:absolute; top:0; height:60%; background:#1c1c20; border-radius:0 0 4px 4px; z-index:2; }
-  #kb .w.on { background:#ffd45a; } #kb .b.on { background:#ff9d2e; }
   #ov { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; }
   #lap { position:fixed; inset:0; z-index:7; pointer-events:none; }
   #lap > * { pointer-events:auto; }
@@ -54,17 +48,17 @@
   #brw .tools a { color:#1b5fc4; cursor:pointer; text-decoration:underline; }
   #frm { flex:1; border:0; width:100%; background:#fff; }
   #brw .note { padding:3px 8px; font-size:11px; color:#667; background:#fffbe8; }
-  #pnoBtns button { padding:3px 9px; }
 </style>
 </head><body>
 <canvas id="cv"></canvas><canvas id="ov"></canvas>
 <header class="top">
   <a href="index.html" id="back" class="btnlink"></a>
   <h1>🏠 <span id="ttl"></span></h1>
-  <span class="bar" id="cities"></span>
+  <select id="cities"></select>
+  <span class="bar" id="who"></span><button id="rmt0"></button>
   <span class="bar"><button id="vw"></button><button id="md"></button></span>
   <select id="goto"></select>
-  <span class="bar" id="skies"></span>
+  <button id="skies"></button>
   <span class="sp"></span>
   <span class="langs"><button data-l="zh">中</button><button data-l="ja">日</button><button data-l="en">EN</button></span>
   <span data-theme-slot></span>
@@ -75,10 +69,7 @@
 <div id="touch">
   <button data-k="fwd">▲</button><button data-k="left">◀</button><button data-k="back">▼</button><button data-k="right">▶</button>
 </div>
-<div id="pno" hidden>
-  <div class="row"><b id="pname"></b><span id="pnoBtns"></span><span class="mut" id="phint"></span><button id="pclose"></button></div>
-  <div id="kb"></div>
-</div>
+<div id="rp" hidden></div>
 <div id="lap" hidden>
   <button id="lclose"></button>
   <div id="scr">
@@ -100,5 +91,6 @@
   <div id="kbd"></div>
   <div id="lhint"></div>
 </div>
-<script src="../js/mini3d.js"></script><script src="../js/gl3d.js?v=3"></script><script src="indoor-data.js?v=3"></script><script src="avatar.js?v=3"></script><script src="indoor.js?v=3"></script><script src="indoor-play.js?v=3"></script>
+<script src="../js/mini3d.js"></script><script src="../js/gl3d.js?v=5"></script><script src="js/tunes.js?v=5"></script><script src="js/robots.js?v=5"></script><script src="js/piano.js?v=5"></script><script src="js/house-content.js?v=5"></script><script src="js/voice.js?v=5"></script>
+<script src="indoor-data.js?v=5"></script><script src="avatar.js?v=5"></script><script src="indoor.js?v=5"></script><script src="indoor-play.js?v=5"></script><script src="indoor-robot.js?v=5"></script>
 </body></html>

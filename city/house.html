@@ -1,26 +1,28 @@
 <!DOCTYPE html>
 <!--
   时空漫游 · 城市漫游 · 日式两层住宅(机器人、小鸟、电视、书、钟、名画、音乐)
-  js/house-content.js(按城市本地化的书、画、电视、音乐)  js/house-build.js(房子)  js/house-actors.js(机器人、小鸟)  js/house.js(漫游和界面)
+  js/house-content.js(按城市本地化的书、画、电视、音乐)  js/house-build.js(房子)  js/house-actors.js(机器人、小鸟)  js/house.js(漫游和界面)  js/house-extra.js(平面图、上下楼、电脑)
+  js/vi.js(Vi 按日记作息)  js/tunes.js + js/piano.js(曲谱、88 键钢琴台)  js/robots.js + js/voice.js(机器人编号、语音遥控)
   复用:../lib/three.min.js、js/models.js + js/vehicles.js(人物模型)、data.js + data-world.js(城市名)
 -->
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>家 · 城市漫游 · 时空漫游</title>
-<link rel="stylesheet" href="css/house.css"></head><body>
+<link rel="stylesheet" href="css/house.css?v=5"><link rel="stylesheet" href="css/piano.css?v=5"><link rel="stylesheet" href="css/voice.css?v=5"></head><body>
 <canvas id="c"></canvas>
 <header id="top">
   <a id="backcity" href="index.html">← <span class="lt">城市</span></a>
   <b id="title">🏠 家</b>
   <span class="grp"><button data-v="first">👀<span class="lt"> 第一视角</span></button><button data-v="follow">🎥<span class="lt"> 跟拍</span></button><button data-v="god">🛰<span class="lt"> 上帝视角</span></button></span>
-  <span class="grp"><button data-w="me">🧒<span class="lt"> 我</span></button><button data-w="bird">🐦<span class="lt"> 小鸟</span></button><button data-w="robot">🤖<span class="lt"> 机器人</span></button></span>
+  <span class="grp"><button data-w="me">🧒 Vi</button><button data-w="bird">🐦<span class="lt"> 小鸟</span></button><button data-w="robot">🤖<span class="lt"> 机器人</span></button></span>
   <span class="grp" id="floors" hidden><button data-f="all" class="on">🏠 外观</button><button data-f="2">2F</button><button data-f="1">1F</button></span>
+  <button id="vibtn">📅<span class="lt"> Vi 日程</span></button>
   <button id="robotbtn">🎛<span class="lt"> 机器人遥控器</span></button>
   <button id="musicbtn">🎵<span class="lt"> 音乐</span></button>
   <button id="spd">⏩ 1×</button>
   <span id="clk"></span><span id="rbat"></span>
 </header>
-<div id="hint">WASD / 方向键:走动(A D 转身) · 拖动画面:看四周 · 点击东西:互动 · 按住窗帘左右拖:拉开 / 拉上 · V 切换视角 · 1 2 3 切换 我 / 小鸟 / 机器人</div>
+<div id="hint">WASD / 方向键:走动(A D 转身) · 拖动画面:看四周 · 点击东西:互动 · 按住窗帘左右拖:拉开 / 拉上 · V 切换视角 · 1 2 3 切换 Vi / 小鸟 / 机器人</div>
 <div id="rp" class="panel" hidden></div>
 <div id="tp" class="panel" hidden></div>
 <div id="mp" class="panel" hidden></div>
@@ -30,7 +32,8 @@
 <div id="toast" hidden></div>
 <div id="touch"><button data-k="l">◀</button><button data-k="b">▼</button><button data-k="f">▲</button><button data-k="r">▶</button></div>
 <script src="../lib/three.min.js"></script><script src="../lib/ts3d.js"></script>
-<script src="data.js"></script><script src="data-world.js"></script>
-<script src="js/models.js"></script><script src="js/vehicles.js"></script>
-<script src="js/house-content.js"></script><script src="js/house-build.js"></script><script src="js/house-actors.js"></script><script src="js/house.js"></script><script src="js/house-extra.js"></script>
+<script src="data.js?v=5"></script><script src="data-world.js?v=5"></script>
+<script src="js/models.js?v=5"></script><script src="js/vehicles.js?v=5"></script>
+<script src="js/tunes.js?v=5"></script><script src="js/robots.js?v=5"></script><script src="js/piano.js?v=5"></script>
+<script src="js/house-content.js?v=5"></script><script src="js/voice.js?v=5"></script><script src="js/house-build.js?v=5"></script><script src="js/house-actors.js?v=5"></script><script src="js/house.js?v=5"></script><script src="js/house-extra.js?v=5"></script><script src="js/vi.js?v=5"></script>
 </body></html>

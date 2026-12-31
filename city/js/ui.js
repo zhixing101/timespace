@@ -160,12 +160,10 @@
   City.on.zoomOut = () => leaveCity();
   $('musbtn').onclick = () => { const id = cur && cur.id; location.href = 'museum.html?m=' + (id === 'amsterdam' ? 'rijks' : id === 'london' || id === 'cambridge' ? 'british' : 'louvre'); };
   $('matchbtn').onclick = () => { location.href = 'match.html'; };
-  /** 进家里:只有东京是日式两层住宅(house.html),其他城市进各地风格的公寓(indoor.html,上海/东京/纽约/巴黎四种) */
+  /** 进家里:东京是日式两层住宅(house.html),其他城市是各自的公寓(indoor.html#城市);没有 3D 数据的地方去最近的那种风格 */
   $('housebtn').onclick = () => {
     const id = cur && !cur.generic ? cur.id : '', lon = cur ? cur.ll0[1] : 139;
-    if (id === 'tokyo') { location.href = 'house.html?city=tokyo'; return; }
-    const home = id === 'kyoto' ? 'tokyo' : ['chengdu', 'hangzhou', 'datong', 'dalian', 'shanghai'].includes(id) ? 'shanghai' : id === 'newyork' ? 'newyork' : id ? 'paris' : lon < -30 ? 'newyork' : lon > 60 ? 'shanghai' : 'paris';
-    location.href = 'indoor.html#' + home;
+    location.href = id === 'tokyo' ? 'house.html?city=tokyo' : 'indoor.html#' + (id || (lon < -30 ? 'newyork' : lon > 60 ? 'shanghai' : 'paris'));
   };
   $('globebtn').onclick = () => leaveCity(); $('back2').onclick = () => leaveCity();
   $('again').onclick = () => { if (cur) { const c = cur; cur = null; c.generic ? enterPlace({ n: c.n, lat: c.ll0[0], lon: c.ll0[1], pop: 3 }) : enterCity(c); } };

@@ -1,0 +1,24 @@
+/* city/css/piano.css — 钢琴台(js/piano.js):88 键、五线谱 + 简谱 */
+#ps { position: fixed; left: 0; right: 0; bottom: 0; height: min(56vh, 470px); z-index: 60; display: flex; flex-direction: column; background: #20242e; color: #fff; box-shadow: 0 -6px 24px rgba(0,0,0,0.4); font: 14px/1.4 system-ui, "PingFang SC", "Hiragino Sans", "Microsoft YaHei", sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+#ps.full { top: 0; height: auto; } #ps.full.rot { right: auto; bottom: auto; transform-origin: 0 0; }
+#ps .pstop { display: flex; gap: 6px; align-items: center; padding: 5px 8px; flex: none; overflow-x: auto; white-space: nowrap; touch-action: pan-x; }
+#ps.full .pstop { padding: 4px max(8px, env(safe-area-inset-right, 0px)) 4px max(8px, env(safe-area-inset-left, 0px)); }
+#ps .pstop b { overflow: hidden; text-overflow: ellipsis; max-width: 22em; font-size: 13px; }
+#ps button, #ps select { font: inherit; font-size: 13px; color: #fff; background: #3a4152; border: 1px solid #586079; border-radius: 8px; padding: 4px 9px; cursor: pointer; flex: none; }
+#ps select { max-width: 15em; } #ps button.on { background: #e53935; border-color: #e53935; } #psrate { min-width: 3em; text-align: center; font-size: 12px; } #psclose { margin-left: auto; }
+#psscore { flex: 1 1 0; min-height: 0; width: 100%; display: block; } /* 这里不要写背景色:Chrome 会以为下面的 3D 画布被挡住,上方变成一片黑 */
+#pskeys { flex: none; height: 36%; min-height: 84px; overflow: hidden; background: #111; padding: 0 2px 3px; } #pskeys.zoom { overflow-x: auto; }
+#ps.full #pskeys { height: 40%; }
+#pskb { position: relative; width: 100%; height: 100%; }
+#pskb .w { position: absolute; top: 0; bottom: 0; background: linear-gradient(#e9e6dc, #fffef8 12%); border: 1px solid #8d8a80; border-radius: 0 0 4px 4px; }
+#pskb .k { position: absolute; top: 0; height: 62%; background: linear-gradient(#3a3a40, #111 80%); border-radius: 0 0 3px 3px; z-index: 2; box-shadow: 0 2px 3px rgba(0,0,0,0.5); }
+#pskb .w.mid { background: linear-gradient(#cfe0f5, #eaf3ff 12%); }
+#pskb i, #pskb b { position: absolute; left: 0; right: 0; text-align: center; font-style: normal; pointer-events: none; } #pskb i { bottom: 2px; font-size: 9px; color: #888; } #pskb b { bottom: 16px; font-size: 11px; color: #1e3fb0; font-weight: 600; }
+#pskb u { display: none; position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); min-width: 22px; padding: 1px 2px; border-radius: 6px; background: #fff; color: #c62828; text-align: center; font: 700 17px/1.05 system-ui, sans-serif; text-decoration: none; pointer-events: none; z-index: 5; box-shadow: 0 1px 4px rgba(0,0,0,0.4); } #pskb u small { display: block; font-size: 9px; color: #555; }
+#pskb .dn { background: #ffd54f; box-shadow: inset 0 3px 6px rgba(0,0,0,0.35); z-index: 3; } #pskb .k.dn { background: #fb8c00; z-index: 4; } #pskb .lh { background: #81d4fa; } #pskb .k.lh { background: #0288d1; }
+#pskb .dn u { display: block; } #pskb .dn b, #pskb .dn i { visibility: hidden; }
+/* 机器人弹琴时的乐谱条 */
+#psstrip { position: fixed; left: 50%; transform: translateX(-50%); bottom: 12px; width: min(620px, 94vw); z-index: 5; background: #fffdf6; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 18px rgba(0,0,0,0.35); }
+#psstrip[hidden] { display: none; } #psstrip > div { display: flex; justify-content: space-between; align-items: center; padding: 2px 10px; background: #20242e; color: #fff; font-size: 12.5px; } #psstrip button { background: none; border: 0; color: #fff; font-size: 15px; padding: 2px 6px; cursor: pointer; }
+#psstrip canvas { display: block; width: 100%; height: clamp(120px, 22vh, 190px); }
+@media (pointer: coarse) { #psstrip { bottom: auto; top: calc(128px + env(safe-area-inset-top, 0px)); } #psstrip canvas { height: clamp(96px, 15vh, 150px); } }

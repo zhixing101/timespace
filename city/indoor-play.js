@@ -1,5 +1,5 @@
 /**
- * city/indoor-play.js — 室内的"能玩"的部分:钢琴(三维琴键 + 电脑键盘 + 自动演奏)、
+ * city/indoor-play.js — 室内的"能玩"的部分:钢琴(三维 88 键;弹奏界面在 js/piano.js)、
  * 笔记本电脑(开盖 → 开机 → 浏览器)、会飞会叫的玄凤鹦鹉、声音(WebAudio 合成)。
  * 通过全局 IN(indoor.js)接入;在 IN.buildPlay / IN.tick / IN.onPick / IN.onKey 挂钩。
  */
@@ -29,11 +29,9 @@
   }
 
   // ================= 钢琴 =================
-  const KEYMAP = {}; 'zsxdcvgbhnjm'.split('').forEach((c, i) => KEYMAP[c] = 48 + i); 'q2w3er5t6y7ui9o0p'.split('').forEach((c, i) => KEYMAP[c] = 60 + i);
-  const M2K = {}; Object.keys(KEYMAP).forEach(c => M2K[KEYMAP[c]] = c);
   const isBlack = m => [1, 3, 6, 8, 10].includes(m % 12);
-  const LO = 48, HI = 83;
-  let pi = null, keyTimers = {}, songTimers = [], playing = false;
+  const LO = 21, HI = 108;   // 88 键
+  let pi = null;
 
   function buildPiano() {
     const kind = IN.H.piano.kind, col = IN.H.piano.col, fx = kind === 'upright' ? 0.66 : 2.5, fz = kind === 'upright' ? 1.25 : 1.4;
@@ -45,9 +43,9 @@
       add('soundboard', [quad([fx - 1.95, .852, fz - .5], [fx - .02, .852, fz - .7], [fx - .02, .852, fz + .7], [fx - 1.95, .852, fz + .5], [0, 1, 0])], [150, 110, 70], { solid: false, pick: false, zb: -.05 });
     }
     // 琴键
-    const dz = 1.2 / 21; let w = 0;
-    for (let m = LO; m <= HI; m++) if (!isBlack(m)) { const zc = fz - .6 + (w + .5) * dz; pi.keys[m] = add('key', [Bx(fx + .002, .7, zc - dz / 2 + .002, fx + .25, .74, zc + dz / 2 - .002)], [246, 244, 238], { solid: false, note: m, zc }); w++; }
-    for (let m = LO; m <= HI; m++) if (isBlack(m)) { const zc = (pi.keys[m - 1].zc + pi.keys[m + 1].zc) / 2; pi.keys[m] = add('key', [Bx(fx + .002, .74, zc - .014, fx + .15, .785, zc + .014)], [26, 26, 30], { solid: false, note: m, zc }); }
+    const dz = 1.22 / 52; let w = 0; IN.pianoAt = { x: fx, z: fz };
+    for (let m = LO; m <= HI; m++) if (!isBlack(m)) { const zc = fz - .61 + (w + .5) * dz; pi.keys[m] = add('key', [Bx(fx + .002, .7, zc - dz / 2 + .0007, fx + .25, .74, zc + dz / 2 - .0007)], [246, 244, 238], { solid: false, note: m, zc }); w++; }
+    for (let m = LO; m <= HI; m++) if (isBlack(m)) { const zc = (pi.keys[m - 1].zc + pi.keys[m + 1].zc) / 2; pi.keys[m] = add('key', [Bx(fx + .002, .74, zc - .0065, fx + .15, .76, zc + .0065)], [26, 26, 30], { solid: false, note: m, zc }); }
     // 琴凳
     add('bench', [Bx(fx + .42, .42, fz - .4, fx + .78, .5, fz + .4), Bx(fx + .45, 0, fz - .37, fx + .49, .42, fz - .33), Bx(fx + .71, 0, fz - .37, fx + .75, .42, fz - .33), Bx(fx + .45, 0, fz + .33, fx + .49, .42, fz + .37), Bx(fx + .71, 0, fz + .33, fx + .75, .42, fz + .37)], [90, 60, 44], { solid: true });
     // 盖子(键盘盖 + 三角琴大盖)
@@ -59,35 +57,19 @@
     pi.lid.faces = obox([fx + .135 * c, .8 + .135 * s, fz], [.135 * c, .135 * s, 0], [0, 0, .62], [-.015 * s, .015 * c, 0]);
     if (pi.top) { const ph = a * 0.9, d = [0, Math.sin(ph), Math.cos(ph)], cx = fx - .975; pi.top.faces = obox([cx, .87 + d[1] * .72, fz - .75 + d[2] * .72], [.975, 0, 0], [0, d[1] * .72, d[2] * .72], [0, Math.cos(ph) * .012, -Math.sin(ph) * .012]); }
   }
+  /** 三维琴键按下 / 弹起(变色 + 往下沉) */
   function press(m, on) {
-    const p = pi && pi.keys[m]; if (!p) return;
-    p.color = on ? (isBlack(m) ? [255, 150, 40] : [255, 212, 90]) : (isBlack(m) ? [26, 26, 30] : [246, 244, 238]); p.glow = on ? .3 : 0;
-    const el = document.querySelector('#kb [data-m="' + m + '"]'); if (el) el.classList.toggle('on', on);
+    const p = pi && pi.keys[m]; if (!p || !!p.dn === on) return; p.dn = on; p.color = on ? (isBlack(m) ? [255, 150, 40] : [255, 212, 90]) : (isBlack(m) ? [26, 26, 30] : [246, 244, 238]); p.glow = on ? .3 : 0;
+    p.up = p.up || p.faces; p.down = p.down || p.up.map(q => ({ ...q, v: q.v.map(v => [v[0], v[1] - .008, v[2]]) })); p.faces = on ? p.down : p.up;
   }
-  function playKey(m, dur) { unlock(); tone(m, 0, dur || .5); press(m, true); clearTimeout(keyTimers[m]); keyTimers[m] = setTimeout(() => press(m, false), 220); }
-
-  // ---- 钢琴界面 ----
-  function buildKb() {
-    const kb = $('kb'); kb.innerHTML = ''; const nw = 21, ww = 100 / nw; let w = 0;
-    for (let m = LO; m <= HI; m++) if (!isBlack(m)) { const e = document.createElement('div'); e.className = 'w'; e.dataset.m = m; e.style.left = (w * ww) + '%'; e.style.width = ww + '%'; e.textContent = M2K[m] ? M2K[m].toUpperCase() : ''; kb.appendChild(e); w++; }
-    w = 0; for (let m = LO; m <= HI; m++) { if (!isBlack(m)) { w++; continue; } const e = document.createElement('div'); e.className = 'b'; e.dataset.m = m; e.style.left = (w * ww - ww * .3) + '%'; e.style.width = (ww * .6) + '%'; kb.appendChild(e); }
-    kb.onpointerdown = e => { const t = e.target.closest('[data-m]'); if (t) { e.preventDefault(); playKey(+t.dataset.m); } };
-  }
+  // ---- 弹琴:打开钢琴台(手机横屏 88 键,上面是五线谱和简谱)----
   let saved = null;
   function enterPiano() {
-    if (IN.mode !== 'walk' || !pi) return; unlock(); saved = { pos: IN.cam.pos.slice(), yaw: IN.cam.yaw, pitch: IN.cam.pitch };
-    IN.toast('🎹 ' + P(IN.H.piano.name), 2500); IN.mode = 'piano'; pi.target = 1; $('pno').hidden = false;
-    IN.flyTo([pi.fx + .95, 1.42, pi.fz], -Math.PI / 2, -.62, null, 1.2); IN.ui();
+    if (IN.mode !== 'walk' || !pi) return; unlock(); if (IN.stopPianoRobot) IN.stopPianoRobot(); saved = { pos: IN.cam.pos.slice(), yaw: IN.cam.yaw, pitch: IN.cam.pitch };
+    IN.mode = 'piano'; pi.target = 1; const full = matchMedia('(pointer: coarse)').matches; IN.flyTo([pi.fx + .82, 1.38, pi.fz], -Math.PI / 2, full ? -.7 : -1.02, null, 1.2); IN.ui();
+    PianoStage.open({ title: P(IN.H.piano.name), lang: IN.LANG, onKey: press, robots: IN.robots.map((R, i) => ({ name: Robots.name(R.no, IN.LANG), play: id => IN.playPianoRobot(i, id) })), onClose() { pi.target = IN.robots.some(R => R.task === 'piano') ? 1 : 0; if (IN.mode === 'piano') { IN.mode = 'walk'; if (saved) IN.flyTo(saved.pos, saved.yaw, saved.pitch, null, 1); IN.ui(); } } });
   }
-  function closePiano() { stopSong(); if (!pi) return; pi.target = 0; $('pno').hidden = true; if (IN.mode === 'piano') { IN.mode = 'walk'; if (saved) IN.flyTo(saved.pos, saved.yaw, saved.pitch, null, 1); } }
-  function songBtns() { $('pnoBtns').innerHTML = SONGS.map((s, i) => `<button data-s="${i}">♪ ${P(s.name)}</button>`).join('') + `<button id="pstop">${T('stop')}</button>`; $('pnoBtns').querySelectorAll('button[data-s]').forEach(b => b.onclick = () => playSong(+b.dataset.s)); $('pstop').onclick = stopSong; }
-  function playSong(i) {
-    stopSong(); unlock(); if (IN.mode === 'walk') enterPiano(); const s = SONGS[i], spb = 60 / s.bpm; playing = true;
-    s.events.forEach(([b, m, d]) => { if (m < LO || m > HI) { tone(m, b * spb + .3, d * spb); return; } tone(m, b * spb + .3, d * spb); songTimers.push(setTimeout(() => { press(m, true); }, (b * spb + .3) * 1000), setTimeout(() => press(m, false), (b * spb + .3 + Math.max(.12, d * spb * .9)) * 1000)); });
-    const end = Math.max(...s.events.map(e => e[0] + e[2])) * spb + .6; songTimers.push(setTimeout(() => { playing = false; }, end * 1000));
-  }
-  function stopSong() { songTimers.forEach(clearTimeout); songTimers = []; playing = false; if (pi) for (const m in pi.keys) press(+m, false); }
-  $('pclose').onclick = closePiano;
+  IN.press = (m, on) => { if (pi && on) pi.target = 1; press(m, on); }; IN.pressAll = () => { if (!pi) return; for (const m in pi.keys) press(+m, false); if (IN.mode !== 'piano') pi.target = 0; };
 
   // ================= 笔记本电脑 =================
   let lp = null, osState = 'off', bootT = 0;
@@ -179,9 +161,11 @@
     lp.on = s !== 'off'; setLapLid(); clearTimeout(bootT); if (s === 'boot') { bootT = setTimeout(() => setOs('desk'), 3200); }
     if (s === 'brw') setTimeout(() => $('url').focus(), 50);
   }
-  function normUrl(u) { u = u.trim(); if (!u) return ''; if (/^(https?:)?\/\//i.test(u) || u.startsWith('../') || u.startsWith('./')) return u.startsWith('//') ? 'https:' + u : u; if (!/\./.test(u) || /\s/.test(u)) return 'https://zh.wikipedia.org/wiki/Special:Search?search=' + encodeURIComponent(u); return 'https://' + u; }
+  /** YouTube 的视频链接 → 可以嵌在小窗口里的地址 */
+  function tube(u) { const m = /(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/.exec(u); return m ? 'https://www.youtube-nocookie.com/embed/' + m[1] + '?playsinline=1' : ''; }
+  function normUrl(u) { u = u.trim(); if (!u) return ''; if (tube(u)) return tube(u); if (/^(https?:)?\/\//i.test(u) || u.startsWith('../') || u.startsWith('./')) return u.startsWith('//') ? 'https:' + u : u; if (!/\./.test(u) || /\s/.test(u)) return 'https://zh.wikipedia.org/wiki/Special:Search?search=' + encodeURIComponent(u); return 'https://' + u; }
   let hist = [], hi = -1;
-  function go(u, nopush) { const url = normUrl(u); if (!url) return; $('url').value = url; $('frm').src = url; if (!nopush) { hist = hist.slice(0, hi + 1); hist.push(url); hi = hist.length - 1; } }
+  function go(u, nopush) { const url = normUrl(u); if (!url) return; $('url').value = url; $('frm').referrerPolicy = tube(url) ? 'strict-origin-when-cross-origin' : 'no-referrer'; $('frm').src = url; if (!nopush) { hist = hist.slice(0, hi + 1); hist.push(url); hi = hist.length - 1; } }
   function laptopUi() {
     $('pwr').textContent = T('power'); $('bootmsg').textContent = T('booting'); $('icoBrwT').textContent = T('browser'); $('tbBrw').textContent = '🌐 ' + T('browser'); $('lclose').textContent = T('close'); $('lhint').textContent = T('laptopHint');
     $('url').placeholder = T('urlHint'); $('bFull').textContent = T('full'); $('fsx').textContent = T('fullExit'); $('fnote').textContent = T('frameNote');
@@ -241,7 +225,7 @@
 
   // ================= 挂钩 =================
   IN.bird = bird; IN.enterLaptop = enterLaptop; IN.enterPiano = enterPiano; IN.lapPos = [LX, 1.0, LZ];
-  IN.buildPlay = () => { stopSong(); buildPiano(); buildLaptop(); buildBird(); buildKb(); songBtns(); laptopUi(); };
+  IN.buildPlay = () => { PianoStage.close(); buildPiano(); buildLaptop(); buildBird(); laptopUi(); };
   IN.tick = (dt, t) => {
     if (pi) { const o = pi.open; pi.open += Math.sign(pi.target - o) * Math.min(Math.abs(pi.target - o), dt * 1.3); if (pi.open !== o) setLid(); }
     if (lp) { const o = lp.open; lp.open += Math.sign(lp.target - o) * Math.min(Math.abs(lp.target - o), dt * 1.2); if (lp.open !== o) setLapLid(); }
@@ -249,17 +233,13 @@
   };
   IN.onPick = p => {
     if (p.bird) { unlock(); chirp(1); IN.toast('🐤 ' + P(IUI.bird)); return true; }
-    if (p.note != null) { if (pi && pi.open > .5) { playKey(p.note); return true; } enterPiano(); return true; }
+    if (p.note != null) { if (PianoStage.isOpen()) { Tunes.note(p.note); PianoStage.key(p.note, true); setTimeout(() => PianoStage.key(p.note, false), 250); } else enterPiano(); return true; }
     if (p.id === 'piano' && IN.mode === 'walk') { enterPiano(); return true; }
     if (p.lap && IN.mode === 'walk') { enterLaptop(); return true; }
     return false;
   };
   IN.onKey = (e, down) => {
-    if (IN.mode === 'piano') {
-      if (down && e.key === 'Escape') { closePiano(); return true; }
-      const m = KEYMAP[(e.key || '').toLowerCase()]; if (m != null && !e.ctrlKey && !e.metaKey) { if (down && !e.repeat) playKey(m); e.preventDefault(); return true; }
-      return false;
-    }
+    if (IN.mode === 'piano') return true;   // 按键由钢琴台处理
     if (IN.mode === 'laptop') {
       if (down && e.key === 'Escape') { lightKey('Escape', true); if (isFull()) exitFull(); else if (performance.now() - fsAt > 500) closeLaptop(); return true; }
       lightKey(e.code, down); if (down && e.key === 'Enter' && osState === 'off') setOs('boot'); else if (down && e.key === 'Enter' && osState === 'desk' && e.target.tagName !== 'BUTTON') $('icoBrw').onclick();
@@ -267,6 +247,6 @@
     }
     return false;
   };
-  IN.closeAll = () => { if (IN.mode === 'laptop') exitFull(); document.body.classList.remove('atpc'); $('pno').hidden = true; $('lap').hidden = true; stopSong(); IN.mode = 'walk'; };
-  IN.uiPlay = () => { $('pname').textContent = '🎹 ' + (IN.H ? P(IN.H.piano.name) : ''); $('phint').textContent = T('pianoHint'); $('pclose').textContent = T('close'); songBtns(); laptopUi(); };
+  IN.closeAll = () => { if (IN.mode === 'laptop') exitFull(); document.body.classList.remove('atpc'); $('lap').hidden = true; PianoStage.close(); IN.mode = 'walk'; };
+  IN.uiPlay = laptopUi;
 })();

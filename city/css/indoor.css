@@ -1,0 +1,13 @@
+/* city/css/indoor.css — 公寓页面:机器人遥控器、手机排版 */
+body { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+input { -webkit-user-select:text; user-select:text; } #touch button { touch-action:none; }
+#rp { position:fixed; z-index:8; right:12px; top:calc(64px + env(safe-area-inset-top,0px)); width:min(340px, calc(100vw - 24px)); max-height:calc(100% - 90px); overflow:auto; background:var(--card); border:1px solid var(--bd); border-radius:14px; box-shadow:0 6px 24px #0006; padding:10px 12px; }
+#rp .hd { display:flex; justify-content:space-between; align-items:center; font-size:15px; } #rp .x { border:0; background:none; font-size:17px; } #rp .row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:7px 0; }
+#rp .modes { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; } #rp .modes button { padding:7px 2px; font-size:12.5px; line-height:1.35; } #rp input[type=range] { width:110px; } #rp .st { background:var(--btn); border-radius:9px; padding:5px 9px; }
+#rp .bat { display:inline-block; width:74px; height:12px; border:1px solid var(--bd); border-radius:4px; overflow:hidden; } #rp .bat i { display:block; height:100%; }
+#card { right:auto; left:50%; transform:translateX(-50%); bottom:auto; top:calc(58px + env(safe-area-inset-top,0px)); width:auto; max-width:min(440px, calc(100vw - 24px)); }
+.atpc #rp, .atpc #psstrip { display:none; }
+@media (max-width:760px) {
+  .top { gap:5px; padding:calc(5px + env(safe-area-inset-top,0px)) 6px 5px; } .top h1 { display:none; } .top button, .top select, .top .btnlink { padding:3px 7px; font-size:12.5px; } .top select { max-width:112px; }
+  #card { top:calc(124px + env(safe-area-inset-top,0px)); font-size:13px; } #rp { top:auto; bottom:calc(84px + env(safe-area-inset-bottom,0px)); max-height:62%; }
+}

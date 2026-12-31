@@ -1,25 +1,25 @@
 /**
  * city/indoor.js — 室内漫游:户型 + 家具 + 走动 + 渲染
- * 四座城市共用一个户型(客厅/餐厅/厨房/走廊/2 间卧室/书房/洗手间),
- * 但地板、墙面、家具、钢琴、窗外风景按城市不同。
- * 玩法部分(钢琴、笔记本电脑、小鸟、声音)在 indoor-play.js,通过全局 IN 接入。
- * 依赖:../js/mini3d.js(M3D)、indoor-data.js(IUI, HOMES, SONGS)
+ * 各城市共用一个户型(客厅/餐厅/厨房/走廊/2 间卧室/书房/洗手间),
+ * 但地板、墙面、家具按装修风格(sid)、钢琴和窗外风景按城市(cid)不同,见 indoor-data.js 的 STYLES 和 HOMES。
+ * 玩法部分(钢琴、笔记本电脑、小鸟、声音)在 indoor-play.js,机器人在 indoor-robot.js,通过全局 IN 接入。
+ * 依赖:../js/mini3d.js(M3D)、indoor-data.js(IUI, HOMES)
  */
 (() => {
   const $ = id => document.getElementById(id), LL = ['zh', 'ja', 'en'];
   let LANG = 'zh'; try { LANG = localStorage.getItem('ts-lang') || ''; } catch (e) {}
   if (!LL.includes(LANG)) { const n = (navigator.language || 'zh').toLowerCase(); LANG = n.startsWith('ja') ? 'ja' : n.startsWith('en') ? 'en' : 'zh'; }
   const P = a => a[LL.indexOf(LANG)], T = k => P(IUI[k]);
-  const CITIES = [['shanghai', ['上海', '上海', 'Shanghai'], 'Asia/Shanghai'], ['tokyo', ['东京', '東京', 'Tokyo'], 'Asia/Tokyo'], ['newyork', ['纽约', 'ニューヨーク', 'New York'], 'America/New_York'], ['paris', ['巴黎', 'パリ', 'Paris'], 'Europe/Paris']];
+  const CITIES = Object.values(HOMES);
 
   const cv = $('cv'); let GLR = null; try { GLR = GL3D.create(cv); } catch (e) { console.warn(e); }
   const ov = $('ov'), ctx = (GLR ? ov : cv).getContext('2d');   // 有 WebGL:cv 画 3D(带深度),ov 画名牌;没有:退回 Canvas 2D
   const cam = { pos: [4.2, 1.6, 4.3], yaw: Math.PI * 0.9, pitch: -0.04, fov: 1.2, near: 0.08 };
-  let cid = (location.hash.slice(1) || '').toLowerCase(); if (!HOMES[cid]) cid = 'tokyo';
+  let cid = (location.hash.slice(1) || '').toLowerCase(); if (!HOMES[cid]) cid = 'shanghai'; let sid = HOMES[cid].style;
   let H = null, parts = [], cols = [], night = false, sky = 'live', mode = 'walk', fly = null, roomNow = 'living', view = 'third', moving = false, walkT = 0, avatar = null, shadow = null;
   const body = { yaw: 0, sp: 0, ph: 0, bump: 0, face: 0, blink: 3, t: 0 }, camS = { d: 2, el: .2 }; let rcLast = cam;
   const keys = {};
-  const IN = window.IN = { M3D, cam, keys, T, P, LL, get LANG() { return LANG; }, get cid() { return cid; }, get H() { return H; }, get parts() { return parts; }, get night() { return night; }, get mode() { return mode; }, set mode(v) { mode = v; }, toast, flyTo, rooms: null };
+  const IN = window.IN = { M3D, cam, keys, T, P, LL, get LANG() { return LANG; }, get cid() { return cid; }, get view() { return view; }, viewer: -1, robots: [], eye: () => rcLast, solid: (x, z, r) => x < r + .06 || x > 13.94 - r || z < r + .06 || z > 9.94 - r || cols.some(b => x > b[0] - r && x < b[2] + r && z > b[1] - r && z < b[3] + r), get H() { return H; }, get parts() { return parts; }, get night() { return night; }, get mode() { return mode; }, set mode(v) { mode = v; }, toast, flyTo, rooms: null };
 
   // ---------- 几何小工具 ----------
   const Bx = (x1, y1, z1, x2, y2, z2) => M3D.box((x1 + x2) / 2, y1, (z1 + z2) / 2, x2 - x1, z2 - z1, y2 - y1);
@@ -135,8 +135,8 @@
     // ---- 客厅 ----
     add('rug', [quad([1.6, .012, 2.1], [4.8, .012, 2.1], [4.8, .012, 5.0], [1.6, .012, 5.0], [0, 1, 0], H.floor === 'tatami' ? [150, 60, 55] : [acc[0] * .8 + 40, acc[1] * .8 + 40, acc[2] * .8 + 40])], [180, 90, 80], { solid: false, pick: false, zb: 59 });
     const sofaG = w => [Bx(-w / 2, 0, -.45, w / 2, .4, .45), Bx(-w / 2, .4, -.45, w / 2, .88, -.27), Bx(-w / 2, .4, -.45, -w / 2 + .18, .64, .45), Bx(w / 2 - .18, .4, -.45, w / 2, .64, .45)];
-    const sofaCol = cid === 'newyork' ? [120, 70, 44] : cid === 'paris' ? [92, 110, 140] : cid === 'shanghai' ? [150, 40, 40] : [120, 130, 140];
-    if (cid === 'tokyo') { // 低座椅 + 被炉
+    const sofaCol = sid === 'newyork' ? [120, 70, 44] : sid === 'paris' ? [92, 110, 140] : sid === 'shanghai' ? [150, 40, 40] : [120, 130, 140];
+    if (sid === 'tokyo') { // 低座椅 + 被炉
       put('sofa', [Bx(-.5, 0, -.35, .5, .3, .35), Bx(-.5, .3, -.35, .5, .62, -.2)].map(g => g), [128, 136, 146], 3.9, 3.8, 'W');
       put('kotatsu', [[Bx(-.5, .3, -.5, .5, .36, .5), Bx(-.45, 0, -.45, -.4, .3, -.4), Bx(.4, 0, -.45, .45, .3, -.4), Bx(-.45, 0, .4, -.4, .3, .45), Bx(.4, 0, .4, .45, .3, .45)]], [140, 100, 64], 2.7, 3.8, 0, { tip: H.tips.floor });
       put('kotatsu', [Bx(-.6, .28, -.6, .6, .31, .6)], [190, 80, 70], 2.7, 3.8, 0, { solid: false });
@@ -156,14 +156,14 @@
     addCol(5.15, .75, 5.45, 1.05);
     // 钢琴在 play.js 里造
     // 墙饰
-    if (cid === 'tokyo') add('scroll', [quad([.7, 1.0, .07], [1.2, 1.0, .07], [1.2, 2.0, .07], [.7, 2.0, .07], [0, 0, 1], [240, 230, 200])], [240, 230, 200], { solid: false, pick: false, zb: 0.1 });
-    if (cid === 'shanghai') { [[2.2, 2.1], [3.0, 2.1], [3.8, 2.1]].forEach(([x, y]) => add('lantern', [Sp(x, y, 1.2, .16, .2, .16, 8)], [200, 30, 30], { solid: false, glow: .3 })); add('fu', [quad([3.3, 1.35, 5.13], [3.8, 1.35, 5.13], [3.8, 1.85, 5.13], [3.3, 1.85, 5.13], [0, 0, -1], [200, 30, 30])], [200, 30, 30], { solid: false, pick: false }); }
-    if (cid === 'newyork') { // 红砖墙(客厅西墙)+ 管线
+    if (sid === 'tokyo') add('scroll', [quad([.7, 1.0, .07], [1.2, 1.0, .07], [1.2, 2.0, .07], [.7, 2.0, .07], [0, 0, 1], [240, 230, 200])], [240, 230, 200], { solid: false, pick: false, zb: 0.1 });
+    if (sid === 'shanghai') { [[2.2, 2.1], [3.0, 2.1], [3.8, 2.1]].forEach(([x, y]) => add('lantern', [Sp(x, y, 1.2, .16, .2, .16, 8)], [200, 30, 30], { solid: false, glow: .3 })); add('fu', [quad([3.3, 1.35, 5.13], [3.8, 1.35, 5.13], [3.8, 1.85, 5.13], [3.3, 1.85, 5.13], [0, 0, -1], [200, 30, 30])], [200, 30, 30], { solid: false, pick: false }); }
+    if (sid === 'newyork') { // 红砖墙(客厅西墙)+ 管线
       const br = []; for (let r = 0; r < 20; r++) for (let c = 0; c < 10; c++) { const z0 = 0.2 + c * .48 + (r % 2 ? .24 : 0), y0 = .1 + r * .125; if (z0 + .46 > 5.1) continue; br.push(...quad([.07, y0, z0], [.07, y0, z0 + .46], [.07, y0 + .11, z0 + .46], [.07, y0 + .11, z0], [1, 0, 0], [150 + (r * 7 + c * 13) % 30, 70 + (c * 5) % 20, 55])); }
       add('brick', [br], [160, 76, 56], { solid: false, pick: false, zb: .1, tip: H.tips.floor });
       add('pipe', [M3D.cyl([.3, 2.5, .3], [5.8, 2.5, .3], .05, .05, 6), M3D.cyl([.3, 2.45, 2.6], [5.8, 2.45, 2.6], .04, .04, 6)], [120, 120, 124], { solid: false, pick: false });
     }
-    if (cid === 'paris') { // 壁炉 + 镜子 + 吊灯 + 窗帘
+    if (sid === 'paris') { // 壁炉 + 镜子 + 吊灯 + 窗帘
       add('fireplace', [Bx(.6, 0, 4.7, 2.6, 1.15, 5.14), Bx(.5, 1.15, 4.65, 2.7, 1.22, 5.14)], [246, 242, 232], { tip: H.tips.floor });
       add('fireplace', [quad([1.0, .1, 4.69], [2.2, .1, 4.69], [2.2, .9, 4.69], [1.0, .9, 4.69], [0, 0, -1], [30, 24, 22])], [30, 24, 22], { solid: false, pick: false, zb: -.2 });
       add('mirror', [quad([.9, 1.4, 5.13], [2.3, 1.4, 5.13], [2.3, 2.4, 5.13], [.9, 2.4, 5.13], [0, 0, -1], [170, 205, 225])], [170, 205, 225], { solid: false, pick: false, glow: .2, zb: -.2 });
@@ -171,23 +171,23 @@
       [[1.4, 1.3], [4.7, 1.3]].forEach(([x, w]) => (add('curtain', [Bx(x - .15, .1, .07, x + .15, 2.55, .22)], [120, 140, 170], { solid: false }), addCol(x - .15, .07, x + .15, .22)));
     }
     // ---- 餐厅 ----
-    if (cid === 'shanghai') { add('rtable', [Cy(7.75, .68, 2.4, .9, .06, 16), Cy(7.75, 0, 2.4, .1, .68, 8)], wood, {}); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; put('chair', [chair()], wood, 7.75 + Math.sin(a) * 1.15, 2.4 + Math.cos(a) * 1.15, a + Math.PI, {}); } }
+    if (sid === 'shanghai') { add('rtable', [Cy(7.75, .68, 2.4, .9, .06, 16), Cy(7.75, 0, 2.4, .1, .68, 8)], wood, {}); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; put('chair', [chair()], wood, 7.75 + Math.sin(a) * 1.15, 2.4 + Math.cos(a) * 1.15, a + Math.PI, {}); } }
     else { put('dtable', [tbl(1.7, .9, .76)], wood, 7.75, 2.4, 0); [[-.5, -.8, 0], [.5, -.8, 0], [-.5, .8, Math.PI], [.5, .8, Math.PI]].forEach(([dx, dz, f]) => put('chair', [chair()], wood, 7.75 + dx, 2.4 + dz, f)); put('chair', [chair()], wood, 6.75, 2.4, -Math.PI / 2 + Math.PI); put('chair', [chair()], wood, 8.75, 2.4, Math.PI / 2 + Math.PI); }
     put('side', [Bx(-.7, 0, -.22, .7, .85, .22)], wood, 7.6, .35, 0);
     // ---- 厨房 ----
-    const cab = cid === 'newyork' ? [90, 96, 104] : cid === 'paris' ? [232, 236, 240] : cid === 'tokyo' ? [244, 240, 232] : [236, 226, 206];
+    const cab = sid === 'newyork' ? [90, 96, 104] : sid === 'paris' ? [232, 236, 240] : sid === 'tokyo' ? [244, 240, 232] : [236, 226, 206];
     add('cab', [Bx(9.7, 0, .06, 13.0, .88, .66)], cab, {}); add('top', [Bx(9.7, .88, .06, 13.0, .92, .7)], [70, 72, 78], { solid: false });
     add('ucab', [Bx(12.68, 1.5, .06, 13.15, 2.3, .4), Bx(13.2, 1.95, .06, 13.88, 2.5, .6)], cab, { solid: false }); add('hood', [Bx(9.9, 1.65, .06, 10.9, 2.1, .5)], [180, 184, 190], { solid: false });
     add('burner', [Cy(10.2, .92, .36, .13, .012), Cy(10.6, .92, .36, .13, .012)], [20, 20, 22], { solid: false });
     add('sink', [Bx(11.5, .9, .15, 12.4, .93, .6)], [190, 196, 204], { solid: false }); add('tap', [Cy(11.95, .93, .12, .02, .25, 6)], [200, 200, 204], { solid: false });
     add('fridge', [Bx(13.2, 0, .1, 13.88, 1.85, .8)], [226, 230, 234], {}); add('fridge', [Bx(13.17, 1.0, .65, 13.2, 1.5, .7)], [120, 124, 130], { solid: false });
     add('island', [Bx(10.6, 0, 2.3, 12.6, .88, 3.1)], cab, {}); add('itop', [Bx(10.5, .88, 2.2, 12.7, .93, 3.2)], [90, 80, 72], { solid: false });
-    if (cid === 'tokyo') add('ricecooker', [Cy(10.85, .93, 2.6, .13, .22, 10)], [240, 240, 240], { solid: false });
-    if (cid === 'newyork') [[11.0, 3.6], [11.6, 3.6], [12.2, 3.6]].forEach(([x, z]) => add('stool', [Cy(x, 0, z, .16, .65, 8, .1)], [60, 60, 64], {}));
-    if (cid === 'shanghai') add('wok', [Sp(10.6, .96, .36, .16, .06, .16, 8)], [30, 30, 34], { solid: false });
+    if (sid === 'tokyo') add('ricecooker', [Cy(10.85, .93, 2.6, .13, .22, 10)], [240, 240, 240], { solid: false });
+    if (sid === 'newyork') [[11.0, 3.6], [11.6, 3.6], [12.2, 3.6]].forEach(([x, z]) => add('stool', [Cy(x, 0, z, .16, .65, 8, .1)], [60, 60, 64], {}));
+    if (sid === 'shanghai') add('wok', [Sp(10.6, .96, .36, .16, .06, .16, 8)], [30, 30, 34], { solid: false });
     // ---- 卧室 ----
-    const linen = cid === 'shanghai' ? [200, 40, 44] : cid === 'paris' ? [110, 130, 165] : cid === 'newyork' ? [130, 130, 136] : [236, 236, 230];
-    if (cid === 'tokyo') { addCol(.5, 8.0, 1.9, 10); add('futon', [Bx(.5, .02, 8.0, 1.9, .16, 10)], [244, 244, 240], { solid: false, tip: H.tips.bed }); add('futon', [Bx(.5, .16, 8.9, 1.9, .2, 10)], [90, 110, 150], { solid: false }); add('pillow', [Bx(.7, .16, 9.5, 1.7, .26, 9.95)], [250, 250, 250], { solid: false });
+    const linen = sid === 'shanghai' ? [200, 40, 44] : sid === 'paris' ? [110, 130, 165] : sid === 'newyork' ? [130, 130, 136] : [236, 236, 230];
+    if (sid === 'tokyo') { addCol(.5, 8.0, 1.9, 10); add('futon', [Bx(.5, .02, 8.0, 1.9, .16, 10)], [244, 244, 240], { solid: false, tip: H.tips.bed }); add('futon', [Bx(.5, .16, 8.9, 1.9, .2, 10)], [90, 110, 150], { solid: false }); add('pillow', [Bx(.7, .16, 9.5, 1.7, .26, 9.95)], [250, 250, 250], { solid: false });
       add('closet', [Bx(3.6, 0, 7.0, 4.08, 2.1, 9.0)], [236, 226, 200], { tip: H.tips.floor }); add('closet', [Bx(3.55, .05, 7.05, 3.6, 2.05, 8.0), Bx(3.55, .05, 8.05, 3.6, 2.05, 8.95)], [200, 170, 130], { solid: false }); }
     else bed(1.15, 9.0, 0, wood, [250, 250, 248], linen, [255, 255, 255]);
     if (cid !== 'tokyo') { put('night', [Bx(-.2, 0, -.2, .2, .5, .2)], wood, 2.1, 9.7, 0); add('wardrobe', [Bx(3.55, 0, 7.0, 4.08, 2.1, 8.8)], wood, {}); }
@@ -209,35 +209,49 @@
   // ---------- 窗外 ----------
   function scenery() {
     let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, sc = { solid: false, pick: false, zb: 800, scen: 1 };
-    add('ground', [quad([-300, -.05, -300], [300, -.05, -300], [300, -.05, 300], [-300, -.05, 300], [0, 1, 0])], cid === 'paris' ? [150, 150, 140] : [112, 116, 118], { ...sc, zb: 900 });
-    for (let i = 0; i < 46; i++) { const a = rnd() * 6.283, d = 34 + rnd() * 80, x = 7 + Math.cos(a) * d, z = 5 + Math.sin(a) * d, w = 10 + rnd() * 16, h = (cid === 'paris' ? 18 : cid === 'tokyo' ? 22 : 28) + rnd() * (cid === 'newyork' ? 90 : 36); const g = 150 + rnd() * 70; add('bld', [Bx(x - w / 2, 0, z - w / 2, x + w / 2, h, z + w / 2)], cid === 'paris' ? [g + 20, g + 10, g - 20] : [g, g, g + 8], sc); }
-    const L = (id, g, c) => add(id, g, c, { ...sc, zb: 700, landmark: 1 });
-    if (cid === 'tokyo') { L('ttw', [M3D.frustum(3, 0, -75, 22, 22, 60, 5, 5), M3D.frustum(3, 60, -75, 5, 5, 30, 1.2, 1.2), Cy(3, 90, -75, .3, 15, 4)], [220, 70, 40]); }
-    if (cid === 'shanghai') { L('pearl', [Cy(4, 0, -80, 3, 90, 10), Sp(4, 70, -80, 9, 9, 9, 12), Sp(4, 105, -80, 5, 5, 5, 10), Cy(4, 110, -80, .5, 40, 4)], [200, 190, 200]); L('shtw', [M3D.frustum(-28, 0, -85, 18, 18, 110, 8, 8)], [150, 180, 200]); }
-    if (cid === 'newyork') { L('esb', [Bx(-6, 0, -90, 14, 150, -70), Bx(-3, 150, -87, 11, 220, -73), Bx(0, 220, -84, 8, 280, -76), M3D.frustum(4, 280, -80, 4, 4, 40, .5, .5)], [196, 192, 184]); }
-    if (cid === 'paris') { L('eif', [M3D.frustum(3, 0, -90, 50, 50, 45, 18, 18), M3D.frustum(3, 45, -90, 18, 18, 55, 6, 6), M3D.frustum(3, 100, -90, 6, 6, 60, 1, 1)], [110, 96, 82]); }
+    add('ground', [quad([-300, -.05, -300], [300, -.05, -300], [300, -.05, 300], [-300, -.05, 300], [0, 1, 0])], sid === 'paris' ? [150, 150, 140] : [112, 116, 118], { ...sc, zb: 900 });
+    // 北窗正对地标,中间不放普通楼房;有水面、城墙的城市整个北侧都不放
+    const open = { hangzhou: 1, dalian: 1, amsterdam: 1, datong: 1, cambridge: 1, kyoto: 1 }[cid], low = { amsterdam: 1, cambridge: 1, kyoto: 1, datong: 1 }[cid], euro = sid === 'paris';
+    for (let i = 0; i < 46; i++) { const a = rnd() * 6.283, d = 34 + rnd() * 80, x = 7 + Math.cos(a) * d, z = 5 + Math.sin(a) * d, w = 10 + rnd() * 16, h = (low ? 8 : euro ? 18 : sid === 'tokyo' ? 22 : 28) + rnd() * (low ? 8 : cid === 'newyork' ? 90 : 36), g = 150 + rnd() * 70; if (z < -8 && (open || (x > -24 && x < 32))) continue; add('bld', [Bx(x - w / 2, 0, z - w / 2, x + w / 2, h, z + w / 2)], euro ? [g + 20, g + 10, g - 20] : [g, g, g + 8], sc); }
+    const L = (id, g, c) => add(id, g, c, { ...sc, zb: 700, landmark: 1 }), water = (z1, z2, c) => add('sea', [quad([-300, -.03, z1], [300, -.03, z1], [300, -.03, z2], [-300, -.03, z2], [0, 1, 0])], c, { ...sc, zb: 850 }), F = M3D.frustum;
+    const tiers = (x, z, n, r, h, k, body, roof, sq) => { const B = [], T2 = []; for (let i = 0; i < n; i++) { const q = r * (1 - i * k), y = i * h; B.push(sq ? Bx(x - q, y, z - q, x + q, y + h * .72, z + q) : Cy(x, y, z, q, h * .72, 8)); T2.push(sq ? F(x, y + h * .68, z, q * 3.1, q * 3.1, h * .34, q * 1.7, q * 1.7) : M3D.cyl([x, y + h * .68, z], [x, y + h, z], q * 1.45, q * .8, 8)); } T2.push(Cy(x, n * h, z, .25, h * 1.1, 5)); L('pagoda', B, body); L('proof', T2, roof); };
+    const SC = {
+      tokyo() { L('ttw', [F(3, 0, -75, 22, 22, 60, 5, 5), F(3, 60, -75, 5, 5, 30, 1.2, 1.2), Cy(3, 90, -75, .3, 15, 4)], [220, 70, 40]); },
+      kyoto() { tiers(2, -60, 5, 5.2, 7, .09, [150, 92, 62], [74, 78, 84], true); for (let i = 0; i < 9; i++) L('tree', [Sp(-30 + i * 8, 4, -40 - (i % 3) * 5, 4, 5, 4, 7)], i % 2 ? [190, 84, 60] : [84, 130, 78]); },
+      shanghai() { L('pearl', [Cy(4, 0, -80, 3, 90, 10), Sp(4, 70, -80, 9, 9, 9, 12), Sp(4, 105, -80, 5, 5, 5, 10), Cy(4, 110, -80, .5, 40, 4)], [200, 190, 200]); L('shtw', [F(-28, 0, -85, 18, 18, 110, 8, 8)], [150, 180, 200]); },
+      chengdu() { L('panda', [Cy(4, 0, -85, 4.6, 104, 12, 2.6), Cy(4, 100, -85, 5, 5, 14, 10), Cy(4, 105, -85, 10, 7, 14), Cy(4, 112, -85, 10, 6, 14, 4), Cy(4, 118, -85, 1.3, 46, 6, .3)], [196, 202, 212]); L('twin', [F(-30, 0, -90, 16, 16, 74, 13, 13), F(-50, 0, -92, 16, 16, 74, 13, 13)], [140, 170, 196]); },
+      hangzhou() { water(-14, -120, [110, 160, 172]); L('hill', [Sp(-40, -6, -130, 60, 26, 16, 12), Sp(40, -8, -135, 70, 34, 16, 12)], [98, 132, 104]); tiers(6, -92, 5, 7, 8, .1, [188, 132, 78], [84, 66, 58]); },
+      datong() { L('citywall', [Bx(-120, 0, -66, 120, 14, -56), ...Array.from({ length: 48 }, (_, i) => Bx(-119 + i * 5, 14, -57.5, -116 + i * 5, 16, -56))], [150, 134, 112]); L('gate', [Bx(-9, 14, -66, 17, 22, -57), Bx(-6, 25, -65, 14, 31, -58)], [150, 62, 48]); L('groof', [F(4, 22, -61.5, 34, 16, 4, 20, 8), F(4, 31, -61.5, 30, 14, 6, 14, 1)], [84, 96, 92]); },
+      dalian() { water(-16, -300, [66, 126, 172]); L('light', [Cy(8, 0, -62, 3.2, 24, 12, 2.2)], [240, 240, 236]); L('lcap', [Cy(8, 24, -62, 2.8, 4, 12), Cy(8, 28, -62, 3, 3, 12, .2), Cy(8, 9, -62, 2.95, 4, 12, 2.8)], [204, 60, 50]); L('isle', [Sp(-46, -5, -140, 40, 16, 14, 10)], [104, 134, 110]); },
+      amsterdam() { water(-12, -26, [86, 112, 116]); const C = [[150, 70, 54], [92, 66, 56], [186, 150, 104], [70, 84, 92], [168, 96, 70]]; for (let i = -6; i < 8; i++) { const x = i * 7, h = 13 + (i * i) % 5; L('canalh', [Bx(x, 0, -38, x + 6.6, h, -30), Bx(x + 1.3, h, -38, x + 5.3, h + 2.2, -30), Bx(x + 2.4, h + 2.2, -38, x + 4.2, h + 3.8, -30)], C[(i + 6) % 5]); L('cwin', [].concat(...[2, 6, 10].map(y => [1, 3, 5].map(k => quad([x + k - .5, y, -29.9], [x + k + .7, y, -29.9], [x + k + .7, y + 2.2, -29.9], [x + k - .5, y + 2.2, -29.9], [0, 0, 1])))), [236, 232, 220]); } L('mill', [Cy(-30, 0, -90, 9, 34, 8, 5.5), Cy(-30, 34, -90, 5.8, 5, 8, 2)], [110, 84, 62]); L('sail', [0, 1, 2, 3].map(k => { const a = .6 + k * Math.PI / 2, c = Math.cos(a), n = Math.sin(a); return obox([-30 + c * 11, 36 + n * 11, -83], [c * 11, n * 11, 0], [-n * 1.5, c * 1.5, 0], [0, 0, .2]); }), [226, 216, 196]); },
+      london() { L('ben', [Bx(-1, 0, -84, 9, 62, -74), Bx(-2, 62, -85, 10, 76, -73)], [196, 168, 116]); L('bface', [M3D.cyl([4, 69, -73], [4, 69, -72.8], 4.4, 4.4, 20)], [246, 244, 230]); L('bspire', [F(4, 76, -79, 11, 11, 18, 1, 1)], [92, 100, 104]); L('parl', [Bx(12, 0, -86, 90, 26, -74), ...Array.from({ length: 10 }, (_, i) => F(16 + i * 8, 26, -75, 2, 2, 8, .3, .3))], [188, 162, 118]); },
+      cambridge() { L('lawn', [quad([-80, -.02, -14], [90, -.02, -14], [90, -.02, -47], [-80, -.02, -47], [0, 1, 0])], [104, 156, 84]); L('chapel', [Bx(-22, 0, -62, 26, 20, -48), F(2, 20, -55, 48, 14, 5, 46, 1), ...[[-22, -48], [26, -48], [-22, -62], [26, -62]].map(([x, z]) => Cy(x, 0, z, 1.6, 30, 8)), ...[[-22, -48], [26, -48]].map(([x, z]) => Cy(x, 30, z, 1.8, 6, 8, .2)), ...Array.from({ length: 9 }, (_, i) => Bx(-17 + i * 5 - .5, 0, -48, -17 + i * 5 + .5, 23, -46.6))], [214, 200, 168]); L('cgl', Array.from({ length: 8 }, (_, i) => quad([-15.9 + i * 5, 5, -47.9], [-12.6 + i * 5, 5, -47.9], [-12.6 + i * 5, 17, -47.9], [-15.9 + i * 5, 17, -47.9], [0, 0, 1])), [92, 110, 140]); },
+      newyork() { L('esb', [Bx(-6, 0, -90, 14, 150, -70), Bx(-3, 150, -87, 11, 220, -73), Bx(0, 220, -84, 8, 280, -76), F(4, 280, -80, 4, 4, 40, .5, .5)], [196, 192, 184]); },
+      paris() { L('eif', [F(3, 0, -90, 50, 50, 45, 18, 18), F(3, 45, -90, 18, 18, 55, 6, 6), F(3, 100, -90, 6, 6, 60, 1, 1)], [110, 96, 82]); }
+    };
+    if (SC[cid]) SC[cid]();
   }
 
   // ---------- 构建 ----------
   function build(id) {
-    cid = id; H = HOMES[id]; parts = []; cols = []; IN.pianoParts = null;
+    cid = id; H = HOMES[id]; sid = H.style; parts = []; cols = []; IN.pianoParts = null;
     floors(); furnish(); scenery();
     const wc = H.wall, win = (a, b) => [a, b, 'win'];
-    const wideN = cid === 'newyork' ? [[1.0, 5.0, 'win'], [7, 9, 'win'], [11, 12.6, 'win']] : [win(1.5, 4.5), win(7, 8.8), win(11, 12.6)];
+    const wideN = sid === 'newyork' ? [[1.0, 5.0, 'win'], [7, 9, 'win'], [11, 12.6, 'win']] : [win(1.5, 4.5), win(7, 8.8), win(11, 12.6)];
     wall('x', 0, 0, 14, wideN, wc); wall('x', 10, 0, 14, [win(2.6, 3.6), win(6.6, 7.8), win(9.0, 10.8)], wc);
     wall('z', 0, 0, 10, [], wc); wall('z', 14, 0, 10, [win(5.4, 6.2), win(7.6, 8.6)], wc);
     wall('x', 5.2, 0, 14, [[4.6, 5.8, 'arch'], [7.2, 8.8, 'arch'], [11, 12.2, 'door']], wc);
     wall('x', 6.4, 0, 14, [[1.6, 2.6, 'door'], [5.6, 6.6, 'door'], [9.4, 10.4, 'door'], [12.5, 13.5, 'door']], wc);
     wall('z', 4.2, 6.4, 10, [], wc); wall('z', 8.2, 6.4, 10, [], wc); wall('z', 11.6, 6.4, 10, [], wc); wall('z', 9.5, 0, 5.2, [[1.5, 3.7, 'arch']], wc);
     avatar = add('avatar', [[]], [214, 70, 70], { solid: false, pick: false, ghost: 1 }); shadow = add('shadow', [[]], [0, 0, 0], { solid: false, pick: false, ghost: 1, alpha: .28 });
-    if (IN.buildPlay) IN.buildPlay();
+    if (IN.buildPlay) IN.buildPlay(); if (IN.buildRobots) IN.buildRobots();
     updateSky();
     cam.pos = [4.4, 1.6, 2.3]; cam.yaw = -Math.PI / 2; cam.pitch = -0.1; { const q = freeNear(cam.pos[0], cam.pos[2]); cam.pos[0] = q[0]; cam.pos[2] = q[1]; } body.yaw = cam.yaw;
     ui();
   }
 
   // ---------- 昼夜 ----------
-  const tzHour = () => { try { const p = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', minute: 'numeric', hour12: false, timeZone: CITIES.find(c => c[0] === cid)[2] }).formatToParts(new Date()); return +p.find(x => x.type === 'hour').value % 24 + +p.find(x => x.type === 'minute').value / 60; } catch (e) { return 12; } };
+  const tzHour = () => { try { const p = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', minute: 'numeric', hour12: false, timeZone: H.tz }).formatToParts(new Date()); return +p.find(x => x.type === 'hour').value % 24 + +p.find(x => x.type === 'minute').value / 60; } catch (e) { return 12; } };
   function updateSky() {
     const h = tzHour(); night = sky === 'night' || (sky === 'live' && (h < 6 || h >= 18.5));
     parts.forEach(p => {
@@ -254,10 +268,18 @@
   const MOODS = ['auto', 'smile', 'happy', 'wow', 'sad', 'sleepy'], MICON = { auto: '🎭', smile: '🙂', happy: '😄', wow: '😮', sad: '😢', sleepy: '😪' }; let mood = 'auto';
   const HEAD = 1.42;
   // 镜头碰撞:从头部朝镜头方向发 5 条射线,碰到墙或家具就停在前面(不再穿进去)
-  const camOK = p => !p.ghost && !p.scen;
+  const camOK = p => !p.ghost && !p.scen && !p.robot;
   function reach(o, d, r, u, far) { let m = far; [[0, 0], [.13, .09], [-.13, .09], [.13, -.09], [-.13, -.09]].forEach(([a, b]) => { const e = M3D.norm([0, 1, 2].map(i => d[i] * far + r[i] * a + u[i] * b)), h = GL3D.ray(parts, o, e, far + .15, camOK); if (h) m = Math.min(m, h.t - .12); }); return Math.max(.05, m); }
   const orbit = (yaw, pitch) => ({ yaw, pitch, b: M3D.camBasis({ yaw, pitch }) });
+  /** 机器人视角:第一人称从面罩往外看,跟拍在身后,正面在脸前;拖动画面可以左右看 */
+  function robotCam(R) {
+    const hy = (R.cur ? R.cur.hipsY : .76) + .62, yaw0 = R.h + (R.cur ? R.cur.headY : 0) + R.look[0];
+    if (view === 'first') return { pos: [R.x + Math.sin(yaw0) * .06, hy, R.z + Math.cos(yaw0) * .06], yaw: yaw0, pitch: Math.max(-1.2, Math.min(1, -(R.cur ? R.cur.head : 0) * .7 + R.look[1])), fov: cam.fov, near: cam.near };
+    const front = view === 'front', yaw = R.h + R.look[0] + (front ? Math.PI : 0), o = [R.x, hy + .05, R.z], q = orbit(yaw, Math.max(-1.2, Math.min(.9, R.look[1] - (front ? .05 : .3)))), d = reach(o, q.b.fwd.map(v => -v), q.b.right, q.b.up, front ? 1.5 : 2.3);
+    return { pos: o.map((v, i) => v - q.b.fwd[i] * d), yaw: q.yaw, pitch: q.pitch, fov: cam.fov, near: cam.near };
+  }
   function renderCam(dt) {
+    const R = IN.robots[IN.viewer]; if (R && mode === 'walk') { avatar.visible = shadow.visible = true; return robotCam(R); }
     if (view === 'first' || mode !== 'walk') { avatar.visible = shadow.visible = false; return cam; }
     const o = [cam.pos[0], view === 'front' ? HEAD - .1 : HEAD - .17, cam.pos[2]], yaw = view === 'front' ? cam.yaw + Math.PI : cam.yaw, far = view === 'front' ? 1.25 : 2.4, base = Math.max(-1.25, Math.min(.9, cam.pitch - (view === 'front' ? 0 : .08)));
     const at = el => { const q = orbit(yaw, Math.max(-1.3, base - el)); return [q, reach(o, q.b.fwd.map(v => -v), q.b.right, q.b.up, far)]; };
@@ -278,17 +300,28 @@
     if (p) { const dx = p[0] - cam.pos[0], dz = p[2] - cam.pos[2], d = Math.hypot(dx, dz), a = wrap(Math.atan2(dx, dz) - b.yaw); if (d < 3 && Math.abs(a) < 1.7) { look = [Math.max(-1, Math.min(1, a / 1.1)), Math.max(-1, Math.min(1, (p[1] - 1.4) / d))]; if (d < 2.2) m = 'happy'; } }
     b.still = moving || m === 'happy' ? 0 : (b.still || 0) + dt; if (b.still > 25) m = 'sleepy'; if (b.bump > 0) m = 'wow';
     b.lk = b.lk || [0, 0]; b.lk = b.lk.map((v, i) => v + (look[i] - v) * Math.min(1, dt * 5));
-    avatar.faces = AVATAR.build({ x: cam.pos[0], z: cam.pos[2], yaw: b.yaw, phase: b.ph, speed: b.sp, t: b.t, look: b.lk, mood: mood === 'auto' ? m : mood, blink: b.blink < 0 ? 1 - Math.abs(b.blink + .08) / .08 : 0, fit: OUTFIT[cid] });
-    const x = cam.pos[0], z = cam.pos[2], y = cid === 'tokyo' ? .016 : .014; shadow.faces = [{ v: Array.from({ length: 18 }, (_, i) => [x + Math.cos(i / 18 * 6.2832) * .24, y, z + Math.sin(i / 18 * 6.2832) * .24]), n: [0, 1, 0], c: [x, y, z] }];
+    avatar.faces = AVATAR.build({ x: cam.pos[0], z: cam.pos[2], yaw: b.yaw, phase: b.ph, speed: b.sp, t: b.t, look: b.lk, mood: mood === 'auto' ? m : mood, blink: b.blink < 0 ? 1 - Math.abs(b.blink + .08) / .08 : 0, fit: OUTFIT[sid] });
+    const x = cam.pos[0], z = cam.pos[2], y = sid === 'tokyo' ? .016 : .014; shadow.faces = [{ v: Array.from({ length: 18 }, (_, i) => [x + Math.cos(i / 18 * 6.2832) * .24, y, z + Math.sin(i / 18 * 6.2832) * .24]), n: [0, 1, 0], c: [x, y, z] }];
+  }
+  /** 镜头到机器人之间有没有墙(隔着墙不显示名字) */
+  const clear = (a, b) => { const v = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...v); return !GL3D.ray(parts, a, v.map(x => x / l), l - .3, p => p.id === 'wall'); };
+  /** 机器人说的话:自动换行的气泡,(x, y) 是下边中点 */
+  function bubbleAt(s, x, y, d) {
+    ctx.font = (13.5 * d) + 'px system-ui,sans-serif'; const max = Math.min(260 * d, cv.width * .6), lines = []; let l = '';
+    for (const w of s.match(/[a-zà-ÿ'’0-9.,!?;:-]+\s*|[^]/gi) || []) { if (ctx.measureText(l + w).width > max && l) { lines.push(l); l = ''; if (lines.length === 4) { lines[3] += '…'; break; } } l += w; } if (lines.length < 4 && l) lines.push(l);
+    const w = Math.max(...lines.map(t => ctx.measureText(t).width)) + 18 * d, h = lines.length * 18 * d + 10 * d, x1 = Math.max(4 * d, Math.min(cv.width - w - 4 * d, x - w / 2)), y1 = Math.max(4 * d, y - h);
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1e3fb0'; ctx.lineWidth = 2 * d; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x1, y1, w, h, 10 * d); else ctx.rect(x1, y1, w, h); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#123'; lines.forEach((t, i) => ctx.fillText(t, x1 + w / 2, y1 + (i + 1) * 18 * d)); ctx.font = (13 * d) + 'px system-ui,sans-serif';
   }
   function drawLabels(rc) {
     if (GLR) ctx.clearRect(0, 0, ov.width, ov.height); if (mode !== 'walk') return;
     const W = cv.width, Hh = cv.height, f = Hh / 2 / Math.tan(rc.fov / 2), { fwd, right, up } = M3D.camBasis(rc), d = cv.width / innerWidth;
     ctx.font = (13 * d) + 'px system-ui,sans-serif'; ctx.textAlign = 'center';
     const items = [[IN.lapPos, T('lapName')], [IN.pianoPos, T('pnoName')], [IN.bird && IN.bird.pos.map((v, i) => i === 1 ? v + .45 : v), T('birdName')]];
-    items.forEach(([p, s]) => { if (!p) return; const q = [p[0] - rc.pos[0], p[1] - rc.pos[1], p[2] - rc.pos[2]], z = q[0] * fwd[0] + q[1] * fwd[1] + q[2] * fwd[2]; if (z < .4 || Math.hypot(q[0], q[2]) > 9 || roomAt(p[0], p[2]) !== roomAt(cam.pos[0], cam.pos[2])) return;
+    IN.robots.forEach((R, i) => { if (IN.viewer === i && view === 'first') return; const hy = (R.cur ? R.cur.hipsY : .76) + .9; if (R.bubbleT > 0 && R.bubble) items.push([[R.x, hy + .1, R.z], R.bubble, 'say']); items.push([[R.x, hy, R.z], '🤖 ' + Robots.name(R.no, LANG), 'bot']); });
+    items.forEach(([p, s, kind]) => { if (!p) return; const q = [p[0] - rc.pos[0], p[1] - rc.pos[1], p[2] - rc.pos[2]], z = q[0] * fwd[0] + q[1] * fwd[1] + q[2] * fwd[2]; if (z < .4 || Math.hypot(q[0], q[2]) > 9 || !kind && roomAt(p[0], p[2]) !== roomAt(rc.pos[0], rc.pos[2])) return; if (kind && !clear(rc.pos, p)) return;
       const x = W / 2 + (q[0] * right[0] + q[1] * right[1] + q[2] * right[2]) / z * f, y = Hh / 2 - (q[0] * up[0] + q[1] * up[1] + q[2] * up[2]) / z * f, tw = ctx.measureText(s).width + 12 * d;
-      ctx.fillStyle = '#fffd'; ctx.fillRect(x - tw / 2, y - 18 * d, tw, 20 * d); ctx.fillStyle = '#1b2440'; ctx.fillText(s, x, y - 4 * d); });
+      if (kind === 'say') { bubbleAt(s, x, y - 24 * d, d); return; }
+      ctx.fillStyle = kind ? '#1e3fb0ee' : '#fffd'; ctx.fillRect(x - tw / 2, y - 18 * d, tw, 20 * d); ctx.fillStyle = kind ? '#fff' : '#1b2440'; ctx.fillText(s, x, y - 4 * d); });
   }
   // ---------- 平面图(点击瞬移)----------
   const mini = $('mini'), mctx = mini.getContext('2d'), MK = 20;
@@ -299,6 +332,7 @@
     Object.keys(R).forEach(k => { const r = R[k]; mctx.fillStyle = fillC[k]; mctx.fillRect(r[0] * MK, r[1] * MK, (r[2] - r[0]) * MK, (r[3] - r[1]) * MK); mctx.strokeStyle = '#556'; mctx.lineWidth = 1.5; mctx.strokeRect(r[0] * MK, r[1] * MK, (r[2] - r[0]) * MK, (r[3] - r[1]) * MK);
       if (k !== 'hall') { mctx.fillStyle = '#334'; mctx.fillText(P(IUI.room[k]), (r[0] + r[2]) / 2 * MK, (r[1] + r[3]) / 2 * MK - 6); } });
     mctx.font = '15px system-ui,sans-serif'; mctx.fillText('💻', 9.7 * MK, 9.4 * MK); if (IN.pianoPos) mctx.fillText('🎹', IN.pianoPos[0] * MK + 6, IN.pianoPos[2] * MK + 5); if (IN.bird) mctx.fillText('🐤', IN.bird.pos[0] * MK, IN.bird.pos[2] * MK + 5);
+    IN.robots.forEach(R => { mctx.fillStyle = R.on ? '#1e6fe0' : '#8a93a5'; mctx.beginPath(); mctx.arc(R.x * MK, R.z * MK, 8, 0, 7); mctx.fill(); mctx.fillStyle = '#fff'; mctx.font = 'bold 10px system-ui,sans-serif'; mctx.fillText(R.no || 'R', R.x * MK, R.z * MK + 3.5); });
     const x = cam.pos[0] * MK, y = cam.pos[2] * MK, a = cam.yaw; mctx.fillStyle = '#e0392e'; mctx.strokeStyle = '#fff'; mctx.lineWidth = 2; mctx.beginPath();
     mctx.moveTo(x + Math.sin(a) * 9, y + Math.cos(a) * 9); mctx.lineTo(x + Math.sin(a + 2.5) * 6, y + Math.cos(a + 2.5) * 6); mctx.lineTo(x + Math.sin(a - 2.5) * 6, y + Math.cos(a - 2.5) * 6); mctx.closePath(); mctx.fill(); mctx.stroke();
   }
@@ -331,7 +365,7 @@
 
   // ---------- 移动 ----------
   const BR = .27;   // 人的半径(肩宽 + 手臂)
-  const blocked = (x, z) => x < 0.34 || x > 13.66 || z < 0.34 || z > 9.66 || cols.some(b => x > b[0] - BR && x < b[2] + BR && z > b[1] - BR && z < b[3] + BR);
+  const blocked = (x, z) => x < 0.34 || x > 13.66 || z < 0.34 || z > 9.66 || cols.some(b => x > b[0] - BR && x < b[2] + BR && z > b[1] - BR && z < b[3] + BR) || IN.robots.some(R => { const d = Math.hypot(R.x - x, R.z - z); return d < .5 && d < Math.hypot(R.x - cam.pos[0], R.z - cam.pos[2]); });
   function step(dt) {
     if (fly || mode !== 'walk') moving = false;
     if (fly) {
@@ -342,6 +376,7 @@
       return;
     }
     if (mode !== 'walk') return;
+    const RB = IN.robots[IN.viewer]; if (RB) { const f = (keys.w || keys.ArrowUp || keys.fwd ? 1 : 0) - (keys.s || keys.ArrowDown || keys.back ? 1 : 0), t = (keys.d || keys.ArrowRight || keys.right ? 1 : 0) - (keys.a || keys.ArrowLeft || keys.left ? 1 : 0); moving = false; if (RB.task === 'manual') RB.drive(f, t, dt); else if (f && !RB.hinted) { RB.hinted = true; IN.remote(IN.viewer); } return; }
     const sp = (keys.Shift ? 4.5 : 2.0) * dt; let f = 0, s = 0, t = 0;
     if (keys.w || keys.ArrowUp || keys.fwd) f++; if (keys.s || keys.ArrowDown || keys.back) f--; if (keys.a) s--; if (keys.d) s++;
     if (keys.ArrowLeft || keys.left) t--; if (keys.ArrowRight || keys.right) t++;
@@ -358,20 +393,20 @@
   let toastT = 0;
   function toast(s, ms) { const c = $('card'); c.hidden = false; c.innerHTML = '<p style="margin:0">' + s + '</p>'; clearTimeout(toastT); toastT = setTimeout(() => c.hidden = true, ms || 4200); }
   function hud() {
-    $('hud').style.display = mode === 'walk' ? '' : 'none'; roomNow = roomAt(cam.pos[0], cam.pos[2]);
-    const cn = CITIES.find(c => c[0] === cid)[1];
+    $('hud').style.display = mode === 'walk' ? '' : 'none'; roomNow = roomAt(rcLast.pos[0], rcLast.pos[2]);
+    const cn = H.n;
     $('hud').innerHTML = '<b>' + P(cn) + ' · ' + P(IUI.room[roomNow]) + '</b><br>' + T('help') + (IN.audioOn ? '' : '<br>' + T('sound'));
   }
 
   // ---------- 输入 ----------
   let drag = null;
   cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; cv.setPointerCapture(e.pointerId); if (IN.unlock) IN.unlock(); });
-  cv.addEventListener('pointermove', e => { if (!drag || fly || mode === 'laptop') return; cam.yaw -= (e.clientX - drag.x) * 0.004; cam.pitch = Math.max(-1.3, Math.min(1.2, cam.pitch + (e.clientY - drag.y) * 0.004)); drag.x = e.clientX; drag.y = e.clientY; });
+  cv.addEventListener('pointermove', e => { if (!drag || fly || mode === 'laptop') return; const RB = mode === 'walk' && IN.robots[IN.viewer]; if (RB) { RB.dragging = true; RB.look[0] -= (e.clientX - drag.x) * .005; RB.look[1] = Math.max(-1, Math.min(1, RB.look[1] + (e.clientY - drag.y) * .004)); drag.x = e.clientX; drag.y = e.clientY; return; } cam.yaw -= (e.clientX - drag.x) * 0.004; cam.pitch = Math.max(-1.3, Math.min(1.2, cam.pitch + (e.clientY - drag.y) * 0.004)); drag.x = e.clientX; drag.y = e.clientY; });
   cv.addEventListener('pointerup', e => {
     if (drag && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) { const d = cv.width / innerWidth, p = (GLR || M3D).pick(e.clientX * d, e.clientY * d); if (p) onPick(p); }
-    drag = null;
+    drag = null; IN.robots.forEach(R => { R.dragging = false; });
   });
-  function onPick(p) { if (IN.onPick && IN.onPick(p)) return; if (p.tip) toast(P(p.tip)); }
+  function onPick(p) { if (p.robot) { IN.remote(p.robot - 1); return; } if (IN.onPick && IN.onPick(p)) return; if (p.tip) toast(P(p.tip)); }
   addEventListener('keydown', e => {
     if (IN.onKey && IN.onKey(e, true)) return;
     if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
@@ -381,29 +416,31 @@
   addEventListener('blur', () => Object.keys(keys).forEach(k => keys[k] = false));
   document.querySelectorAll('#touch button').forEach(b => { const on = e => { e.preventDefault(); keys[b.dataset.k] = true; }, off = () => { keys[b.dataset.k] = false; }; b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); });
 
+  IN.setViewer = i => { IN.viewer = i; const R = IN.robots[i]; if (R) { R.look = [0, 0]; if (!R.on) IN.toast(T('offHint').replace('{r}', Robots.name(R.no, LANG))); } camS.d = .6; ui(); };
   const nextView = () => { view = { third: 'front', front: 'first', first: 'third' }[view]; camS.d = .6; ui(); };
   // ---------- 界面 ----------
   function ui() {
     document.documentElement.lang = LANG; $('ttl').textContent = T('title'); $('back').textContent = T('back'); $('back').href = 'index.html#' + cid;
-    document.title = T('title') + ' · ' + P(CITIES.find(c => c[0] === cid)[1]);
+    document.title = T('title') + ' · ' + P(H.n);
     document.querySelectorAll('.langs button').forEach(b => b.classList.toggle('on', b.dataset.l === LANG));
-    $('cities').innerHTML = CITIES.map(c => `<button data-c="${c[0]}" class="${c[0] === cid ? 'on' : ''}">${P(c[1])}</button>`).join('');
-    $('cities').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.c === 'tokyo') { location.href = 'house.html?city=tokyo'; return; } if (IN.closeAll) IN.closeAll(); build(b.dataset.c); location.hash = b.dataset.c; });
-    $('skies').innerHTML = ['live', 'day', 'night'].map(k => `<button data-s="${k}" class="${k === sky ? 'on' : ''}">${T('sky' + k[0].toUpperCase() + k.slice(1))}</button>`).join('');
-    $('skies').querySelectorAll('button').forEach(b => b.onclick = () => { sky = b.dataset.s; updateSky(); ui(); });
+    $('cities').innerHTML = CITIES.map(c => `<option value="${c.id}"${c.id === cid ? ' selected' : ''}>🏙 ${P(c.n)}</option>`).join('');
+    $('cities').onchange = e => { const c = e.target.value; e.target.blur(); if (c === 'tokyo') { location.href = 'house.html?city=tokyo'; return; } if (IN.closeAll) IN.closeAll(); build(c); location.hash = c; };
+    $('skies').textContent = T('sky' + sky[0].toUpperCase() + sky.slice(1)); $('skies').onclick = () => { sky = { live: 'day', day: 'night', night: 'live' }[sky]; updateSky(); ui(); };
+    $('who').innerHTML = [T('me'), ...IN.robots.map(R => '🤖 ' + Robots.name(R.no, LANG))].map((n, i) => `<button data-i="${i - 1}" class="${i - 1 === IN.viewer ? 'on' : ''}">${n}</button>`).join('');
+    $('who').querySelectorAll('button').forEach(b => b.onclick = () => IN.setViewer(+b.dataset.i)); $('rmt0').textContent = T('remote'); $('rmt0').onclick = () => { $('rp').hidden ? IN.remote() : ($('rp').hidden = true); };
     $('vw').textContent = T({ third: 'view3', front: 'viewF', first: 'view1' }[view]); $('vw').onclick = nextView; $('md').textContent = MICON[mood] + ' ' + T('mood'); $('md').onclick = () => { mood = MOODS[(MOODS.indexOf(mood) + 1) % MOODS.length]; ui(); }; fillGoto();
     if (IN.uiPlay) IN.uiPlay();
   }
-  document.querySelectorAll('.langs button').forEach(b => b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('ts-lang', LANG); } catch (e) {} ui(); });
+  document.querySelectorAll('.langs button').forEach(b => b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('ts-lang', LANG); } catch (e) {} ui(); if (window.Voice || typeof Voice !== 'undefined') Voice.refresh(LANG); if (IN.robotPanel) IN.robotPanel(); });
 
   // ---------- 开始 ----------
-  Object.assign(IN, { debug: { blocked, renderCam, camS, setView: v => { view = v; } }, Bx, Cy, Sp, obox, tint, rotF, quad, add, put, addCol, FACE, WH, ui, hud, updateSky });
+  Object.assign(IN, { cv, debug: { blocked, renderCam, camS, setView: v => { view = v; } }, Bx, Cy, Sp, obox, tint, rotF, quad, add, put, addCol, FACE, WH, ui, hud, updateSky });
   addEventListener('load', () => {
     build(cid);
     let last = performance.now(), acc = 0;
     function loop(now) {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      step(dt); if (IN.tick) IN.tick(dt, now / 1000); frame(dt); if (IN.after) IN.after();
+      step(dt); if (IN.tick) IN.tick(dt, now / 1000); if (IN.tickRobots) IN.tickRobots(dt); frame(dt); if (IN.after) IN.after();
       acc += dt; if (acc > 0.4) { acc = 0; hud(); updateSky(); }
       requestAnimationFrame(loop);
     }
