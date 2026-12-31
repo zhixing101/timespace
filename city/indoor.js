@@ -121,10 +121,22 @@
   }
   function bookshelf(x, z, f, w, h) {
     put('shelf', [[Bx(-w / 2, 0, -.14, -w / 2 + .03, h, .14), Bx(w / 2 - .03, 0, -.14, w / 2, h, .14), Bx(-w / 2, 0, -.14, w / 2, .03, .14), Bx(-w / 2, h - .03, -.14, w / 2, h, .14), Bx(-w / 2, 0, -.14, w / 2, h, -.12), ...[1, 2, 3].map(r => Bx(-w / 2, .02 + r * (h - .1) / 4, -.14, w / 2, .05 + r * (h - .1) / 4, .14))]], H.wood, x, z, f);
-    const books = [], pal = [[200, 60, 60], [60, 110, 190], [230, 190, 70], [70, 150, 100], [150, 80, 170], [230, 130, 60]];
-    for (let r = 0; r < 4; r++) { let bx = -w / 2 + .05, i = r; while (bx < w / 2 - .09) { const bw = .03 + ((i * 7) % 3) * .012, bh = .22 + ((i * 5) % 4) * .03; books.push(tint(Bx(bx, .05 + r * (h - .1) / 4 + .0, -.1, bx + bw, .05 + r * (h - .1) / 4 + bh, .1), pal[(i * 3 + r) % pal.length])); bx += bw + .004; i++; } }
-    put('books', books, [200, 200, 200], x, z, f, { solid: false });
+    // 封面朝外摆:最上层文学名著,第二层名人传记,第三层当地企业,最下层其他书;点一本就拿下来看(js/bookshelf.js)
+    const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), th = FACE[f], L = CityBooks.of(cid), ROW = { lit: 3, bio: 2, biz: 1, home: 0 }; IN.shelfAt = { x, z, th, w, h }; IN.shelfBooks = [];
+    Object.keys(ROW).forEach(k => {
+      const bs = L.filter(b => b.k === k), gap = Math.min(.38, (w - .1) / Math.max(1, bs.length)), y = .055 + ROW[k] * (h - .1) / 4;
+      bs.forEach((b, i) => {
+        const cx = ((bs.length - 1) / 2 - i) * gap, bw = Math.min(.225, gap - .03), bh = .31, c = rgb(b.c), g = [tint(Bx(cx - bw / 2, y, .03, cx + bw / 2, y + bh, .062), c), tint(Bx(cx + bw / 2 - .016, y, .062, cx + bw / 2 + .001, y + bh, .0645), c.map(v => v * .72)), tint(Bx(cx - bw / 2 - .001, y + .003, .035, cx + bw / 2 - .003, y + bh + .001, .057), [240, 234, 220])];
+        const p = add('book', [rotF(flat(g), th, x, z)], c, { solid: false }); p.book = b; IN.shelfBooks.push({ p, b, f0: p.faces, at: [cx, y + bh / 2, .066], bw, bh });
+      });
+      if (!bs.length) { const pal = [[200, 60, 60], [60, 110, 190], [230, 190, 70], [70, 150, 100], [150, 80, 170], [230, 130, 60]], o = []; let bx = -w / 2 + .05, i = 1; while (bx < w / 2 - .09) { const t = .03 + ((i * 7) % 3) * .012, bh = .22 + ((i * 5) % 4) * .03; o.push(tint(Bx(bx, y, -.1, bx + t, y + bh, .1), pal[(i * 3) % 6])); bx += t + .004; i++; } put('books', o, [200, 200, 200], x, z, f, { solid: false }); }
+    });
   }
+  /** 把一本书从书架上抽出来一点('look')、拿走('gone')或放回('') */
+  IN.bookState = (b, st) => { const o = IN.shelfBooks.find(q => q.b === b); if (!o) return; const d = [Math.sin(IN.shelfAt.th) * .16, Math.cos(IN.shelfAt.th) * .16]; o.st = st; o.p.visible = st !== 'gone'; o.p.faces = st === 'look' ? o.f0.map(q => ({ ...q, v: q.v.map(v => [v[0] + d[0], v[1] + .02, v[2] + d[1]]) })) : o.f0; };
+  IN.openShelf = b => {
+    Bookshelf.open({ city: cid, name: P(H.n), ui: LANG, onTake: x => IN.bookState(x, 'look'), onBack: x => IN.bookState(x, ''), robots: IN.robots.map((R, i) => ({ name: Robots.name(R.no, LANG), read: x => IN.readRobot(i, x) })) }); if (b) Bookshelf.show(b);
+  };
   function plant(x, z, h) { add('plant', [Cy(x, 0, z, .17, .3, 8, .12)], [170, 100, 70], {}); add('leaf', [Sp(x, .3 + h * .55, z, .32, h * .45, .32, 8)], [60, 130, 70], { solid: false }); addCol(x - .24, z - .24, x + .24, z + .24); }
   function lamp(x, y, z, r, big) { add('lamp', [Sp(x, y, z, r, r * .6, r, 8)], [255, 244, 200], { solid: false, pick: false, glow: 0.35, lamp: 1 }); }
 
@@ -312,9 +324,20 @@
     const w = Math.max(...lines.map(t => ctx.measureText(t).width)) + 18 * d, h = lines.length * 18 * d + 10 * d, x1 = Math.max(4 * d, Math.min(cv.width - w - 4 * d, x - w / 2)), y1 = Math.max(4 * d, y - h);
     ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1e3fb0'; ctx.lineWidth = 2 * d; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x1, y1, w, h, 10 * d); else ctx.rect(x1, y1, w, h); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#123'; lines.forEach((t, i) => ctx.fillText(t, x1 + w / 2, y1 + (i + 1) * 18 * d)); ctx.font = (13 * d) + 'px system-ui,sans-serif';
   }
+  /** 走近书架时,把书名写在封面上、类别写在隔板上 */
+  function drawBooks(rc, f) {
+    const S = IN.shelfAt; if (!S) return; const c = Math.cos(S.th), n = Math.sin(S.th), W3 = q => [q[0] * c + q[2] * n + S.x, q[1], -q[0] * n + q[2] * c + S.z], D = Math.hypot(rc.pos[0] - S.x, rc.pos[2] - S.z); if (D > 3.4 || roomAt(rc.pos[0], rc.pos[2]) !== 'study' || (n * (rc.pos[0] - S.x) + c * (rc.pos[2] - S.z)) / D < .5) return;
+    const B = M3D.camBasis(rc), pr = p => { const q = p.map((v, i) => v - rc.pos[i]), dt = a => q[0] * a[0] + q[1] * a[1] + q[2] * a[2], z = dt(B.fwd); return z > .2 && [cv.width / 2 + dt(B.right) / z * f, cv.height / 2 - dt(B.up) / z * f, z]; }, see = (p, me) => { const v = p.map((x, i) => x - rc.pos[i]), l = Math.hypot(...v); return !GL3D.ray(parts, rc.pos, v.map(x => x / l), l - .04, q => q !== me && q.id !== 'shadow' && q.alpha >= 1); };
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    IN.shelfBooks.forEach(o => { if (o.st) return; const w = W3(o.at), q = pr(w); if (!q || !see(w, o.p)) return; const k = f / q[2], t = CityBooks.title(o.b, LANG), latin = /^[\x00-\u024f’\s]+$/.test(t.replace(/[((].*/, '')), fs = k * (latin ? .023 : .034), max = k * (o.bw - .034); if (fs < 5) return; ctx.font = `bold ${fs}px system-ui,sans-serif`; ctx.fillStyle = o.b.f;
+      const ws = latin ? t.match(/\S+\s*/g) : [...t.replace(/[((].*$/, '')], ln = []; let l = ''; for (const x of ws) { if (l && ctx.measureText(l + x).width > max) { ln.push(l); l = ''; } l += x; } ln.push(l); const m = ln.slice(0, latin ? 7 : 6); m.forEach((x, i) => ctx.fillText(x, q[0] + k * .008, q[1] + (i - (m.length - 1) / 2) * fs * 1.15 - k * .02)); });
+    ['home', 'biz', 'bio', 'lit'].forEach((k, r) => { if (!IN.shelfBooks.some(o => o.b.k === k)) return; const w = W3([S.w / 2 - .3, .037 + r * (S.h - .1) / 4, .145]), q = pr(w); if (!q || !see(w)) return; const fs = f / q[2] * .034; if (fs < 5) return; ctx.font = `bold ${fs}px system-ui,sans-serif`; ctx.fillStyle = '#ffe9c0'; ctx.fillText(CityBooks.KINDS[k][0] + ' ' + CityBooks.KINDS[k][{ zh: 1, ja: 2, en: 3 }[LANG]], q[0], q[1]); });
+    ctx.textBaseline = 'alphabetic';
+  }
   function drawLabels(rc) {
     if (GLR) ctx.clearRect(0, 0, ov.width, ov.height); if (mode !== 'walk') return;
     const W = cv.width, Hh = cv.height, f = Hh / 2 / Math.tan(rc.fov / 2), { fwd, right, up } = M3D.camBasis(rc), d = cv.width / innerWidth;
+    drawBooks(rc, f);
     ctx.font = (13 * d) + 'px system-ui,sans-serif'; ctx.textAlign = 'center';
     const items = [[IN.lapPos, T('lapName')], [IN.pianoPos, T('pnoName')], [IN.bird && IN.bird.pos.map((v, i) => i === 1 ? v + .45 : v), T('birdName')]];
     IN.robots.forEach((R, i) => { if (IN.viewer === i && view === 'first') return; const hy = (R.cur ? R.cur.hipsY : .76) + .9; if (R.bubbleT > 0 && R.bubble) items.push([[R.x, hy + .1, R.z], R.bubble, 'say']); items.push([[R.x, hy, R.z], '🤖 ' + Robots.name(R.no, LANG), 'bot']); });
@@ -331,7 +354,7 @@
     mctx.font = '11px system-ui,sans-serif'; mctx.textAlign = 'center';
     Object.keys(R).forEach(k => { const r = R[k]; mctx.fillStyle = fillC[k]; mctx.fillRect(r[0] * MK, r[1] * MK, (r[2] - r[0]) * MK, (r[3] - r[1]) * MK); mctx.strokeStyle = '#556'; mctx.lineWidth = 1.5; mctx.strokeRect(r[0] * MK, r[1] * MK, (r[2] - r[0]) * MK, (r[3] - r[1]) * MK);
       if (k !== 'hall') { mctx.fillStyle = '#334'; mctx.fillText(P(IUI.room[k]), (r[0] + r[2]) / 2 * MK, (r[1] + r[3]) / 2 * MK - 6); } });
-    mctx.font = '15px system-ui,sans-serif'; mctx.fillText('💻', 9.7 * MK, 9.4 * MK); if (IN.pianoPos) mctx.fillText('🎹', IN.pianoPos[0] * MK + 6, IN.pianoPos[2] * MK + 5); if (IN.bird) mctx.fillText('🐤', IN.bird.pos[0] * MK, IN.bird.pos[2] * MK + 5);
+    mctx.font = '15px system-ui,sans-serif'; mctx.fillText('💻', 9.7 * MK, 9.4 * MK); mctx.fillText('📚', 11.2 * MK, 7.7 * MK); if (IN.pianoPos) mctx.fillText('🎹', IN.pianoPos[0] * MK + 6, IN.pianoPos[2] * MK + 5); if (IN.bird) mctx.fillText('🐤', IN.bird.pos[0] * MK, IN.bird.pos[2] * MK + 5);
     IN.robots.forEach(R => { mctx.fillStyle = R.on ? '#1e6fe0' : '#8a93a5'; mctx.beginPath(); mctx.arc(R.x * MK, R.z * MK, 8, 0, 7); mctx.fill(); mctx.fillStyle = '#fff'; mctx.font = 'bold 10px system-ui,sans-serif'; mctx.fillText(R.no || 'R', R.x * MK, R.z * MK + 3.5); });
     const x = cam.pos[0] * MK, y = cam.pos[2] * MK, a = cam.yaw; mctx.fillStyle = '#e0392e'; mctx.strokeStyle = '#fff'; mctx.lineWidth = 2; mctx.beginPath();
     mctx.moveTo(x + Math.sin(a) * 9, y + Math.cos(a) * 9); mctx.lineTo(x + Math.sin(a + 2.5) * 6, y + Math.cos(a + 2.5) * 6); mctx.lineTo(x + Math.sin(a - 2.5) * 6, y + Math.cos(a - 2.5) * 6); mctx.closePath(); mctx.fill(); mctx.stroke();
@@ -341,9 +364,9 @@
   function teleport(x, z, look, after) { const [px, pz] = freeNear(x, z), yaw = look ? Math.atan2(look[0] - px, look[1] - pz) : cam.yaw; flyTo([px, 1.6, pz], yaw, -0.12, after, 1.0); }
   const GOTO = [['living', 4.6, 4.3, [0.4, 1.4]], ['dining', 7.7, 4.4, [7.7, 2.4]], ['kitchen', 11.6, 4.3, [11.6, 0.3]], ['bed1', 2.6, 7.2, [1.2, 9.5]], ['bed2', 6.3, 7.2, [5.4, 9.5]], ['study', 9.3, 7.7, [9.75, 9.6]], ['bath', 12.75, 7.4, [12.6, 9.8]]];
   function fillGoto() {
-    const sel = $('goto'); sel.innerHTML = '<option value="">' + T('goto') + '…</option>' + GOTO.map((g, i) => `<option value="r${i}">${P(IUI.room[g[0]])}</option>`).join('') + `<option value="lap">${T('lapName').replace(/\(.*\)/, '')}</option><option value="pno">${T('pnoName').replace(/\(.*\)/, '')}</option><option value="bird">${T('birdName')}</option>`;
+    const sel = $('goto'); sel.innerHTML = '<option value="">' + T('goto') + '…</option>' + GOTO.map((g, i) => `<option value="r${i}">${P(IUI.room[g[0]])}</option>`).join('') + `<option value="lap">${T('lapName').replace(/\(.*\)/, '')}</option><option value="shelf">📚 ${T('shelfName')}</option><option value="pno">${T('pnoName').replace(/\(.*\)/, '')}</option><option value="bird">${T('birdName')}</option>`;
     sel.onchange = e => { const v = e.target.value; e.target.value = ''; e.target.blur(); if (mode !== 'walk') return; if (v[0] === 'r') { const g = GOTO[+v.slice(1)]; teleport(g[1], g[2], g[3]); }
-      else if (v === 'lap') teleport(9.2, 8.5, [9.7, 9.55], () => IN.enterLaptop && IN.enterLaptop()); else if (v === 'pno') teleport(IN.pianoPos[0] + .9, IN.pianoPos[2], [IN.pianoPos[0], IN.pianoPos[2]], () => IN.enterPiano && IN.enterPiano());
+      else if (v === 'shelf') teleport(10.2, 8.0, [11.4, 8.0], () => IN.openShelf()); else if (v === 'lap') teleport(9.2, 8.5, [9.7, 9.55], () => IN.enterLaptop && IN.enterLaptop()); else if (v === 'pno') teleport(IN.pianoPos[0] + .9, IN.pianoPos[2], [IN.pianoPos[0], IN.pianoPos[2]], () => IN.enterPiano && IN.enterPiano());
       else if (v === 'bird') { const b = IN.bird.pos; teleport(b[0] - 1.4, b[2] - 1.4, [b[0], b[2]]); } };
   }
 
@@ -406,7 +429,7 @@
     if (drag && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) { const d = cv.width / innerWidth, p = (GLR || M3D).pick(e.clientX * d, e.clientY * d); if (p) onPick(p); }
     drag = null; IN.robots.forEach(R => { R.dragging = false; });
   });
-  function onPick(p) { if (p.robot) { IN.remote(p.robot - 1); return; } if (IN.onPick && IN.onPick(p)) return; if (p.tip) toast(P(p.tip)); }
+  function onPick(p) { if (p.book || p.id === 'shelf' || p.id === 'books') { IN.openShelf(p.book); return; } if (p.robot) { IN.remote(p.robot - 1); return; } if (IN.onPick && IN.onPick(p)) return; if (p.tip) toast(P(p.tip)); }
   addEventListener('keydown', e => {
     if (IN.onKey && IN.onKey(e, true)) return;
     if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;

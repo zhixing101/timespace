@@ -83,7 +83,7 @@ const City = (function () {
     city = typeof id === 'object' ? id : CITIES.find(c => c.id === id) || CITIES[0];
     const P = proj(city);
     scene = new T.Scene();
-    const sky = { tokyo: 0x9cc9ef, kyoto: 0xa9cfe8, chengdu: 0xb8c8d6, hangzhou: 0xa8d0e6, datong: 0xb9cfe4, dalian: 0x9ccbef, amsterdam: 0xaec6dc, london: 0xb4c2d0, cambridge: 0xb4c8dc, paris: 0xa9c8e6, newyork: 0x9cc4ea }[city.style] || 0x9cc9ef;
+    const sky = { tokyo: 0x9cc9ef, kyoto: 0xa9cfe8, chengdu: 0xb8c8d6, hangzhou: 0xa8d0e6, shanghai: 0xaccbe2, datong: 0xb9cfe4, dalian: 0x9ccbef, amsterdam: 0xaec6dc, london: 0xb4c2d0, cambridge: 0xb4c8dc, paris: 0xa9c8e6, newyork: 0x9cc4ea }[city.style] || 0x9cc9ef;
     scene.background = new T.Color(sky); scene.fog = new T.Fog(sky, 400, 5200); world_sky = sky;
     scene.add(new T.HemisphereLight(0xffffff, 0x6b7a5a, 1.1));
     const sun = new T.DirectionalLight(0xfff1dd, 1.6); sun.position.set(-1200, 2000, 900); scene.add(sun);
@@ -119,7 +119,7 @@ const City = (function () {
       const sh = new T.Shape(poly.map(p => new T.Vector2(p[0], -p[1]))), m = new T.Mesh(new T.ShapeGeometry(sh), M({ tokyo: 0xb9b8ae, paris: 0xc4bfb2 }[city.style] || 0x9fae88)); m.rotation.x = -Math.PI / 2; m.position.y = 0.3; wg.add(m); });
 
     // —— 地面 ——
-    const gc = { tokyo: 0xb9b8ae, kyoto: 0xc4bba6, chengdu: 0xbdb7a8, hangzhou: 0xb7bba5, datong: 0xc2b9a4, dalian: 0xbab8b0, amsterdam: 0xb3b0a6, london: 0xb4b2aa, cambridge: 0xb5b8a4, paris: 0xc4bfb2, newyork: 0xb0b0ac }[city.style] || 0xb9b8ae;
+    const gc = { tokyo: 0xb9b8ae, kyoto: 0xc4bba6, chengdu: 0xbdb7a8, hangzhou: 0xb7bba5, shanghai: 0xb8b8b2, datong: 0xc2b9a4, dalian: 0xbab8b0, amsterdam: 0xb3b0a6, london: 0xb4b2aa, cambridge: 0xb5b8a4, paris: 0xc4bfb2, newyork: 0xb0b0ac }[city.style] || 0xb9b8ae;
     const gnd = new T.Mesh(new T.PlaneGeometry(40000, 40000), M(0x7e9a62)); gnd.rotation.x = -Math.PI / 2; gnd.position.y = -1; scene.add(gnd);
     const city0 = new T.Mesh(new T.PlaneGeometry(b.x1 - b.x0, b.z1 - b.z0), M(gc)); city0.rotation.x = -Math.PI / 2; city0.position.set((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2); scene.add(city0);
 
@@ -244,7 +244,7 @@ const City = (function () {
     const hubs = (city.hubs || []).map(h => { const p = P(h); return [p[0], p[1], h[2]]; });
     const box = [], roofs = [], parks = [], trees = [], pathSegs = world.segs.filter(sg => sg.kind === 'path');
     const pal = { tokyo: [0xd9d6cf, 0xbfc4c9, 0xa9b1b8, 0xe6e1d6, 0x8e979f, 0xc9c1b4], kyoto: [0x6b5444, 0x7a6352, 0xd8d0c0, 0x5d4a3c, 0xc8bca8], chengdu: [0xd8d2c8, 0xb9bfc4, 0xc9b9a6, 0x9fa9b2, 0xe0dbd2], hangzhou: [0xf1efe8, 0xdcdad3, 0xc8ccd0, 0xe6e2d6, 0xa9b4bc],
-      datong: [0x9a948a, 0xb8b0a2, 0xc8c0b0, 0xa8a49c, 0xd0ccc0], dalian: [0xe0dcd4, 0xc8ccd0, 0xb0bcc8, 0xd8d0c4, 0xa0aab4], amsterdam: [0x6a3a2a, 0x8a4a34, 0x4a3028, 0x9a6a50, 0xd8d0c0, 0x5a4a40], london: [0xd8ccb4, 0x9a5a44, 0xc8c0b0, 0xb0b4b8, 0xe0d8c8, 0x8a8f96],
+      shanghai: [0xe2ddd2, 0xc4ccd4, 0xb48a74, 0xa3b0bc, 0xd8d2c4, 0x9aa8b6], datong: [0x9a948a, 0xb8b0a2, 0xc8c0b0, 0xa8a49c, 0xd0ccc0], dalian: [0xe0dcd4, 0xc8ccd0, 0xb0bcc8, 0xd8d0c4, 0xa0aab4], amsterdam: [0x6a3a2a, 0x8a4a34, 0x4a3028, 0x9a6a50, 0xd8d0c0, 0x5a4a40], london: [0xd8ccb4, 0x9a5a44, 0xc8c0b0, 0xb0b4b8, 0xe0d8c8, 0x8a8f96],
       cambridge: [0xd8c9a6, 0xc8b894, 0xa86a4a, 0xe0d4b8], paris: [0xe6dcc6, 0xdcd2bc, 0xd0c6b0, 0xece4d2], newyork: [0xc8beac, 0xa8a49c, 0x8a8f96, 0xd8d0c0, 0x9a5a44, 0x6e7781], generic: [0xd0ccc4, 0xbfc4c9, 0xa9b1b8, 0xe0dcd2, 0x9aa0a6] }[style] || [0xd0ccc4, 0xbfc4c9, 0xa9b1b8, 0xe0dcd2];
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const x0 = b.x0 + i * S, z0 = b.z0 + j * S, cx = x0 + S / 2, cz = z0 + S / 2;
@@ -270,6 +270,7 @@ const City = (function () {
         else if (style === 'kyoto') h = 5 + rnd() * 6 + (hub > 0.2 ? rnd() * 20 : 0);
         else if (style === 'chengdu') h = 12 + rnd() * 40 + hub * (rnd() * 180) + (rnd() < 0.15 ? 60 + rnd() * 60 : 0);
         else if (style === 'hangzhou') { const lakeD = isWide(bx - 600, bz) || isWide(bx + 600, bz) || isWide(bx, bz - 600) || isWide(bx, bz + 600); h = lakeD ? 6 + rnd() * 10 : 12 + rnd() * 40 + hub * (rnd() * 200); }
+        else if (style === 'shanghai') h = 12 + rnd() * 34 + hub * rnd() * 210 + (rnd() < 0.12 ? 45 + rnd() * 60 : 0);
         else if (style === 'datong') h = 6 + rnd() * 12 + hub * rnd() * 90;
         else if (style === 'dalian') h = 15 + rnd() * 45 + hub * rnd() * 200;
         else if (style === 'amsterdam') h = 10 + rnd() * 9 + hub * rnd() * 60;
@@ -315,6 +316,7 @@ const City = (function () {
     const list = [];
     for (let k = 0; k < 70; k++) {
       const a = k / 70 * Math.PI * 2; if (a - Math.PI > open[0] && a - Math.PI < open[1]) continue;
+      if (city.style === 'shanghai') continue;   // 上海是平原,看不到山
       if (!['kyoto', 'hangzhou', 'datong', 'dalian'].includes(city.style)) { if (rnd() < (['tokyo', 'chengdu'].includes(city.style) ? 0.7 : 0.92)) continue; }
       list.push([cx + Math.cos(a) * rx * (1 + rnd() * 0.25), cz + Math.sin(a) * rz * (1 + rnd() * 0.25), 200 + rnd() * 450, 900 + rnd() * 900]);
     }
@@ -590,7 +592,7 @@ const City = (function () {
   }
 
   /* ================= 标签 ================= */
-  const ICON = { station: '🚉', palace: '🏯', shops: '🛍', market: '🐟', tower: '🗼', skytree: '📡', modern: '🏙', park: '🌳', temple: '🏮', shrine: '⛩', crossing: '🚦', twin: '🏢', kiyomizu: '🍁', toriis: '⛩', oldstreet: '🏮', castle: '🏯', kinkaku: '✨', bamboo: '🎋', bridge: '🌉', square: '☀', cottage: '📜', octagon: '☯', willows: '🌿', santan: '🌕', pagoda: '🛕', pandabase: '🐼',
+  const ICON = { station: '🚉', palace: '🏯', shops: '🛍', market: '🐟', tower: '🗼', skytree: '📡', modern: '🏙', park: '🌳', temple: '🏮', shrine: '⛩', crossing: '🚦', twin: '🏢', bund: '🏛', pearltower: '🗼', twisttower: '🏙', jinmao: '🏙', opener: '🏙', yuyuan: '🏮', dingmuseum: '🏛', wedge: '🏠', kiyomizu: '🍁', toriis: '⛩', oldstreet: '🏮', castle: '🏯', kinkaku: '✨', bamboo: '🎋', bridge: '🌉', square: '☀', cottage: '📜', octagon: '☯', willows: '🌿', santan: '🌕', pagoda: '🛕', pandabase: '🐼',
     citywall: '🏯', dragonwall: '🐉', gatetower: '🥁', grotto: '🗿', roundsq: '⭕', beach: '🐯', port: '⚓', palaceeu: '🏰', canalrow: '🏘', gothic: '⛪', roundchurch: '⛪', clocktower: '🕰', museum: '🏛', modernmuseum: '🖼', windmill: '🌬', nemo: '🔬', wheel: '🎡', column: '🗿', dome: '🕌', powerstation: '🏭', skyscraper: '🏙', fortress: '🏰', towerbridge: '🌉', suspbridge: '🌉', college: '🎓', arch: '🏛', louvre: '🖼', pompidou: '🎨', statue: '🗽' };
   const BUILD = ['🏗 建造中', '🏗 建設中', '🏗 under construction'];
   function makeLabels() {

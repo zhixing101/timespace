@@ -17,6 +17,7 @@ const IUI = {
   power: ['⏻ 开机', '⏻ 電源', '⏻ Power on'], booting: ['正在启动…', '起動中…', 'Starting…'], browser: ['浏览器', 'ブラウザ', 'Browser'], urlHint: ['输入网址,按回车', 'URL を入力して Enter', 'Type a URL, press Enter'],
   frameNote: ['有些网站不允许嵌在小窗口里,请点 ↗ 在新窗口打开。', '埋め込みを禁止しているサイトは ↗ で新しいウィンドウで開いてください。', 'Some sites refuse to be embedded — use ↗ to open in a new tab.'],
   laptopHint: ['敲你的键盘,桌上电脑的同一个键会按下去;也可以直接点电脑上的键 · Esc 离开', 'キーボードを打つと机の上のPCの同じキーが沈みます。PCのキーをタップしてもOK · Esc で離れる', 'Type and the same key on the laptop goes down; you can tap its keys too · Esc to leave'],
+  shelfName: ['书架', '本棚', 'Bookshelf'],
   bird: ['玄凤鹦鹉小鸟', 'オカメインコの小鳥', 'The cockatiel'], me: ['🧒 我', '🧒 わたし', '🧒 Me'], remote: ['🎛 机器人遥控器', '🎛 ロボットリモコン', '🎛 Robot remote'], on: ['⏻ 开机', '⏻ 電源オン', '⏻ Power on'], off: ['⏻ 关机', '⏻ 電源オフ', '⏻ Power off'],
   mins: ['时长 {n} 分钟', '時間 {n} 分', '{n} minutes'], doing: ['当前:{t} · 剩余 {m}', '実行中:{t} · 残り {m}', 'Now: {t} · {m} left'], idle: ['待机中,选一个模式吧', '待機中。モードを選んでください', 'Idle — pick a mode'], isOff: ['已关机', '電源オフ', 'Switched off'], charging: ['⚡ 充电中', '⚡ 充電中', '⚡ Charging'], seeBot: ['👀 看它的视角', '👀 このロボットの視点', '👀 Its view'],
   manual: ['🎮 用方向键 / 屏幕上的方向按钮控制 {r}', '🎮 矢印キー / 画面のボタンで {r} を操作', '🎮 Drive {r} with the arrow keys / on-screen pad'], offHint: ['{r} 还没开机:打开遥控器,或者直接叫它的名字', '{r} は電源オフです。リモコンを開くか、名前を呼んでください', '{r} is off: open the remote, or call its name'], speed: ['快进', '早送り', 'Speed'],

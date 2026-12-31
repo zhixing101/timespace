@@ -33,15 +33,15 @@
       const kn = chain(hp, Tr(0, -.34, 0), Rx(c['knee' + n])); ball([0, 0, 0], [.042, .042, .042], kn, GREY, 9, 6); tube([[-.02, .04, .042], [-.16, .044, .046], [-.32, .034, .036]], kn, WHITE, 10);
       const sit = R.sitY != null, an = chain(kn, Tr(0, -.36, 0), Rx(sit ? 0 : -(c['hip' + n] + c['knee' + n]))); boxM(.09, .05, .19, chain(an, Tr(0, -.02, .035)), WHITE); boxM(.096, .022, .2, chain(an, Tr(0, -.05, .035)), DARK); boxM(.093, .012, .09, chain(an, Tr(0, -.01, .04)), BLUE);
     });
-    if (R.hold) held(chain(hand, Tr(0, -.08, .04)), R.hold);
+    if (R.hold) held(chain(hand, Tr(0, -.08, .04)), R.hold, R.book);
   }
-  function held(m, k) {
+  function held(m, k, book) {
     const { chain, Tr, Rx, tube, ball, boxM } = K;
     if (k === 'food') { boxM(.12, .08, .1, m, [249, 168, 37]); ball([.02, .06, .02], [.04, .04, .04], m, [198, 40, 40], 8, 5); }
     else if (k === 'plate') { tube([[-.01, .08, .08], [.012, .11, .11]], chain(m, Tr(0, 0, .05)), [255, 255, 255], 14); }
     else if (k === 'basket') boxM(.42, .25, .3, chain(m, Tr(-.12, -.05, .15)), [201, 178, 138]);
     else if (k === 'mop') { const q = chain(m, Rx(.5)); tube([[-.9, .012, .012], [.4, .012, .012]], q, [141, 110, 99], 6); boxM(.32, .04, .1, chain(q, Tr(0, -.9, 0)), [79, 195, 247]); }
-    else if (k === 'book') boxM(.17, .24, .03, chain(m, Tr(0, -.02, .06)), [46, 107, 63]);
+    else if (k === 'book') boxM(.17, .24, .03, chain(m, Tr(0, -.02, .06)), book ? [1, 3, 5].map(i => parseInt(book.c.slice(i, i + 2), 16)) : [46, 107, 63]);
     else if (k === 'cloth') boxM(.3, .4, .03, chain(m, Tr(0, -.12, .05)), [129, 199, 132]);
     else if (k === 'spatula') { tube([[-.19, .008, .008], [.09, .008, .008]], m, [93, 64, 55], 6); boxM(.06, .005, .07, chain(m, Tr(0, -.2, .02)), [136, 136, 136]); }
   }
@@ -132,9 +132,11 @@
         leavePiano();
       },
       async read(tok) {
-        const L = HouseContent.books(), b = L[Math.random() * L.length | 0]; await go('shelf', tok); await act('reach', 1.5, tok); R.hold = 'book'; await go('desk', tok); R.x = 9.75; R.z = 8.7; R.want = 0; R.sitY = .5; R.pose = 'sitRead'; await wait(.6, tok);
-        const ps = [b.t, b.a, b.pre, ...(b.toc || []), b.rev, b.inf]; let k = 0; while (!up()) { const t = ps[k++ % ps.length]; say(t, HouseContent.loc().lang); await wait(Math.max(4, t.length * (/[a-z]/i.test(t) ? .075 : .2)), tok); }
-        R.sitY = null; R.z = 8.1; await go('shelf', tok); await act('reach', 1, tok); R.hold = null;
+        const L = HouseContent.books(), b = R.book = R.wantBook || L[Math.random() * L.length | 0]; R.wantBook = null;
+        await go('shelf', tok); await act('reach', 1.5, tok); IN.bookState(b, 'gone'); R.hold = 'book'; await go('desk', tok); R.x = 9.75; R.z = 8.7; R.want = 0; R.sitY = .5; R.pose = 'sitRead'; await wait(.6, tok);
+        const ps = CityBooks.readLines(b, HouseContent.replyLang()), lg = CityBooks.readLang(b, HouseContent.replyLang(), HouseContent.loc().lang); let k = 0;
+        while (!up() && k < ps.length * 2) { const t = ps[k++ % ps.length]; R.bubble = t; R.bubbleT = 9; HouseContent.speak(t, 1, lg); await wait(Math.max(3.5, t.length * (/[a-z]{3}/i.test(t) ? .08 : .2)), tok); }
+        R.sitY = null; R.z = 8.1; await go('shelf', tok); await act('reach', 1, tok); R.hold = null; IN.bookState(b, ''); R.book = null;
       },
       async free(tok) { const L = ['win', 'bird', 'tv', 'hall', 'dine', 'desk', 'bath', 'bed2']; while (!up()) { const s = L[Math.random() * L.length | 0]; await go(s, tok); if (s === 'bird') { say(ph('bird')); await act('wave', 3, tok); } else await act('look', 5, tok); } },
       async manual(tok) { R.pose = 'stand'; IN.toast(T('manual').replace('{r}', nameOf(R))); IN.setViewer(R.i); while (!up()) await wait(1, tok); }
@@ -145,7 +147,7 @@
       R.stopTask(); const tok = ++R.tok; R.task = m; R.t0 = R.simT; R.dur = min; say(HouseContent.ack(R.TASKS[m], min)); panel();
       (async () => { try { await wait(.8, tok); await S[m](tok); guard(tok); say(ph('done')); R.task = null; R.pose = 'stand'; R.hold = null; panel(); if (R.bat < 30) await battery(tok); } catch (e) { if (e !== STOP) console.error(e); } })();
     };
-    R.stopTask = () => { const m = R.task; R.tok++; R.task = null; R.hold = null; R.charging = false; if (m === 'piano') leavePiano(); if (m === 'cook' || m === 'dish') { water(false); fire(false); } if (m === 'laundry') washing = false; if (R.sitY != null) { R.sitY = null; R.z = 8.1; } if (R.on) R.pose = 'stand'; panel(); };
+    R.stopTask = () => { const m = R.task; R.tok++; R.task = null; R.hold = null; R.charging = false; if (R.book) { IN.bookState(R.book, ''); R.book = null; } if (m === 'piano') leavePiano(); if (m === 'cook' || m === 'dish') { water(false); fire(false); } if (m === 'laundry') washing = false; if (R.sitY != null) { R.sitY = null; R.z = 8.1; } if (R.on) R.pose = 'stand'; panel(); };
     const errand = fn => { R.stopTask(); const tok = ++R.tok; (async () => { try { await fn(tok); guard(tok); if (R.pose !== 'charge') R.pose = 'stand'; } catch (e) { if (e !== STOP) console.error(e); } })(); };
     R.charge = () => errand(async tok => { await toDock(tok); while (R.bat < 100) await wait(1, tok); say(ph('full')); });
     R.come = () => errand(async tok => { const c = IN.cam.pos, a = Math.atan2(R.x - c[0], R.z - c[2]); await walk(c[0] + Math.sin(a) * .8, c[2] + Math.cos(a) * .8, tok); await face([c[0], c[2]], tok); await act('wave', 2.5, tok); });
@@ -212,5 +214,6 @@
   IN.robotAt = (x, z, r) => robots.some(R => Math.hypot(R.x - x, R.z - z) < r);
   IN.stopPianoRobot = () => robots.forEach(r => { if (r.task === 'piano') r.stopTask(); });
   IN.playPianoRobot = (i, id) => { const r = robots[i], off = !r.on; if (off) r.power(true); r.wantSong = id; setTimeout(() => r.start('piano', minutes), off ? 900 : 50); };
+  IN.readRobot = (i, b) => { const r = robots[i], off = !r.on; if (off) r.power(true); r.wantBook = b; setTimeout(() => r.start('read', minutes), off ? 900 : 50); };
   IN.robotDebug = { plan: (...a) => plan(...a), ST, bench, set speed(v) { speed = v; } };
 })();

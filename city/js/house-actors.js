@@ -190,7 +190,7 @@ const HouseActors = (function () {
       else if (kind === 'plate') m = grp(at(mesh(new T.CylinderGeometry(0.11, 0.08, 0.025, 20), 0xffffff, { phong: 80 }), 0, 0, 0.05), at(mesh(new T.CylinderGeometry(0.1, 0.07, 0.025, 20), 0xffffff), 0, 0.03, 0.05));
       else if (kind === 'basket') m = at(box(0.42, 0.25, 0.3, 0xc9b28a), 0, -0.05, 0.15);
       else if (kind === 'mop') { m = grp(at(mesh(new T.CylinderGeometry(0.012, 0.012, 1.3, 8), 0x8d6e63), 0, -0.25, 0), at(box(0.32, 0.04, 0.1, 0x4fc3f7), 0, -0.9, 0.0)); m.rotation.x = 0.5; }
-      else if (kind === 'book') m = at(box(0.17, 0.24, 0.03, R.book ? new T.Color(R.book.spine).getHex() : 0x2e6b3f), 0, -0.02, 0.06);
+      else if (kind === 'book') m = at(box(0.17, 0.24, 0.03, R.book ? new T.Color(R.book.c).getHex() : 0x2e6b3f), 0, -0.02, 0.06);
       else if (kind === 'cloth') m = HouseBuild.cloth(0x81c784);
       else if (kind === 'spatula') m = grp(at(mesh(new T.CylinderGeometry(0.008, 0.008, 0.28, 6), 0x5d4037), 0, -0.05, 0.05), at(box(0.06, 0.005, 0.07, 0x888888), 0, -0.2, 0.06));
       if (m) { P.held.add(m); R.holding = { kind, m }; }
@@ -263,9 +263,9 @@ const HouseActors = (function () {
         const books = HouseContent.books(); R.book = R.wantBook || books[Math.floor(Math.random() * books.length)]; R.wantBook = null;
         await go('shelf', tok); await face(8.3, 1.2, tok); await act('reach', 1.5, tok); hold('book'); W.bookOut(R.book, true);
         await go('desk', tok); R.h = Math.PI; place(); R.pose = 'sitRead'; R.sitY = 0.47; R.z = 1.15; place(); await wait(0.5, tok);
-        const b = R.book, parts = [b.t, b.a, b.pre, ...(b.toc || []), b.rev, b.inf];
+        const b = R.book, lang = CityBooks.readLang(b, HouseContent.replyLang(), HouseContent.loc().lang), parts = CityBooks.readLines(b, HouseContent.replyLang());
         let i = 0;
-        while (!timeUp()) { const txt = parts[i % parts.length]; R.bubble = txt; R.bubbleT = 5; W.say(txt, 'robot'); HouseContent.speak(txt, 1, HouseContent.loc().lang); W.subtitle('📖 ' + txt); await wait(Math.max(4, txt.length * 0.13), tok); i++; }
+        while (!timeUp() && i < parts.length * 2) { const txt = parts[i % parts.length]; R.bubble = txt; R.bubbleT = 8; W.say(txt, 'robot'); HouseContent.speak(txt, 1, lang); W.subtitle('📖 ' + txt); await wait(Math.max(3.5, txt.length * (/[a-z]{3}/i.test(txt) ? 0.08 : 0.19)), tok); i++; }
         R.sitY = null; R.z = 1.45; await go('shelf', tok); await face(8.3, 1.2, tok); await act('reach', 1, tok); drop(); W.bookOut(b, false); W.subtitle('');
       },
       async free(tok) {
@@ -290,7 +290,7 @@ const HouseActors = (function () {
         catch (e) { if (e !== STOP) console.error(e); }
       })();
     };
-    R.stopTask = function () { if (R.task === 'piano') { HouseContent.Tune.stop(); PianoStage.strip(false); } R.tok++; R.task = null; R.sitY = null; drop(); W.water(false); W.steam(false); H().flames.forEach(f => f.visible = false); W.washer(false); if (R.on) R.pose = 'stand'; W.subtitle(''); };
+    R.stopTask = function () { if (R.task === 'read' && R.book) { W.bookOut(R.book, false); if (R.sitY != null) R.z = 1.45; } if (R.task === 'piano') { HouseContent.Tune.stop(); PianoStage.strip(false); } R.tok++; R.task = null; R.sitY = null; drop(); W.water(false); W.steam(false); H().flames.forEach(f => f.visible = false); W.washer(false); if (R.on) R.pose = 'stand'; W.subtitle(''); };
     R.power = function (v) {
       v = v === undefined ? !R.on : v; if (v === R.on) return;
       if (!v) { say(HouseContent.phrase('off')); R.stopTask(); R.on = false; R.pose = 'off'; }

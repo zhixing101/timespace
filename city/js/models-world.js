@@ -388,6 +388,58 @@
       for (const x of [-40, 30, 90]) { const cr = new T.Group(); add(cr, box(2, 40, 2, 0xd84315, -8, 0, 0), box(2, 40, 2, 0xd84315, 8, 0, 0), box(2, 2, 60, 0xd84315, 0, 40, 10)); cr.position.set(x, 0, 30); g.add(cr); }
       for (const [x, c] of [[-10, 0xc62828], [70, 0x1565c0]]) { add(g, box(16, 8, 90, c, x, 0, 110), box(12, 10, 20, 0xf5f5f5, x, 8, 130)); }
       return { g, h: 50 };
+    },
+
+    /* ---------- 上海 ---------- */
+    /** 东方明珠:三根斜撑 + 三根直柱 + 11 个球 + 天线 */
+    pearltower() {
+      const g = new T.Group(), PK = 0xb84a6a, CO = 0xc9ccd2; add(g, ground(150, 150, 0xb8c4a8, true));
+      for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + 0.5, c = Math.cos(a), s = Math.sin(a), st = mesh(new T.CylinderGeometry(3.4, 3.4, 116, 12), CO); st.position.set(c * 34, 48, s * 34); st.quaternion.setFromUnitVectors(V(0, 1, 0), V(-c * 58, 100, -s * 58).normalize()); g.add(st); add(g, cyl(4.2, 4.2, 286, CO, c * 9, 0, s * 9, 12), sph(6, PK, c * 58, 6, s * 58)); }
+      add(g, sph(25, PK, 0, 93, 0), sph(22.5, PK, 0, 272, 0), sph(7, PK, 0, 342, 0), cyl(3.6, 4.4, 60, CO, 0, 284, 0, 12), cyl(0.4, 2.2, 120, 0xe8e8ec, 0, 348, 0, 8));
+      for (let k = 0; k < 5; k++) add(g, sph(6, PK, 0, 138 + k * 24, 0)); for (const [y, r] of [[93, 25.2], [272, 22.7]]) add(g, at(mesh(new T.CylinderGeometry(r, r, 5, 32, 1, true), 0x5a7890), 0, y, 0));
+      return { g, h: 468 };
+    },
+    /** 上海中心:圆角三角形截面,越高越小,一共转 120 度 */
+    twisttower() {
+      const g = new T.Group(), H = 610, N = 60, M2 = 36, pos = [], idx = [], uv = [];
+      for (let i = 0; i <= N; i++) { const t = i / N, R = 42 * (1 - 0.45 * t), tw = t * Math.PI * 2 / 3; for (let j = 0; j <= M2; j++) { const a = j / M2 * Math.PI * 2, r = R * (0.9 + 0.13 * Math.cos(3 * a)) * (Math.abs(a - 0.3) < 0.1 ? 0.86 : 1); pos.push(Math.cos(a + tw) * r, t * H + (i === N ? Math.cos(a) * 14 : 0), Math.sin(a + tw) * r); uv.push(j / M2 * 20, t * 90); } }
+      for (let i = 0; i < N; i++) for (let j = 0; j < M2; j++) { const a = i * (M2 + 1) + j, b = a + M2 + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+      const m = winMat(0xa9c4d6, 0x7fa3bd, 1, 1), mat = new T.MeshPhongMaterial({ map: m.map, shininess: 110, specular: 0x99aabb, side: T.DoubleSide }); add(g, new T.Mesh(geo, mat), cyl(20, 21, 600, 0x8fa9ba, 0, 0, 0, 16), box(110, 24, 80, 0x9fb2be, 0, 0, 0)); return { g, h: 632 };
+    },
+    /** 金茂大厦:层层收进的宝塔 */
+    jinmao() {
+      const g = new T.Group(); let y = 0, w = 54; const hs = [52, 45, 42, 40, 37, 34, 30, 26, 22, 18, 14]; hs.forEach((h, i) => { add(g, winBox(w, h, w, 0xc6ccc4, 0x7c8a90, 0, y, 0, 4, { vert: true }), box(w + 3, 1.6, w + 3, 0xe2e6e0, 0, y + h - 1.6, 0)); y += h; w *= i < 6 ? 0.955 : 0.86; });
+      add(g, spire(w * 0.7, 22, 0xd8dcd6, 0, y, 0, 8), cyl(0.5, 1, 38, 0xe8e8e8, 0, y + 18, 0, 6), box(90, 18, 70, 0xb8beb8, 0, 0, 0)); return { g, h: 421 };
+    },
+    /** 环球金融中心:方形底座向上收成一条边,顶上有梯形洞 */
+    opener() {
+      const g = new T.Group(), geo = new T.BoxGeometry(58, 420, 58, 1, 14, 1), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const t = (p.getY(i) + 210) / 420; p.setZ(i, p.getZ(i) * (1 - 0.72 * t)); p.setX(i, p.getX(i) * (1 - 0.06 * t)); } geo.computeVertexNormals();
+      const m = new T.Mesh(geo, winMat(0x8fb0c6, 0x5d8099, 14, 90)); m.position.y = 210; add(g, m, box(9, 62, 15, 0x86a7bd, -22.5, 420, 0), box(9, 62, 15, 0x86a7bd, 22.5, 420, 0), box(54, 12, 14, 0x86a7bd, 0, 480, 0), box(42, 5, 14, 0x9ab8ca, 0, 418, 0), box(100, 16, 80, 0xa8b4bc, 0, 0, 0)); return { g, h: 492 };
+    },
+    /** 外滩:一排老洋楼,中间是海关钟楼、汇丰圆顶、和平饭店绿尖顶;正面朝东 */
+    bund() {
+      const g = new T.Group(), C2 = [0xd6cab0, 0xc9bca0, 0xe0d6c0, 0xbdb098], hs = [26, 34, 30, 42, 28, 36, 32, 40, 30, 27, 35, 31]; let z = -215;
+      hs.forEach((h, i) => { const d = 30 + (i * 7) % 9, x = -4 + (i % 3); add(g, winBox(34, h, d, C2[i % 4], 0x5b6670, x, 0, z + d / 2, 4.6), box(36, 1.6, d + 1, 0xe8dfca, x, h - 1, z + d / 2)); if (i === 2) add(g, sph(9, 0xbfb59c, x, h, z + d / 2)); if (i === 5) { add(g, box(13, 24, 13, C2[1], x, h, z + d / 2), spire(9, 9, 0x8a8472, x, h + 24, z + d / 2)); for (const a of [0, 1, 2, 3]) { const q = a * Math.PI / 2; add(g, disc(4.6, 0xfaf6e6, x + Math.sin(q) * 6.6, h + 15, z + d / 2 + Math.cos(q) * 6.6, q)); } } if (i === 8) add(g, spire(12, 19, 0x4f8a6a, x, h, z + d / 2)); if (i === 1 || i === 10) for (let k = -1; k <= 1; k++) add(g, cyl(1, 1, h * 0.5, 0xeee6d2, x + 18, h * 0.12, z + d / 2 + k * 7, 8)); z += d + 3; });
+      add(g, ground(30, 440, 0xcfc8b8).translateX(38)); for (let i = 0; i < 12; i++) add(g, cyl(0.15, 0.2, 5, 0x333333, 48, 0, -200 + i * 36, 6), sph(0.6, 0xfff3c4, 48, 5.3, -200 + i * 36)); return { g, h: 78 };
+    },
+    /** 豫园:湖心亭、九曲桥、翘角楼阁 */
+    yuyuan() {
+      const g = new T.Group(), RD = 0x9a3a2a, RF = 0x34383c; add(g, ground(170, 170, 0xb9b09a), water(92, 74).translateX(-10));
+      const pv = (x, z, w, d, h, two) => { const q = hall(w, d, h, RD, RF, { two }); q.position.set(x, 0, z); g.add(q); }; pv(-10, 0, 20, 16, 7, true); for (const [x, z] of [[-24, -9], [4, 9]]) { add(g, cyl(5, 5, 6, RD, x, 0, z, 6), spire(8.5, 7, RF, x, 6, z, 6)); }
+      const pts = [[36, 30], [26, 22], [30, 14], [18, 10], [21, 2], [9, 0]]; for (let i = 0; i + 1 < pts.length; i++) { const [a, b] = [pts[i], pts[i + 1]], L2 = Math.hypot(b[0] - a[0], b[1] - a[1]), m = box(3.4, 1.2, L2 + 3, 0xd9d2c2, (a[0] + b[0]) / 2, 0.6, (a[1] + b[1]) / 2); m.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); g.add(m); }
+      pv(58, -45, 30, 20, 10, true); pv(58, 48, 30, 20, 10, true); pv(-66, 0, 18, 40, 9, true); pv(-10, -62, 44, 16, 9, true); pv(-14, 62, 40, 16, 8, false); for (let i = 0; i < 7; i++) add(g, at(C.tree(i % 2 ? 'willow' : 'round', 1), -62 + i * 17, 0, i % 2 ? 42 : -42)); return { g, h: 26 };
+    },
+    /** 上海博物馆:方形底座 + 圆顶盘 + 四个拱耳 */
+    dingmuseum() {
+      const g = new T.Group(), S2 = 0xd8c6a4; add(g, ground(170, 170, 0xb4c49a, true), box(84, 9, 84, S2, 0, 0, 0), box(70, 7, 70, 0xe2d2b2, 0, 9, 0), cyl(36, 30, 9, S2, 0, 16, 0, 40), cyl(40, 40, 3.5, 0xe8dcc2, 0, 25, 0, 40), sph(16, 0x9fb8c8, 0, 24, 0));
+      for (const a of [0, 1, 2, 3]) { const q = at(mesh(new T.TorusGeometry(10, 2, 8, 20, Math.PI), S2), Math.sin(a * Math.PI / 2) * 37, 27, Math.cos(a * Math.PI / 2) * 37); q.rotation.y = a * Math.PI / 2; g.add(q); } return { g, h: 40 };
+    },
+    /** 武康大楼:船头一样的尖角公寓 */
+    wedge() {
+      const g = new T.Group(), sh = (k, h, c, y) => { const s = new T.Shape(); s.moveTo(-14 * k, 26); s.lineTo(-4.5 * k, -27); s.quadraticCurveTo(0, -31 * k, 4.5 * k, -27); s.lineTo(14 * k, 26); s.lineTo(-14 * k, 26); const e = new T.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }); e.rotateX(-Math.PI / 2); const m = mesh(e, c); m.position.y = y; return m; };
+      add(g, ground(90, 90, 0xbab4a8), sh(1, 9, 0xd9d0bc, 0), sh(0.98, 17, 0xa85f45, 9), sh(1.06, 1, 0xe6dfcf, 26), sh(0.98, 4, 0xd9d0bc, 27), sh(1.05, 0.9, 0xe6dfcf, 31), sh(1.04, 0.8, 0xe6dfcf, 9));
+      for (let f = 0; f < 5; f++) for (let k = 0; k < 8; k++) for (const s of [-1, 1]) { const t = k / 7.6, z = 22 - t * 44, x = s * (4.7 + t * 9.1), w = box(0.5, 2, 3, 0x3f4a55, x, 10.4 + f * 3.3, z); w.rotation.y = s * 0.175; g.add(w); } return { g, h: 34 };
     }
   });
 })();

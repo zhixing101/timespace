@@ -1,12 +1,12 @@
 /**
  * city/js/voice.js — 语音遥控机器人(住宅 house.html 和公寓 indoor.html 共用)
- * 依赖:js/tunes.js、js/house-content.js(当地语言的回答和朗读)、js/robots.js、css/voice.css
+ * 依赖:js/tunes.js、js/books.js、js/house-content.js(当地语言的回答和朗读)、js/robots.js、css/voice.css
  * 全局 Voice:
  *   init({ robots: () => [机器人…], lang: 当地语言, ui: 'zh'|'ja'|'en' })
  *     机器人要有:no、on、bat、task、TASKS、power(v)、start(模式, 分钟)、stopTask()、come()、charge()、say(文字)、wantSong
  *   handle(文字)   直接处理一句话(打字输入和测试用),返回识别结果
- *   parse(文字)    只识别,不执行:{ nos, all, named, bad, cmd, min, song }
- * 说法:"知行5号,做饭 10 分钟"、"知行4号弹茉莉花"、"ロボット、掃除して"、"Robot, play the piano"…
+ *   parse(文字)    只识别,不执行:{ nos, all, named, bad, cmd, min, song, book }
+ * 说法:"知行5号,做饭 10 分钟"、"知行4号弹茉莉花"、"知行3号读《子夜》"、"ロボット、掃除して"、"Robot, play the piano"…
  *   只说名字:机器人回答"我在",接着再听一句。不说名字:交给上一次回答的机器人。
  * 语音识别用浏览器自带的 SpeechRecognition(Chrome、Edge、Safari 有;声音由浏览器厂商的服务识别);没有的浏览器可以打字。
  */
@@ -37,7 +37,7 @@ const Voice = (function () {
     ['laundry', /洗衣|晾衣|晒衣|洗濯|laundry|wash .*clothes|de was|wassen|lessive|linge/],
     ['cook', /做饭|煮饭|做菜|烧饭|烧菜|炒菜|做.*(早|午|晚)餐|料理|ごはん|ご飯|cook|dinner|lunch|breakfast|koken|kook|cuisin|repas|prépare .*manger/],
     ['piano', /弹|钢琴|鋼琴|演奏|ピアノ|弾|piano|play .*(song|music|tune)|speel|joue/],
-    ['read', /读书|看书|朗读|念书|讲故事|读.*书|読書|本を読|読んで|朗読|read|story|voorlezen|lees|lis |lecture|lire/],
+    ['read', /读|念|讲故事|看书|読|読書|本を読|読んで|朗読|read|story|voorlezen|lees|lis |lecture|lire/],
     ['sweep', /扫地|打扫|拖地|扫除|清洁|擦地|掃除|そうじ|モップ|sweep|clean|mop|vacuum|schoonma|vegen|dweil|stofzuig|ménage|nettoie|balai/],
     ['tidy', /收拾|整理|归位|片付|片づけ|かたづけ|整頓|tidy|put away|organi[sz]e|opruim|ruim .*op|range/],
     ['manual', /受控|遥控|手动|听我指挥|我来控制|手動|操作|manual|remote control|i.?ll (drive|control)|handbedien|besturing|manuel|contrôle/],
@@ -46,13 +46,14 @@ const Voice = (function () {
     ['hello', /你好|您好|早上好|下午好|晚上好|こんにちは|おはよう|こんばんは|hello|\bhi\b|good (morning|evening|afternoon)|hallo|hoi|goede|bonjour|bonsoir|salut/]
   ];
   function parse(text) {
-    const t = norm(text), have = O.robots().map(r => r.no), out = { text, t, nos: [], bad: [], named: false, all: /大家|所有|全部|两个都|都去|みんな|全員|everyone|everybody|all robots|both|allemaal|allebei|tous|tout le monde/.test(t), cmd: null, min: null, song: null };
+    const t = norm(text), have = O.robots().map(r => r.no), out = { text, t, nos: [], bad: [], named: false, all: /大家|所有|全部|两个都|都去|みんな|全員|everyone|everybody|all robots|both|allemaal|allebei|tous|tout le monde/.test(t), cmd: null, min: null, song: null, book: null };
     let rest = t.replace(new RegExp(NM + '\\s*(?:no|number|nr|nummer|numéro|numero|第|#)?\\s*(\\d+)\\s*(?:号機|号机|号)?', 'g'), (m, n) => { out.named = true; (have.includes(+n) ? out.nos : out.bad).push(+n); return ' '; });
     if (!out.nos.length && !out.bad.length) rest = rest.replace(/第?\s*(\d+)\s*(?:号機|号机|号)/g, (m, n) => { if (have.includes(+n)) { out.named = true; out.nos.push(+n); return ' '; } return m; });
     if (!out.named && new RegExp(NM).test(rest)) { rest = rest.replace(new RegExp(NM, 'g'), ' '); out.named = true; }
     const mm = /(\d+)\s*(?:分钟|分間|分|minutes?|min\b|minuten|minuut)/.exec(rest); if (mm) out.min = Math.max(1, Math.min(60, +mm[1]));
     for (const [k, re] of CMD) if (re.test(rest)) { out.cmd = k; break; }
     out.song = Tunes.find(rest); if (out.song && (!out.cmd || out.cmd === 'free')) out.cmd = 'piano';
+    if (!out.song) { out.book = CityBooks.find(HouseContent.loc().cityId, text || ''); if (out.book && !out.cmd) out.cmd = 'read'; if (out.cmd !== 'read') out.book = null; }
     out.rest = rest.trim(); return out;
   }
 
@@ -70,7 +71,7 @@ const Voice = (function () {
     else if (c === 'time') run(() => { const t = HouseContent.localTime(); r.say(HouseContent.phrase('time').replace('{t}', t.h + ':' + String(t.m).padStart(2, '0'))); });
     else if (c === 'battery') run(() => r.say(ph('bat').replace('{n}', r.bat.toFixed(0))));
     else if (c === 'hello') run(() => r.say(HouseContent.greet() + '! ' + ph('iam').replace('{r}', Robots.name(r.no, HouseContent.replyLang()))));
-    else run(() => { if (p.song) r.wantSong = p.song; r.start(c, p.min || O.minutes && O.minutes() || 7); });
+    else run(() => { if (p.song) r.wantSong = p.song; if (p.book) r.wantBook = p.book; r.start(c, p.min || O.minutes && O.minutes() || 7); });
     return false;
   }
   function handle(text) {
@@ -80,7 +81,7 @@ const Voice = (function () {
     if (!to.length) to = [cur && all.includes(cur) ? cur : all[0]];
     if (!p.named && !p.cmd && !p.all) { reply(UI().no); return p; }
     let more = false; to.forEach((r, i) => setTimeout(() => { more = exec(r, p) || more; }, i * 1600));
-    reply(to.map(r => Robots.name(r.no, O.ui)).join('、') + ' ← ' + (p.cmd ? (TASK(p.cmd) + (p.song ? ' ♪' : '') + (p.min ? ' ' + p.min + '′' : '')) : UI().called));
+    reply(to.map(r => Robots.name(r.no, O.ui)).join('、') + ' ← ' + (p.cmd ? (TASK(p.cmd) + (p.song ? ' ♪' : '') + (p.book ? '《' + CityBooks.title(p.book, O.ui) + '》' : '') + (p.min ? ' ' + p.min + '′' : '')) : UI().called));
     again = !p.cmd && p.rest.length <= 3; return p;
   }
   const TASK = c => { const k = O.robots()[0].TASKS[c]; const x = { on: '⏻', off: '⏻ ✕', stop: '⏹', charge: '🔋', come: '🚶', time: '🕐', battery: '🔋', hello: '👋' }; return k ? k.icon + ' ' + (k[O.ui] || k.zh) : x[c] || c; };

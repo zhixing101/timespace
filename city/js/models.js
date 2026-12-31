@@ -401,11 +401,11 @@ const CityModels = (function () {
         add(g, ground(ru ? 12 : 110, ru ? 300 : 90, ru ? 0x8f8a80 : 0xb0a898));
         return { g, h: ru ? 25 : 40 };
       }
-      const wall = o.style === 'machiya' ? 0x5a3e2b : o.style === 'grey' ? 0x8a8c8e : 0x8a6a4a, rc = o.style === 'machiya' ? 0x2f3338 : 0x3b3f46;
+      const wall = o.style === 'shikumen' ? 0x9c6b58 : o.style === 'machiya' ? 0x5a3e2b : o.style === 'grey' ? 0x8a8c8e : 0x8a6a4a, rc = o.style === 'machiya' ? 0x2f3338 : 0x3b3f46;
       for (let i = 0; i < 26; i++) {
         const side = i % 2 ? 1 : -1, z = -150 + Math.floor(i / 2) * 24, h = 6 + r() * 3;
         const hs = hall(18, 12, h, wall, rc); hs.position.set(side * 13, 0, z); hs.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2; g.add(hs);
-        if (o.style !== 'machiya') for (let k = 0; k < 2; k++) add(g, at(mesh(new T.SphereGeometry(0.5, 10, 8), 0xe53935, { emissive: 0x551010 }), side * 5.2, 5.5, z - 4 + k * 8)).children.slice(-1)[0].scale.set(1, 1.3, 1);
+        if (o.style !== 'machiya' && o.style !== 'shikumen') for (let k = 0; k < 2; k++) add(g, at(mesh(new T.SphereGeometry(0.5, 10, 8), 0xe53935, { emissive: 0x551010 }), side * 5.2, 5.5, z - 4 + k * 8)).children.slice(-1)[0].scale.set(1, 1.3, 1);
       }
       add(g, ground(10, 320, o.style === 'grey' ? 0x7a7a74 : 0xbfb29a));
       if (o.gate) { const gt = hall(16, 8, 9, 0xd8452b, 0x2f3338, { two: true }); gt.position.z = 175; g.add(gt); }

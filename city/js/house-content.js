@@ -1,6 +1,6 @@
 /**
  * city/js/house-content.js — 家里的"内容":按城市本地化的书、名画、电视节目、音乐、问候语
- * 依赖:js/tunes.js(曲谱和合成钢琴);画和挂轴的贴图用到 lib/three.min.js(公寓页面不用贴图,可以不加载)
+ * 依赖:js/tunes.js(曲谱和合成钢琴)、js/books.js(书);画和挂轴的贴图用到 lib/three.min.js(公寓页面不用贴图,可以不加载)
  * 提供(全局 HouseContent):
  *   setCity(id)、loc(当前本地化数据)、books()、paintingTex()、scrollTex()、localTime()、greet()、speak(text)
  *   Tune:音乐播放器(合成钢琴音色)play(id, onNote) / stop() / LIST()
@@ -79,81 +79,8 @@ const HouseContent = (function () {
   }
 
   /* ---------------- 3. 书 ---------------- */
-  // toc = 主要内容(按原书结构概括);pre = 简介;rev = 评价;inf = 影响。spine/fg = 书脊颜色
-  const BOOKS = {
-    jp: [
-      { t: '自分でできる!人生が変わる 緑内障の新常識', a: '平松 類(眼科医)', y: 2020, spine: '#2e6b3f', fg: '#fff', h: 0.21,
-        toc: ['緑内障ってどんな病気?(視野が少しずつ欠ける)', '気づきにくい理由と早期発見の大切さ', '目薬・レーザー・手術、治療の選び方', '毎日の生活でできること(運動・睡眠・姿勢)', 'よくある誤解 Q&A'],
-        pre: '緑内障は日本人の失明原因の上位にある目の病気です。この本は眼科医が、患者さんが自分でできる工夫を中心に、最新の考え方をやさしく説明しています。',
-        rev: '専門用語が少なく、図が多いので読みやすいと評判の一般向け健康書です。', inf: '「目薬だけでなく生活習慣も大事」という考え方を一般の読者に広めました。' },
-      { t: 'Remember this! KANJI dictionary 2500 / これで覚える!漢字字典2500', a: '日本語学習書', y: 2017, spine: '#f4f4f0', fg: '#222', h: 0.23,
-        toc: ['使い方(部首・画数・読み)', '小学校で習う漢字', '中学校以上の常用漢字', '覚え方のヒント(成り立ち・イラスト)', '音訓索引・部首索引'],
-        pre: '日本語を学ぶ外国人のための漢字字典です。常用漢字を中心に約2500字を、意味・読み・書き順・例語とともに収録しています。',
-        rev: '英語の説明つきで、独学者や留学生がよく使う一冊です。', inf: '漢字を「成り立ち」から覚える学習法を広く紹介しています。' },
-      { t: 'シャーロットのおくりもの(Charlotte’s Web)', a: 'E.B. ホワイト 作', y: 1952, spine: '#efe9df', fg: '#c0392b', h: 0.2,
-        toc: ['ファーンと子ぶたのウィルバー', '納屋のなかまたち', 'クモのシャーロット', 'クモの巣に書かれたことば', '品評会へ', 'シャーロットのおくりもの'],
-        pre: '農場の子ぶたウィルバーと、かしこいクモのシャーロットの友情の物語。シャーロットはウィルバーを助けるため、巣にことばを編みこみます。',
-        rev: 'アメリカ児童文学の古典で、世界中で読み継がれています。1953年にニューベリー賞オナーに選ばれました。', inf: '友情と命の大切さを伝える作品として、映画やアニメにもなりました(1973年、2006年)。' },
-      { t: '糖尿病から目を守る 視力低下・失明を防ぐ眼科からのアプローチ', a: '平松 類(眼科医)', y: 2019, spine: '#f0ede4', fg: '#333', h: 0.21,
-        toc: ['糖尿病が目に起こすこと(網膜症・白内障・緑内障)', '自覚症状が出る前に検査を', '治療の方法(レーザー・注射・手術)', '血糖コントロールと目の関係', '家族ができるサポート'],
-        pre: '糖尿病網膜症は、気づかないうちに進む病気です。眼科医が、視力を守るための検査や治療、生活の工夫を説明します。',
-        rev: '患者さんと家族向けにわかりやすく書かれています。', inf: '「糖尿病と言われたら眼科へ」という受診の大切さを伝えています。' },
-      { t: 'The Complete Guide to Japanese Kanji', a: 'Christopher Seeley, Kenneth G. Henshall (with Jiageng Fan)', y: 2016, spine: '#26a69a', fg: '#fff', h: 0.25,
-        toc: ['Introduction: history of kanji', 'How to use this guide', 'The 2,136 Jōyō kanji with meanings and readings', 'Etymology notes', 'Indexes'],
-        pre: 'An English-language reference covering all 2,136 officially designated "general-use" kanji, with readings, meanings, example words and notes on how each character developed.',
-        rev: 'Known among learners for its careful historical explanations.', inf: 'Helps learners connect Japanese kanji with their Chinese origins.' },
-      { t: '改訂版 どんなときどう使う 日本語表現文型500', a: '友松悦子・宮本淳・和栗雅子', y: 2010, spine: '#f7f3ea', fg: '#c0392b', h: 0.19,
-        toc: ['初級の復習', '中級の文型', '上級の文型', '似ている文型の使い分け', '練習問題'],
-        pre: '日本語能力試験の対策にもよく使われる文型の本です。「どんな場面で」「どう使うか」を例文で説明しています。',
-        rev: '日本語学校や独学者に長く使われている定番の参考書です。', inf: '文型を「場面」と結びつけて覚える方法を広めました。' },
-      { t: '英語ことば図鑑5000(Picture Dictionary)', a: '図鑑・英語学習', y: 2016, spine: '#212121', fg: '#fff', h: 0.24,
-        toc: ['からだ・家族', '家の中', '学校・まち', '食べもの', '自然・動物', 'スポーツ・あそび'],
-        pre: '身のまわりのものを絵で見ながら英語のことばを覚える図鑑です。子どもから大人まで使えます。',
-        rev: 'カラフルなイラストで、ページをめくるだけで楽しいと人気です。', inf: '「絵で覚える」英語学習を家庭に広めました。' },
-      { t: '総合百科事典 ポプラディア 18 学習資料集', a: 'ポプラ社', y: 2011, spine: '#eceff1', fg: '#1565c0', h: 0.27,
-        toc: ['日本の歴史年表', '世界の国々', '地図・統計', '科学の資料', '人物索引'],
-        pre: '小・中学生向けの総合百科事典「ポプラディア」の資料集です。年表や統計、地図などが一冊にまとまっています。',
-        rev: '全国の学校図書館に置かれている、子ども向け百科事典の定番です。', inf: '調べ学習の入り口として多くの子どもたちに使われています。' },
-      { t: '大人のピアノ 名曲77(クラシック)', a: '楽譜集', y: 2015, spine: '#fafafa', fg: '#c62828', h: 0.3,
-        toc: ['エリーゼのために', '月の光', '歓喜の歌', '新世界より 家路', 'ノクターン', 'ジムノペディ'],
-        pre: '大人になってからピアノを始めた人でも弾けるように、クラシックの名曲をやさしくアレンジした楽譜集です。',
-        rev: '「知っている曲」から始められるので続けやすいと好評です。', inf: '大人のピアノ学習ブームを支えるシリーズの一冊です。' },
-      { t: 'カンデル神経科学 第2版(Principles of Neural Science, 6th ed.)', a: 'Eric R. Kandel, John D. Koester, Sarah H. Mack ほか', y: 2021, spine: '#e0e0e0', fg: '#111', h: 0.29,
-        toc: ['脳と行動', '神経細胞と信号の伝わり方', 'シナプス', '感覚(視覚・聴覚・触覚)', '運動', '記憶と学習', '脳の病気'],
-        pre: '神経科学の世界的な教科書の日本語版です。神経細胞のしくみから、記憶や意識まで、脳の科学を体系的に説明しています。',
-        rev: '「神経科学のバイブル」と呼ばれ、世界中の医学部・大学院で使われています。', inf: '著者の一人カンデルは記憶の研究で2000年にノーベル生理学・医学賞を受賞しました。' }
-    ],
-    cn: [
-      { t: '论语', a: '孔子弟子及再传弟子 编', y: -400, spine: '#8d2b1f', fg: '#f5e6c8', h: 0.22, toc: ['学而第一', '为政第二', '八佾第三', '里仁第四', '公冶长第五', '……共二十篇'], pre: '记录孔子和弟子言行的书,是儒家最重要的经典之一。', rev: '两千多年来一直是中国人启蒙读书的必读书。', inf: '"学而时习之""温故而知新"等句子今天仍天天被引用,影响了整个东亚。' },
-      { t: '西游记', a: '吴承恩', y: 1592, spine: '#c0392b', fg: '#ffe082', h: 0.24, toc: ['美猴王出世', '大闹天宫', '唐僧收徒', '三打白骨精', '火焰山', '取得真经'], pre: '孙悟空、猪八戒、沙僧保护唐僧去西天取经,一路降妖除魔,经历九九八十一难。', rev: '中国古典四大名著之一,充满想象力。', inf: '被改编成无数动画、电影和戏曲,孙悟空是全世界最有名的中国神话形象之一。' },
-      { t: '红楼梦', a: '曹雪芹', y: 1791, spine: '#ad1457', fg: '#fff', h: 0.24, toc: ['甄士隐梦幻识通灵', '林黛玉进贾府', '刘姥姥进大观园', '……共一百二十回'], pre: '以贾宝玉和林黛玉的故事为中心,写一个大家族由盛到衰。', rev: '四大名著之一,被认为是中国古典小说的高峰。', inf: '研究它的学问专门叫"红学"。' },
-      { t: '十万个为什么', a: '少年儿童出版社', y: 1961, spine: '#1565c0', fg: '#fff', h: 0.21, toc: ['天文', '地球', '物理', '化学', '生物', '人体'], pre: '用问答的形式讲科学知识的少儿科普丛书。', rev: '几代中国孩子的科学启蒙书。', inf: '多次修订再版,培养了大批对科学感兴趣的孩子。' },
-      { t: '城南旧事', a: '林海音', y: 1960, spine: '#6d4c41', fg: '#fff', h: 0.2, toc: ['惠安馆', '我们看海去', '兰姨娘', '驴打滚儿', '爸爸的花儿落了'], pre: '通过小女孩英子的眼睛,写二十年代北京城南的人和事。', rev: '文字清淡温柔,被誉为"淡淡的哀愁,沉沉的相思"。', inf: '1983 年拍成电影,《送别》的歌声让很多人难忘。' },
-      { t: '三体', a: '刘慈欣', y: 2008, spine: '#212121', fg: '#90caf9', h: 0.23, toc: ['科学边界', '红岸基地', '三体游戏', '智子', '……'], pre: '地球文明和三体文明第一次接触的科幻故事。', rev: '2015 年获得雨果奖最佳长篇小说,是第一部获此奖的亚洲作品。', inf: '让中国科幻走向世界,也被改编成电视剧。' }
-    ],
-    nl: [
-      { t: 'Het Achterhuis (安妮日记)', a: 'Anne Frank', y: 1947, spine: '#b71c1c', fg: '#fff', h: 0.21, toc: ['1942: verjaardag en dagboek', 'Onderduiken in het Achterhuis', 'Het dagelijks leven', 'Hoop en angst', '1944: laatste brieven'], pre: '13 岁的安妮在阿姆斯特丹的密室里躲藏两年,写下了这本日记。', rev: '被翻译成 70 多种语言,是世界上读者最多的书之一。', inf: '密室所在的"安妮之家"现在是博物馆,提醒人们珍惜和平、反对歧视。' },
-      { t: 'Nijntje (米菲)', a: 'Dick Bruna', y: 1955, spine: '#fdd835', fg: '#1565c0', h: 0.16, toc: ['Nijntje', 'Nijntje in de dierentuin', 'Nijntje aan zee', 'Nijntje in de sneeuw'], pre: '乌特勒支画家迪克·布鲁纳画的小兔子米菲,简单的线条和鲜艳的颜色。', rev: '全世界孩子都喜欢的绘本。', inf: '米菲的画风影响了很多设计师。' },
-      { t: 'Max Havelaar', a: 'Multatuli', y: 1860, spine: '#33691e', fg: '#fff', h: 0.22, toc: ['Droogstoppel', 'Max Havelaar in Lebak', 'Saïdjah en Adinda', 'Slot'], pre: '揭露荷兰殖民统治下爪哇农民苦难的小说。', rev: '被认为是荷兰文学最重要的作品之一。', inf: '"Max Havelaar"今天还是一个公平贸易标签的名字。' }
-    ],
-    gb: [
-      { t: 'Alice’s Adventures in Wonderland', a: 'Lewis Carroll', y: 1865, spine: '#1565c0', fg: '#fff', h: 0.2, toc: ['Down the Rabbit-Hole', 'The Pool of Tears', 'A Mad Tea-Party', 'The Queen’s Croquet-Ground', 'Alice’s Evidence'], pre: '女孩爱丽丝追着一只白兔掉进兔子洞,来到奇妙的仙境。', rev: '作者是牛津大学的数学老师,书里充满文字游戏和逻辑谜题。', inf: '"Mad Hatter""Cheshire Cat"成了英语里的常用说法。' },
-      { t: 'Harry Potter and the Philosopher’s Stone', a: 'J.K. Rowling', y: 1997, spine: '#c62828', fg: '#ffd54f', h: 0.22, toc: ['The Boy Who Lived', 'Diagon Alley', 'The Journey from Platform Nine and Three-Quarters', 'Quidditch', 'The Man with Two Faces'], pre: '孤儿哈利在 11 岁生日那天得知自己是巫师,进入霍格沃茨魔法学校。', rev: '系列七本销量超过五亿册。', inf: '伦敦国王十字车站真的有一个"9¾站台"打卡点。' },
-      { t: 'On the Origin of Species', a: 'Charles Darwin', y: 1859, spine: '#4e342e', fg: '#ffe082', h: 0.23, toc: ['Variation under Domestication', 'Struggle for Existence', 'Natural Selection', 'Geological Record', 'Recapitulation and Conclusion'], pre: '达尔文(剑桥毕业)用大量观察证据提出生物通过自然选择进化。', rev: '科学史上最重要的著作之一。', inf: '奠定了现代生物学的基础。' },
-      { t: 'The Tale of Peter Rabbit', a: 'Beatrix Potter', y: 1902, spine: '#81c784', fg: '#1b5e20', h: 0.15, toc: ['Peter and his sisters', 'Mr. McGregor’s garden', 'The escape', 'Home and camomile tea'], pre: '调皮的小兔彼得偷偷跑进麦格雷戈先生的菜园。', rev: '小开本、水彩插图,是英国最经典的童书之一。', inf: '彼得兔成为英国最有名的童书形象之一。' }
-    ],
-    fr: [
-      { t: 'Le Petit Prince (小王子)', a: 'Antoine de Saint-Exupéry', y: 1943, spine: '#1a237e', fg: '#ffd54f', h: 0.2, toc: ['Le dessin du serpent boa', 'Le petit prince et sa rose', 'Les planètes', 'Le renard', 'Le retour'], pre: '飞行员在撒哈拉沙漠遇见来自另一个星球的小王子。', rev: '是世界上翻译语言最多的书之一。', inf: '"真正重要的东西,用眼睛是看不见的"这个想法打动了全世界的读者。' },
-      { t: 'Les Misérables (悲惨世界)', a: 'Victor Hugo', y: 1862, spine: '#4a148c', fg: '#fff', h: 0.25, toc: ['Fantine', 'Cosette', 'Marius', 'L’idylle rue Plumet', 'Jean Valjean'], pre: '冉·阿让从苦役犯变成好人的一生,描绘 19 世纪的巴黎。', rev: '法国文学的巨著。', inf: '音乐剧版本在伦敦从 1985 年演到现在。' },
-      { t: 'Vingt mille lieues sous les mers (海底两万里)', a: 'Jules Verne', y: 1870, spine: '#006064', fg: '#fff', h: 0.22, toc: ['Un écueil fuyant', 'Le Nautilus', 'Une forêt sous-marine', 'Le pôle Sud', 'Le Maelström'], pre: '尼摩船长驾驶潜水艇"鹦鹉螺号"环游海底世界。', rev: '科幻小说的先驱作品。', inf: '启发了后来真正的潜水艇发明者。' }
-    ],
-    us: [
-      { t: 'Charlotte’s Web', a: 'E.B. White', y: 1952, spine: '#efe9df', fg: '#c0392b', h: 0.2, toc: ['Before Breakfast', 'Wilbur', 'Charlotte', 'The Miracle', 'The Fair', 'Last Day'], pre: '小猪威尔伯和蜘蛛夏洛的友情故事。作者 E.B. 怀特住在纽约。', rev: '美国最受欢迎的儿童小说之一。', inf: '教会孩子友谊与生命。' },
-      { t: 'The Adventures of Tom Sawyer', a: 'Mark Twain', y: 1876, spine: '#795548', fg: '#fff', h: 0.21, toc: ['Tom Plays, Fights, and Hides', 'The Glorious Whitewasher', 'Tragedy in the Graveyard', 'Lost in the Cave', 'Floods of Gold'], pre: '密西西比河边小镇上调皮男孩汤姆的冒险。', rev: '美国文学经典。', inf: '"刷篱笆"的故事成了家喻户晓的寓言。' },
-      { t: 'The Wonderful Wizard of Oz', a: 'L. Frank Baum', y: 1900, spine: '#2e7d32', fg: '#ffeb3b', h: 0.21, toc: ['The Cyclone', 'The Yellow Brick Road', 'The Emerald City', 'The Wicked Witch', 'Home Again'], pre: '堪萨斯女孩多萝西被龙卷风带到奥兹国。', rev: '美国最早的本土童话之一。', inf: '1939 年的电影成为影史经典。' }
-    ]
-  };
-  function books() { return BOOKS[key]; }
+  // 每座城市的书在 js/books.js
+  function books() { return CityBooks.of(cityId); }
 
   /* ---------------- 4. 名画(程序画的示意)---------------- */
   const PAINT = {

@@ -328,7 +328,7 @@ const HouseBuild = (function () {
     const sh = new T.Group(); sh.position.set(8.42, y, 1.2); sh.rotation.y = Math.PI / 2; g.add(sh);
     add(sh, bc(0, 1.0, -0.12, 2.0, 2.0, 0.03, 0x8a6a45), bc(-1.0, 1.0, 0.03, 0.03, 2.0, 0.32, 0x8a6a45), bc(1.0, 1.0, 0.03, 0.03, 2.0, 0.32, 0x8a6a45));
     for (let i = 0; i < 6; i++) add(sh, bc(0, 0.02 + i * 0.39, 0.03, 2.0, 0.025, 0.32, 0x8a6a45));
-    solid(8.25, 0.15, 8.62, 2.25, 2); out.shelf = sh; out.spots.shelf = [8.95, 1.2, 2];
+    solid(8.25, 0.15, 8.62, 2.25, 2); out.shelf = sh; item(sh.children[0], 'shelf'); out.spots.shelf = [8.95, 1.2, 2];
     // 挂钟(南墙内侧,门上方旁边)
     const clock = new T.Group(); clock.position.set(11.0, y + 1.95, 2.33); g.add(clock);
     add(clock, cy(0, 0, 0, 0.22, 0.22, 0.04, 0x5a3b22, 32), cy(0, 0, -0.022, 0.2, 0.2, 0.01, 0xfaf7ee, 32));

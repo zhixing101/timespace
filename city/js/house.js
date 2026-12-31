@@ -27,25 +27,35 @@
   const books = [];
   function spineTex(b, w, h) {
     const c = document.createElement('canvas'); c.width = 64; c.height = 320; const g = c.getContext('2d');
-    g.fillStyle = b.spine; g.fillRect(0, 0, 64, 320); g.fillStyle = b.fg; g.font = 'bold 26px sans-serif'; g.textAlign = 'center';
+    g.fillStyle = b.c; g.fillRect(0, 0, 64, 320); g.fillStyle = b.f; g.font = 'bold 26px sans-serif'; g.textAlign = 'center';
     const title = b.t.replace(/[((].*$/, '').slice(0, 11);
     if (/^[\x00-\x7f]/.test(title)) { g.save(); g.translate(40, 12); g.rotate(Math.PI / 2); g.font = 'bold 22px sans-serif'; g.textAlign = 'left'; g.fillText(title.slice(0, 22), 0, 0); g.restore(); }
     else [...title].forEach((ch, i) => g.fillText(ch, 32, 34 + i * 27));
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
   }
+  /** 封面贴图:书名 + 作者 */
+  function coverTex(b) {
+    const c = document.createElement('canvas'); c.width = 190; c.height = 270; const g = c.getContext('2d'); g.fillStyle = b.c; g.fillRect(0, 0, 190, 270); g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(0, 0, 14, 270); g.fillStyle = b.f; g.textAlign = 'center';
+    const t = CityBooks.title(b, 'zh').replace(/[((].*$/, ''), fs = t.length > 8 ? 26 : 34, n = Math.floor(160 / fs); g.font = `bold ${fs}px serif`; for (let i = 0; i * n < t.length; i++) g.fillText(t.slice(i * n, i * n + n), 102, 60 + i * fs * 1.25);
+    g.font = '16px sans-serif'; if (!b.own) g.fillText(b.a.slice(0, 11), 102, 246); const x = new T.CanvasTexture(c); x.colorSpace = T.SRGBColorSpace; return x;
+  }
   (function fillShelf() {
-    const list = HouseContent.books(); let row = 3, x = -Math.min(0.9, list.reduce((s, b, i) => s + 0.039 + (i % 3) * 0.012, 0) / 2);
+    // 5 层书架(0 在最下面):第 4 层文学名著,第 3 层名人传记 + 当地企业,第 2 层家里原来的书(书脊朝外),其余放装饰用的书;新书封面朝外
+    const list = HouseContent.books(), ROW = { lit: [4, -0.42], bio: [3, -0.8], biz: [3, 0.22], home: [2, -0.5] }, pos = {};
     list.forEach((b, i) => {
-      const th = 0.035 + (i % 3) * 0.012, h = b.h, mats = Array(6).fill(HouseBuild.mat(new T.Color(b.spine).getHex()));
-      mats[4] = new T.MeshLambertMaterial({ map: spineTex(b) });
-      const m = new T.Mesh(new T.BoxGeometry(th, h, 0.2), mats);
-      if (x + th > 0.95) { row--; x = -0.9; }
-      m.position.set(x + th / 2, 0.035 + row * 0.39 + h / 2, 0.05); x += th + 0.004;
+      const front = b.k !== 'home', w = front ? 0.19 : 0.035 + (i % 3) * 0.012, h = front ? 0.27 : b.h, d = front ? 0.03 : 0.2, mats = Array(6).fill(HouseBuild.mat(new T.Color(b.c).getHex())), [row, x0] = ROW[b.k], x = pos[b.k] === undefined ? x0 : pos[b.k];
+      mats[4] = new T.MeshLambertMaterial({ map: front ? coverTex(b) : spineTex(b) });
+      const m = new T.Mesh(new T.BoxGeometry(w, h, d), mats);
+      m.position.set(x + w / 2, 0.035 + row * 0.39 + h / 2, front ? 0.1 : 0.05); pos[b.k] = x + w + (front ? 0.11 : 0.006);
       H.shelf.add(m); m.userData.item = { kind: 'book', book: b }; H.items.push(m); books.push({ m, b, home: m.position.clone(), out: false });
     });
-    // 装饰用的其他书
+    // 每一类前面的小标签
+    Object.keys(ROW).forEach(k => {
+      const [row, x0] = ROW[k], c = document.createElement('canvas'); c.width = 256; c.height = 56; const g = c.getContext('2d'); g.fillStyle = '#fff6df'; g.fillRect(0, 0, 256, 56); g.fillStyle = '#5a3b22'; g.font = 'bold 32px sans-serif'; g.textAlign = 'center'; g.fillText(CityBooks.KINDS[k].slice(0, 2).join(' '), 128, 40);
+      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const p = new T.Mesh(new T.PlaneGeometry(0.26, 0.055), new T.MeshLambertMaterial({ map: t })); p.position.set(x0 + 0.13, 0.02 + row * 0.39 - 0.004, 0.195); H.shelf.add(p);
+    });
     const rnd = (k => () => (k = (k * 16807) % 2147483647) / 2147483647)(7);
-    for (let r = 0; r < 5; r++) { if (r === row || r === 3) continue; let xx = -0.92; while (xx < 0.85) { const th = 0.025 + rnd() * 0.03, h = 0.18 + rnd() * 0.12; const m = HouseBuild.bc(xx + th / 2, 0.035 + r * 0.39 + h / 2, 0.05, th, h, 0.2, new T.Color().setHSL(rnd(), 0.35, 0.35 + rnd() * 0.3).getHex()); H.shelf.add(m); xx += th + 0.003; } }
+    for (let r = 0; r < 2; r++) { let xx = -0.92; while (xx < 0.85) { const th = 0.025 + rnd() * 0.03, h = 0.18 + rnd() * 0.12; const m = HouseBuild.bc(xx + th / 2, 0.035 + r * 0.39 + h / 2, 0.05, th, h, 0.2, new T.Color().setHSL(rnd(), 0.35, 0.45).getHex()); H.shelf.add(m); xx += th + 0.004; if (rnd() < 0.08) xx += 0.12; } }
   })();
   // 机器人遥控器(餐桌上)
   const rremote = new T.Group(); rremote.position.set(3.45, 0.76, 3.25); rremote.rotation.y = 0.3;
@@ -205,18 +215,15 @@
     $('mp').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const c = HouseContent.Tune.cur(); if (c && c.id === b.dataset.s) HouseContent.Tune.stop(); else { if (robot.task === 'piano') robot.stopTask(); HouseContent.Tune.play(b.dataset.s, null, true); } renderMusic(); });
   }
   $('musicbtn').onclick = () => { $('mp').hidden = !$('mp').hidden; renderMusic(); };
+  $('bookbtn').onclick = () => openShelf();
   $('robotbtn').onclick = () => { $('rp').hidden = !$('rp').hidden; renderRobotPanel(); };
 
-  /* 书 */
-  function openBook(b) {
-    const tab = k => `<div class="tab" data-t="${k}">${{ toc: '📑 目录 / 主要内容', pre: '📝 前言 / 简介', rev: '⭐ 评价', inf: '🌍 影响' }[k]}</div>`;
-    card(`<button class="x">✕</button><div class="book"><div class="cover" style="background:${b.spine};color:${b.fg}">${b.t}</div><div><h3>${b.t}</h3><p>${b.a} · ${b.y < 0 ? '公元前 ' + -b.y : b.y} 年</p>
-      <div class="tabs">${['toc', 'pre', 'rev', 'inf'].map(tab).join('')}</div><div id="bk"></div>
-      <div class="row"><button id="bsay">🔊 朗读简介</button> <button id="brob">🤖 让机器人读给我听</button></div><small>内容是本站写的概要介绍,不是原书摘抄。</small></div></div>`);
-    const show = k => { $('bk').innerHTML = k === 'toc' ? '<ol>' + b.toc.map(x => `<li>${x}</li>`).join('') + '</ol>' : `<p>${b[k]}</p>`; document.querySelectorAll('.tab').forEach(e => e.classList.toggle('on', e.dataset.t === k)); };
-    document.querySelectorAll('.tab').forEach(e => e.onclick = () => show(e.dataset.t)); show('toc');
-    $('bsay').onclick = () => HouseContent.speak(b.pre);
-    $('brob').onclick = () => { $('card').hidden = true; if (!robot.on) robot.power(true); robot.wantBook = b; setTimeout(() => robot.start('read', minutes), 900); toast('🤖 机器人去书房拿书,坐下来读给你听'); };
+  /* 书:点书架上的一本就拿下来看;也可以在书架界面里按类别挑 */
+  const slide = (b, out) => { const o = books.find(x => x.b === b); if (o) { o.out = out; o.m.position.z = o.home.z + (out ? 0.16 : 0); } };
+  function openShelf(b) {
+    Bookshelf.open({ city: cityId, name: cityName, ui: 'zh', onTake: x => slide(x, true), onBack: x => slide(x, false),
+      robots: [{ name: robotName, read(x) { const off = !robot.on; if (off) robot.power(true); robot.wantBook = x; setTimeout(() => robot.start('read', minutes), off ? 900 : 50); toast(`🤖 ${robotName}去书房拿《${CityBooks.title(x, 'zh')}》,坐下来读给你听`); } }] });
+    if (b) Bookshelf.show(b);
   }
 
   /* ---------------- 点击物品 ---------------- */
@@ -239,7 +246,8 @@
     else if (k === 'tvremote') { $('tp').hidden = false; renderTVPanel(); }
     else if (k === 'robotremote') { $('rp').hidden = false; renderRobotPanel(); }
     else if (k === 'robot') { let o = p.h.object, sw = false; while (o) { if (o === robot.P.sw) sw = true; o = o.parent; } if (sw) { robot.power(); toast('🔘 背后的电源开关'); } else { $('rp').hidden = false; renderRobotPanel(); } }
-    else if (k === 'book') openBook(it.book);
+    else if (k === 'book') openShelf(it.book);
+    else if (k === 'shelf') openShelf();
     else if (k === 'painting') { const pt = HouseContent.painting(); card(`<button class="x">✕</button><h3>🖼 ${pt.n}</h3><p><b>${pt.a}</b> · ${pt.y}</p><p>${pt.i}</p><small>墙上是本站程序画的示意图,不是原作照片。</small>`); }
     else if (k === 'clock') { const t = HouseContent.localTime(); card(`<button class="x">✕</button><h3>🕰 挂钟</h3><p>${cityName}当地时间 <b>${String(t.h).padStart(2, '0')}:${String(t.m).padStart(2, '0')}</b>(时区 ${L.tz})</p><p>${HouseContent.greet()}!</p><small>屋外天色和这个时间同步:晚上会天黑、开灯。</small>`); }
     else if (k === 'scroll') card(`<button class="x">✕</button><h3>挂轴 · 一期一会</h3><p>茶道用语:每一次相会都只有一次,要用心对待。挂在和室的"床之间"(壁龛)里。</p>`);
@@ -380,5 +388,5 @@
   setView('first'); setWho('me'); daylight();
   requestAnimationFrame(frame);
   toast('欢迎回家!' + HouseContent.greet() + '。走进玄关,点击东西可以互动', 4200);
-  window.House = { inStairs, card, toast, blocked, me, scene, robots: [robot], openPiano, relight: () => { dayT = 0; }, get speed() { return speed; }, get who() { return who; }, get godFloor() { return godFloor; }, pick: (x, y) => { const r = pick({ clientX: x, clientY: y }); return r && r.it.kind; }, P, robot, bird, H, setView, setWho, move, heightAt, orbit, world, setTV, set speed(v) { speed = v; }, get view() { return view; } };
+  window.House = { inStairs, card, toast, blocked, me, scene, robots: [robot], openPiano, openShelf, relight: () => { dayT = 0; }, get speed() { return speed; }, get who() { return who; }, get godFloor() { return godFloor; }, pick: (x, y) => { const r = pick({ clientX: x, clientY: y }); return r && r.it.kind; }, P, robot, bird, H, setView, setWho, move, heightAt, orbit, world, setTV, set speed(v) { speed = v; }, get view() { return view; } };
 })();
