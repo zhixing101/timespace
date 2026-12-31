@@ -253,6 +253,7 @@ const City = (function () {
       if (L.some(l => footD(l, cx, cz) < 40 || Math.hypot(l.sx - cx, l.sz - cz) < 70)) continue;
       if (L.some(l => l.t === 'citywall' && ((Math.abs(Math.abs(cx - l.x) - l.o.w / 2) < 75 && Math.abs(cz - l.z) < l.o.d / 2 + 75) || (Math.abs(Math.abs(cz - l.z) - l.o.d / 2) < 75 && Math.abs(cx - l.x) < l.o.w / 2 + 75)))) continue;
       if (world.bridges.some(bb => bb.pts.some(p => Math.hypot(p[0] - cx, p[1] - cz) < 90))) continue;
+      if (city.thin && cx > city.thin.x && !L.some(l => Math.hypot(l.x - cx, l.z - cz) < city.thin.near) && rnd() > city.thin.keep) continue;   // 市区到远处景点之间:楼少一些,手机不卡
       let hub = 0; hubs.forEach(h => { hub = Math.max(hub, h[2] * Math.exp(-Math.hypot(h[0] - cx, h[1] - cz) / 700)); });
       const distC = Math.hypot(cx, cz), edge = Math.min(1, distC / 7000);
       if (rnd() < 0.07 + edge * 0.1) { parks.push([cx, cz]); for (let k = 0; k < 6; k++) trees.push([x0 + rw0 + rnd() * (S - rw0 - rw1), z0 + rz0 + rnd() * (S - rz0 - rz1), 0.8 + rnd() * 0.5]); continue; }
@@ -592,7 +593,7 @@ const City = (function () {
   }
 
   /* ================= 标签 ================= */
-  const ICON = { station: '🚉', palace: '🏯', shops: '🛍', market: '🐟', tower: '🗼', skytree: '📡', modern: '🏙', park: '🌳', temple: '🏮', shrine: '⛩', crossing: '🚦', twin: '🏢', homeblk: '🏠', bund: '🏛', pearltower: '🗼', twisttower: '🏙', jinmao: '🏙', opener: '🏙', yuyuan: '🏮', dingmuseum: '🏛', wedge: '🏠', kiyomizu: '🍁', toriis: '⛩', oldstreet: '🏮', castle: '🏯', kinkaku: '✨', bamboo: '🎋', bridge: '🌉', square: '☀', cottage: '📜', octagon: '☯', willows: '🌿', santan: '🌕', pagoda: '🛕', pandabase: '🐼',
+  const ICON = { station: '🚉', palace: '🏯', shops: '🛍', market: '🐟', tower: '🗼', skytree: '📡', modern: '🏙', park: '🌳', temple: '🏮', shrine: '⛩', crossing: '🚦', twin: '🏢', homeblk: '🏠', bund: '🏛', pearltower: '🗼', twisttower: '🏙', jinmao: '🏙', opener: '🏙', yuyuan: '🏮', dingmuseum: '🏛', scihall: '🎤', wedge: '🏠', kiyomizu: '🍁', toriis: '⛩', oldstreet: '🏮', castle: '🏯', kinkaku: '✨', bamboo: '🎋', bridge: '🌉', square: '☀', cottage: '📜', octagon: '☯', willows: '🌿', santan: '🌕', pagoda: '🛕', pandabase: '🐼',
     citywall: '🏯', dragonwall: '🐉', gatetower: '🥁', grotto: '🗿', roundsq: '⭕', beach: '🐯', port: '⚓', palaceeu: '🏰', canalrow: '🏘', gothic: '⛪', roundchurch: '⛪', clocktower: '🕰', museum: '🏛', modernmuseum: '🖼', windmill: '🌬', nemo: '🔬', wheel: '🎡', column: '🗿', dome: '🕌', powerstation: '🏭', skyscraper: '🏙', fortress: '🏰', towerbridge: '🌉', suspbridge: '🌉', college: '🎓', arch: '🏛', louvre: '🖼', pompidou: '🎨', statue: '🗽' };
   const BUILD = ['🏗 建造中', '🏗 建設中', '🏗 under construction'];
   function makeLabels() {

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!--
+  时空漫游 · 2027 AI 进化峰会(上海张江,3D 会场重现):主持人、演讲者、大屏幕、圆桌论坛,中 / 日 / English 可以听
+  data.js(全部内容:人物、议程、每句话、幻灯片)  voice.js(朗读、嘴形、掌声)  slides.js(大屏幕)  films.js(屏幕上的示意动画)  hall.js(3D 会场和人物)  app.js(播放器)
+  共用:../lib/three.min.js、../shenzhou/human.js(头和手)。网址可带 ?seg=环节&line=第几句&view=auto|seat|close|screen|wide|podium&lang=zh|ja|en&start=1&pause=1&from=city
+-->
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2027 AI 进化峰会 · 时空漫游</title>
+<link rel="stylesheet" href="summit.css">
+</head><body>
+<canvas id="gl"></canvas><div id="fade"></div>
+<header>
+  <a id="back" href="../index.html" data-i="back"></a><h1 id="ttl"></h1><span class="grow"></span>
+  <button id="bList" data-i="agenda"></button><button id="bAbout" data-i="about"></button>
+  <span class="seg langs"><button data-l="zh">中</button><button data-l="ja">日</button><button data-l="en">EN</button></span>
+</header>
+<nav id="views"><span class="seg" id="vMain"><button data-v="auto" data-i="auto"></button><button data-v="seat" data-i="seat"></button><button data-v="close" data-i="close"></button><button data-v="screen" data-i="screen"></button><button data-v="wide" data-i="wide"></button><button data-v="podium" data-i="podium"></button></span>
+  <span class="seg" id="vSeat"><button data-d="-1,0" data-i="fwd"></button><button data-d="1,0" data-i="bwd"></button><button data-d="0,-3">◀</button><button data-d="0,3">▶</button></span></nav>
+<canvas id="pip" width="640" height="360" title="大屏幕"></canvas>
+<div id="who" aria-live="polite"></div>
+<div id="sub" aria-live="polite" hidden></div>
+<aside id="list" hidden></aside><aside id="about" hidden></aside>
+<footer>
+  <div id="dash"><div id="now"></div><div id="clock"></div></div>
+  <div id="bar"><div id="track"><div id="fill"></div><div id="marks"></div><div id="knob"></div></div></div>
+  <div id="ctl"><button id="play" aria-label="play"></button><button id="pseg" aria-label="previous part">⏮</button><button id="pline" aria-label="previous line">◀</button><button id="nline" aria-label="next line">▶</button><button id="nseg" aria-label="next part">⏭</button><select id="rate" aria-label="speed"></select><span class="grow"></span><span id="hint" data-i="hint"></span><button id="snd"></button><button id="fs" data-i="full"></button></div>
+</footer>
+<div id="load"><div id="gate"></div></div>
+<script src="../lib/three.min.js"></script><script src="../shenzhou/human.js"></script>
+<script src="voice.js"></script><script src="slides.js"></script><script src="films.js"></script><script src="hall.js"></script><script src="data.js"></script><script src="app.js"></script>
+</body></html>

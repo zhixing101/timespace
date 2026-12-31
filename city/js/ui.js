@@ -273,14 +273,14 @@
     const nm = lang === 'all' ? `<div class="nm"><h3>${L.n[0]}</h3><div class="ja">${L.n[1]}</div><div class="en">${L.n[2]}</div></div>` : `<div class="nm"><h3>${L.n[LI()]}</h3></div>`;
     const yr = L.eras ? `<p class="yr">🕰 ${L.eras.map(e => `${yname(Math.floor(e[0]))}开工 → ${yname(Math.floor(e[1]))}建成${e[2] != null ? ' → ' + yname(Math.floor(e[2])) + '消失' : ''}`).join(';')}${L.state === 'build' ? ` · <b>现在(${yname(Math.floor(Y))})正在建造,完成约 ${Math.round(L.prog * 100)}%</b>` : ''}</p>` : '';
     const info = `<div class="info">${yr}${show('zh') ? `<p>${L.i[0]}</p>` : ''}${show('ja') ? `<p class="ja">${L.i[1]}</p>` : ''}${show('en') ? `<p class="en">${L.i[2]}</p>` : ''}</div>`;
-    const e = $('qa'), homeBtn = L.home ? `<button class="go" data-home="${L.home}">🏠 ${lang === 'ja' ? '家に入る' : lang === 'en' ? 'Go inside' : '进去看看'}</button>` : ''; e.hidden = false; e.onclick = ev => { const b = ev.target.closest('[data-home]'); if (b) enterHome(b.dataset.home); };
+    const e = $('qa'), homeBtn = L.home ? `<button class="go" data-home="${L.home}">🏠 ${lang === 'ja' ? '家に入る' : lang === 'en' ? 'Go inside' : '进去看看'}</button>` : L.go ? `<button class="go" data-url="${L.go.url}">${L.go.n[LI()]}</button>` : ''; e.hidden = false; e.onclick = ev => { const b = ev.target.closest('[data-home]'), u = ev.target.closest('[data-url]'); if (b) enterHome(b.dataset.home); if (u) location.href = u.dataset.url; };
     if (bank === 'none') {   // 默认:不做问答,只弹出简短介绍,不停车,几秒后自动收起
       e.classList.add('mini');
       e.innerHTML = `<button class="qx" id="qx">✕</button>${nm}<div class="acts"><button data-say="zh">🔊 中</button><button data-say="ja">🔊 日</button><button data-say="en">🔊 EN</button>${homeBtn}</div>${info}`;
       e.style.animation = 'none'; void e.offsetWidth; e.style.animation = '';
       e.querySelectorAll('[data-say]').forEach(b => b.onclick = () => { clearTimeout(e._t); TS3D.say(L.n[{ zh: 0, ja: 1, en: 2 }[b.dataset.say]], b.dataset.say); });
       $('qx').onclick = () => { e.hidden = true; clearTimeout(e._t); };
-      clearTimeout(e._t); e._t = setTimeout(() => { e.hidden = true; }, L.home ? 20000 : 9000);
+      clearTimeout(e._t); e._t = setTimeout(() => { e.hidden = true; }, L.home || L.go ? 20000 : 9000);
       City.resume();
       if (sound && $('speak').checked) { const l = lang === 'all' ? 'zh' : lang; TS3D.say(L.n[{ zh: 0, ja: 1, en: 2 }[l]], l); }
       return;
