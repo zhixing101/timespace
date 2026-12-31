@@ -98,3 +98,26 @@ input, textarea, #qa .info p { -webkit-user-select:text; user-select:text; }
 #homes .qx { position: absolute; right: 8px; top: 6px; padding: 2px 9px; background: transparent; border: 0; color: #fff; font-size: 18px; } #homes > div { position: relative; width: min(380px, 100%); background: #16224a; color: #fff; border: 2px solid #f0c040; border-radius: 16px; padding: 14px 16px; } #homes h3 { margin: 0 0 8px; } #homes p { display: flex; gap: 8px; margin: 8px 0; }
 #homes [data-h] { flex: 1; text-align: left; padding: 10px 14px; border-radius: 12px; border: 1px solid #45589a; background: #24356f; color: #fff; font: inherit; cursor: pointer; } #homes [data-h] b { display: block; font-size: 16px; } #homes [data-h] small { color: #cbd6ff; } #homes [data-go] { width: 48px; border-radius: 12px; border: 1px solid #45589a; background: #1b2a5a; color: #fff; font-size: 20px; cursor: pointer; }
 #qa [data-home] { font-weight: 700; }
+
+/* ===== 历史地图:国家卡片、大事记、版图变化 ===== */
+.iso { display:inline-block; padding:0 6px; border-radius:6px; background:#ffd54a; color:#1b2440; font-size:0.8em; }
+#hud .iso { color:#1b2440; }
+.hist { list-style:none; margin:6px 0; padding:0; max-height:190px; overflow:auto; border:1px solid #2b3a6e; border-radius:10px; font-size:13px; }
+.hist li { display:flex; gap:8px; padding:4px 8px; cursor:pointer; border-bottom:1px solid #22305c; } .hist li:last-child { border:0; } .hist li:hover { background:#1b2750; }
+.hist li b { flex:0 0 58px; color:#9fd8ff; font-weight:600; } .hist li em { font-style:normal; color:#ffe28a; }
+.hist li.on { background:#2d4a86; } .hist li.on b { color:#fff; }
+#pick { max-height:calc(100% - 100px); overflow:auto; box-sizing:border-box; z-index:3; } #pick .s, #era .s { font-size:12px; color:#cfe3ff; }
+#gnews { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); max-width:min(640px, 92%); background:#0d1630e6; color:#e8ecf8; border:1px solid #ffd54a; border-radius:12px; padding:6px 14px; font-size:14px; pointer-events:none; text-align:center; }
+#gnews b { color:#ffd54a; } #gnews .old { color:#b9c3e0; font-size:12px; } #gnews[hidden], #era[hidden], #pick[hidden] { display:none; }
+#era { position:absolute; left:12px; top:76px; width:min(340px, calc(100% - 170px)); background:#0d1630f2; color:#e8ecf8; border:2px solid #ffd54a; border-radius:16px; padding:10px 14px; z-index:7; box-shadow:0 10px 30px #000a; }
+#era h3 { margin:0 24px 0 0; font-size:18px; } #era p { margin:5px 0; font-size:13px; } #era .ja { color:#ffe28a; } #era .en { color:#9fd8ff; } #era .hist { max-height:240px; }
+#era .x { position:absolute; right:8px; top:6px; padding:0 8px; color:#e8ecf8; background:#1b2750; }
+@media (max-width:760px) {
+  #pick { max-height:58%; padding:8px 10px; } #pick h3 { font-size:17px; } #pick p { font-size:13px; margin:4px 0; } .hist { max-height:120px; font-size:12px; } .hist li b { flex-basis:50px; }
+  #gnews { bottom:8px; font-size:12px; padding:4px 10px; } #era { left:8px; top:64px; width:calc(100% - 140px); max-height:52%; overflow:auto; } #era .hist { max-height:150px; }
+}
+#preset { width:150px; flex:none; }
+@media (max-width:760px) {
+  #tbar { gap:5px; } #preset { width:84px; } #tspeed { width:80px; } #trange { order:9; flex:1 0 100%; } #tlab { flex:1; font-size:13px; text-align:center; overflow:hidden; } #tbar button { padding:4px 8px; }
+  #gnews, #ghint { left:8px; right:8px; transform:none; max-width:none; } #ghud { font-size:12px; right:8px; width:fit-content; }
+}

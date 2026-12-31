@@ -1,6 +1,6 @@
 /**
  * city/js/ui.js — 城市漫游界面:顶部城市栏、3D 地球、时间轴、设置抽屉、城市里的 HUD 和知识问答
- * 依赖:geo.js、data.js、data-world.js、quiz.js、js/globe.js(Globe)、js/engine.js(City)、../race/js/music.js、../lib/ts3d.js
+ * 依赖:geo.js、js/history.js(Hist:历史国名、地名)、data.js、data-world.js、quiz.js、js/globe.js(Globe)、js/engine.js(City)、../race/js/music.js、../lib/ts3d.js
  * 网址参数:?city=london 直接降落;&year=1888.5 设定年份;&veh=drone;&view=god
  */
 (function () {
@@ -37,9 +37,10 @@
     ['📅 今天', NOW], ['📜 约公元前 3200 年 · 苏美尔人发明楔形文字,有确凿文字记载的历史开始', -3199.5, null],
     ['🐉 公元前 221 年 · 秦统一中国', -220.5, 'chengdu'], ['🗿 494 年 · 云冈石窟主要洞窟完成', 494.5, 'datong'],
     ['🏯 794 年 · 平安京(京都)建都', 794.9, 'kyoto'], ['⛪ 1250 年 · 巴黎圣母院建造中', 1250.5, 'paris'],
-    ['🔥 1666 年 · 伦敦大火之后', 1667.5, 'london'], ['🗽 1885 年 · 自由女神像正在组装', 1885.6, 'newyork'],
-    ['🗼 1888 年 · 埃菲尔铁塔建造中', 1888.4, 'paris'], ['🏙 1930 年 · 纽约摩天楼竞赛', 1930.8, 'newyork'],
-    ['🗼 1958 年 · 东京塔落成', 1958.95, 'tokyo'], ['🏢 2001 年 9 月 10 日 · 世贸双子塔还在', date2y(2001, 9, 10), 'newyork'],
+    ['🐎 1279 年 · 元朝灭南宋,蒙古各汗国横跨欧亚', 1279.5, null], ['⛵ 1520 年 · 明、奥斯曼、印加、阿兹特克同时存在', 1520.5, null],
+    ['🔥 1666 年 · 伦敦大火之后', 1667.5, 'london'], ['🎖 1812 年 · 拿破仑帝国最大的时候', 1812.3, null], ['🗽 1885 年 · 自由女神像正在组装', 1885.6, 'newyork'],
+    ['🗼 1888 年 · 埃菲尔铁塔建造中', 1888.4, 'paris'], ['🌐 1914 年 · 第一次世界大战前的帝国与殖民地', 1914.4, null], ['☭ 1923 年 · 苏联刚成立,奥斯曼帝国已解体', 1923.5, null], ['🏙 1930 年 · 纽约摩天楼竞赛', 1930.8, 'newyork'],
+    ['⚔ 1942 年 · 第二次世界大战', 1942.6, null], ['🌍 1960 年 · 非洲独立年', 1960.95, null], ['🗼 1958 年 · 东京塔落成', 1958.95, 'tokyo'], ['🧱 1991 年 12 月 24 日 · 苏联解体前夕', date2y(1991, 12, 23), null], ['🆕 1992 年 · 苏联解体成 15 个国家', 1992.05, null], ['🏢 2001 年 9 月 10 日 · 世贸双子塔还在', date2y(2001, 9, 10), 'newyork'],
     ['🔥 2020 年 · 巴黎圣母院火灾后修复中', 2020.5, 'paris'], ['📡 2010 年 · 东京晴空塔建造中', 2010.5, 'tokyo']
   ];
   PRESETS.forEach((p, i) => { const o = document.createElement('option'); o.value = i; o.textContent = p[0]; $('preset').append(o); });
@@ -51,13 +52,41 @@
     $('tlab').textContent = yname(yy) + (Y > 1500 ? ` ${mm} 月 ${dd} 日` : '');
     if (from !== 'range') $('trange').value = y2s(Y).toFixed(1);
     if (from !== 'date') { $('ty').value = yy; $('tm').value = mm; $('td').value = dd; }
-    City.setYear(Y); Globe.setYear(Y);
+    City.setYear(Y); Globe.setYear(Y); eraTick();
     if (cur && City.running) { const e = effVeh(Y); if (e !== curVeh) { const V = VEHICLES.find(v => v.id === veh), E = VEHICLES.find(v => v.id === e); if (e !== veh) toast(`🕰 ${yname(Math.floor(Y))}还没有${V.n[0]}(约 ${V.from} 年才出现),自动换成当时的${E.icon}${E.n[0]}`, 4500); curVeh = e; City.swapVehicle(e); setX(E.x); $('vehsel').value = e; } }
     if (cur && !cur.generic) {
       const f = cur.founded ?? -3000, before = Y < f;
       if (before !== setYear.before) { setYear.before = before; if (before) toast(`${yname(Math.floor(Y))}:${cur.n[0]}还没有建城(约${yname(f)}建城),只能看到一片空地`, 4500); }
     }
   }
+  /* ================= 历史:城市当时的名字、朝代,地方换过的主人 ================= */
+  const yshort = y => y <= -3190 ? '远古' : y <= 0 ? '前 ' + (1 - Math.floor(y)) : '' + Math.floor(y);
+  const P3 = p => p ? tr3(p.n) : '<i>资料不足</i>';
+  /** 某座城市此刻的名字、归属(c = CITIES 里的城市或普通城市) */
+  const eraOf = c => Hist.city(c.en || c.n[2], Y, c.n);
+  const eraName = (c, h) => h.n[LI()] + (h.n[0] !== c.n[0] ? ` <small>(今${c.n[LI()]})</small>` : '');
+  const eraPol = h => h.p ? h.p.n[LI()] + (h.rule ? ' · ' + h.rule[LI()] : '') + (Hist.iso(h.p, Y) ? ` <b class="iso">${h.p.iso}</b>` : '') : '';
+  /** 大事记:一行一个年代,点一下时间轴就跳过去 */
+  function rows(L, now) { let on = -1; L.forEach((r, i) => { if (Y >= r.y) on = i; }); return `<ol class="hist">${L.map((r, i) => `<li data-y="${r.y}"${i === on ? ' class="on"' : ''}><b>${yshort(r.y)}</b><span>${r.n ? r.n[LI()] + ' · ' : ''}<em>${r.p ? r.p.n[LI()] : '资料不足'}</em></span></li>`).join('')}</ol>`; }
+  function wire(host, again) { host.querySelectorAll('.hist li').forEach(e => e.onclick = () => { setYear(Math.max(Y0, +e.dataset.y + 0.05)); again(); }); const o = host.querySelector('.hist li.on'); if (o) o.parentNode.scrollTop = o.offsetTop - o.parentNode.offsetTop - 40; }
+  let eraKey = '', openCard = null, cardT = 0;
+  /** 换年份时:城市栏改名、卡片刷新;在城市里名字或朝代变了就提示 */
+  function eraTick() {
+    document.querySelectorAll('#chips button').forEach(b => { const c = CITIES.find(c => c.id === b.dataset.id), h = eraOf(c), t = Globe.flagOf(c, h.p, Y) + ' ' + (h.alive ? h.n : c.n)[LI()]; if (b.textContent !== t) b.textContent = t; });
+    if (openCard && !$('pick').hidden && !cardT) cardT = setTimeout(() => { cardT = 0; if (openCard && !$('pick').hidden) openCard(); }, 150);
+    if (!cur) { eraKey = ''; return; }
+    const h = eraOf(cur), k = h.n[0] + '|' + (h.p ? h.p.id : '') + '|' + h.alive;
+    if (eraKey && k !== eraKey && h.alive) toast(`🕰 ${yname(Math.floor(Y))}:${h.n[LI()]}${h.n[0] !== cur.n[0] ? '(今' + cur.n[LI()] + ')' : ''}${h.p ? ' · ' + h.p.n[LI()] : ''}${h.rule ? ' · ' + h.rule[LI()] : ''}`, 4000);
+    eraKey = k; if ($('era') && !$('era').hidden) eraPanel(true);
+  }
+  /** 城市里的「城名与朝代」面板 */
+  function eraPanel(keep) {
+    if (!cur) return; const e = $('era'); if (!keep && !e.hidden) { e.hidden = true; return; } const h = eraOf(cur), top = keep && e.querySelector('.hist') ? e.querySelector('.hist').scrollTop : -1;
+    e.innerHTML = `<button class="x">✕</button><h3>📜 ${h.alive ? tr3(h.n) : tr3(cur.n)}</h3><p>${h.alive ? '' : '这时候还没有建城 · '}${yname(Math.floor(Y))} · ${P3(h.p)}${h.rule ? ' · ' + tr3(h.rule) : ''}</p>${h.p && h.p.note ? `<p class="s">${h.p.note}</p>` : ''}${rows(Hist.cityLine(cur.n[2], cur.n))}<p class="s">点一行,时间轴就跳到那一年。</p>`;
+    e.hidden = false; e.querySelector('.x').onclick = () => { e.hidden = true; }; wire(e, () => {}); if (top >= 0 && !e.matches(':hover')) return; if (top >= 0) e.querySelector('.hist').scrollTop = top;
+  }
+  $('erabtn').onclick = () => eraPanel();
+
   $('trange').oninput = () => setYear(s2y(+$('trange').value), 'range');
   ['ty', 'tm', 'td'].forEach(k => $(k).onchange = () => { const y = +$('ty').value || 2000, m = Math.max(1, Math.min(12, +$('tm').value || 1)), d = Math.max(1, Math.min(31, +$('td').value || 1)); setYear(date2y(y, m, d), 'date'); });
   $('tnow').onclick = () => setYear(NOW);
@@ -83,7 +112,7 @@
   [['auto', '🧭 自动巡游', '沿道路依次去每个景点'], ['free', '🕹 自由驾驶', '方向键自己开']].forEach(v => card('modes', v[0], `<b>${v[1]}</b><small>${v[2]}</small>`, () => { mode = v[0]; put('city-mode', v[0]); mark(); if (City.running) { City.setMode(mode); markMode(); } }));
   card('banks', 'none', '<b>🚫 不做问答</b>(只看介绍,自动继续)', () => { bank = 'none'; put('city-bank2', 'none'); mark(); });
   QUIZ.BANKS.forEach(b => card('banks', b.id, `<b>${b.n}</b>`, () => { bank = b.id; put('city-bank2', b.id); mark(); }));
-  [['all', '中 / 日 / EN'], ['zh', '中文'], ['ja', '日本語'], ['en', 'English']].forEach(l => card('langs', l[0], `<b>${l[1]}</b>`, () => { TS3D.setLang(l[0]); mark(); Globe.relabel(); if (City.world) City.relabel(); }));
+  [['all', '中 / 日 / EN'], ['zh', '中文'], ['ja', '日本語'], ['en', 'English']].forEach(l => card('langs', l[0], `<b>${l[1]}</b>`, () => { TS3D.setLang(l[0]); mark(); Globe.relabel(); eraTick(); if (City.world) City.relabel(); }));
   function mark() {
     [['vehicles', veh], ['views', view], ['modes', mode], ['banks', bank], ['langs', TS3D.LANG]].forEach(p => document.querySelectorAll('#' + p[0] + ' .opt').forEach(e => e.classList.toggle('on', e.dataset.id === p[1])));
     $('vbtn').textContent = VIEWS.find(v => v[0] === view)[1].split(' ')[0] + ' ' + VIEWS.find(v => v[0] === view)[1].split(' ')[1].replace('视角', '');
@@ -105,34 +134,55 @@
   markMusic(); setSound(false);
 
   /* ================= 顶部城市栏 + 地球 ================= */
-  CITIES.forEach(c => { const b = document.createElement('button'); b.dataset.id = c.id; b.textContent = c.flag + ' ' + c.n[LI()]; b.onclick = () => { if (cur && cur.id === c.id) return; if (cur) leaveCity(true); Globe.flyTo(c.ll0[0], c.ll0[1], 60); showCity(c); }; $('chips').append(b); });
+  CITIES.forEach(c => { const b = document.createElement('button'); b.dataset.id = c.id; b.onclick = () => { if (cur && cur.id === c.id) return; if (cur) leaveCity(true); Globe.flyTo(c.ll0[0], c.ll0[1], 60); showCity(c); }; $('chips').append(b); });
   const markChip = id => document.querySelectorAll('#chips button').forEach(b => b.classList.toggle('on', b.dataset.id === id));
   Globe.init($('gl')); City.init($('cv'), $('mini'));
-  Globe.on.hud = s => { $('ghud').textContent = `📍 ${s.lat.toFixed(2)}°${s.lat >= 0 ? 'N' : 'S'}  ${Math.abs(s.lon).toFixed(2)}°${s.lon >= 0 ? 'E' : 'W'} · 高度 ${s.alt >= 100 ? Math.round(s.alt).toLocaleString() : s.alt.toFixed(1)} km`; };
-  Globe.on.pick = p => { if (p.city) showCity(p.city); else if (p.place) showPlace(p.place); else $('pick').hidden = true; };
+  Globe.on.hud = s => { const p = s.unit && Hist.owner(s.unit, Y), i = p && Hist.iso(p, Y); $('ghud').textContent = (p ? `🏳 ${p.n[LI()]}${i ? ' ' + i : ''} · ` : '') + `📍 ${Math.abs(s.lat).toFixed(1)}°${s.lat >= 0 ? 'N' : 'S'} ${Math.abs(s.lon).toFixed(1)}°${s.lon >= 0 ? 'E' : 'W'} · 高度 ${s.alt >= 100 ? Math.round(s.alt).toLocaleString() : s.alt.toFixed(1)} km`; };
+  Globe.on.pick = p => { if (p.city) showCity(p.city); else if (p.place) showPlace(p.place); else if (p.unit) showLand(p.unit); else { $('pick').hidden = true; openCard = null; } };
+  // 拖时间轴时:版图上新出现和消失的国家
+  let newsT = 0; const NEWS = { born: new Map(), gone: new Map() };
+  Globe.on.change = d => {
+    d.born.reverse().forEach(p => { NEWS.gone.delete(p); NEWS.born.set(p, 1); }); d.gone.reverse().forEach(p => { if (!NEWS.born.delete(p)) NEWS.gone.set(p, 1); }); if (!NEWS.born.size && !NEWS.gone.size) return;
+    const show = (m, k) => { const a = [...m.keys()], t = a.slice(-k).reverse().map(p => Hist.label(p)[LI()]).join('、'); return t + (a.length > k ? ` 等 ${a.length} 个` : ''); }, e = $('gnews');
+    e.innerHTML = `<b>${yname(Math.floor(Y))}</b>${NEWS.born.size ? `<div>🆕 ${show(NEWS.born, 5)}</div>` : ''}${NEWS.gone.size ? `<div class="old">✖ ${show(NEWS.gone, 5)}</div>` : ''}`; e.hidden = false; $('ghint').hidden = true;
+    clearTimeout(newsT); newsT = setTimeout(() => { e.hidden = true; NEWS.born.clear(); NEWS.gone.clear(); if (!cur) $('ghint').hidden = false; }, 5000);
+  };
+  /** 点到某块地方:当时属于谁、今天属于谁、历代的主人 */
+  function showLand(u) {
+    openCard = () => showLand(u); markChip(''); const p = Hist.owner(u, Y), t = Hist.today(u), ry = p && Hist.rule(p, Y), iso = p && Hist.iso(p, Y), a = typeof GEOA !== 'undefined' && GEOA.find(a => a[3] && a[3] === u.toUpperCase().replace('.', '-')), L = Hist.line(u).filter(s => s.a < NOW).map(s => ({ y: s.a, p: s.p }));
+    $('pick').hidden = false;
+    $('pick').innerHTML = `<button class="x" id="px">✕</button><h3>${p ? tr3(Hist.label(p)) : '还没有定居者,或资料不足'} ${iso ? `<b class="iso">${iso}</b>` : ''}</h3>
+      <p>🕰 ${yname(Math.floor(Y))}${ry ? ' · ' + tr3(ry) : ''}${p && !p.base && !p.modern ? ` · 存在于 ${yshort(p.a)}–${p.b > 9000 ? '今' : yshort(p.b)}` : ''}</p>${p && p.note ? `<p class="s">${p.note}</p>` : ''}
+      <p>📍 今天:${a ? tr3(a) + ' · ' : ''}${t ? tr3(Hist.label(t)) : ''} ${t && t.iso ? `<b class="iso">${t.iso}</b>` : ''}</p>
+      <p class="s">这块地方历代属于谁(点一行跳到那一年):</p>${rows(L)}`;
+    $('px').onclick = () => { $('pick').hidden = true; openCard = null; }; wire($('pick'), () => showLand(u));
+  }
+  /** 城市卡片里共用的一段:当时的名字、朝代和大事记 */
+  const eraCard = c => { const h = eraOf(c), L = Hist.cityLine(c.en || c.n[2], c.n); return `<p>🕰 ${yname(Math.floor(Y))}:${h.alive ? `<b>${tr3(h.n)}</b> · ` : '这里还没有这座城市 · '}${P3(h.p)}${h.rule ? ' · ' + tr3(h.rule) : ''} ${Hist.iso(h.p, Y) ? `<b class="iso">${h.p.iso}</b>` : ''}</p>${rows(L)}`; };
   Globe.on.enter = p => { if (p.city) enterCity(p.city); else enterPlace(p.place); };
   $('gin').onclick = () => Globe.zoom(0.5); $('gout').onclick = () => Globe.zoom(2);
 
   function showCity(c) {
-    markChip(c.id);
+    markChip(c.id); openCard = () => showCity(c);
     const L = c.landmarks, alive = L.filter(l => { const e = l.y ? (Array.isArray(l.y[0]) ? l.y : [l.y]) : null; if (!e) return true; let ok = false; e.forEach(x => { if (Y >= x[0]) ok = Y < x[1] || x[2] == null || Y < x[2]; }); return ok; });
     $('pick').hidden = false;
     $('pick').innerHTML = `<button class="x" id="px">✕</button><h3>${c.flag} ${c.n[0]} <span class="ja">${c.n[1]}</span> <span class="en">${c.n[2]}</span></h3>
-      <p>${c.desc}</p><p>🏛 收录景点 ${L.length} 个 · 在 ${yname(Math.floor(Y))} 能看到 <b>${alive.length}</b> 个${c.founded != null && c.founded > -3000 ? ` · 约${yname(c.founded)}建城` : ''}</p>
+      ${eraCard(c)}<p>${c.desc}</p><p>🏛 收录景点 ${L.length} 个 · 在 ${yname(Math.floor(Y))} 能看到 <b>${alive.length}</b> 个${c.founded != null && c.founded > -3000 ? ` · 约${yname(c.founded)}建城` : ''}</p>
       <p style="font-size:12px;color:#cfe3ff">${L.map(l => (alive.includes(l) ? '' : '<s>') + l.n[LI()] + (alive.includes(l) ? '' : '</s>')).join(' · ')}</p>
       <div class="acts"><button class="go" id="pgo">🛬 降落进入 3D 城市</button><button id="pfly">✈ 飞到上空</button></div>`;
-    $('px').onclick = () => { $('pick').hidden = true; };
+    $('px').onclick = () => { $('pick').hidden = true; openCard = null; }; wire($('pick'), () => showCity(c));
     $('pgo').onclick = () => enterCity(c);
     $('pfly').onclick = () => Globe.flyTo(c.ll0[0], c.ll0[1], 60);
   }
   function showPlace(p) {
-    $('pick').hidden = false; markChip('');
+    $('pick').hidden = false; markChip(''); openCard = () => showPlace(p); const t = Hist.today(Hist.cityUnit(p.en));
     $('pick').innerHTML = `<button class="x" id="px">✕</button><h3>${p.cap ? '★ ' : ''}${p.n[0]} <span class="ja">${p.n[1]}</span> <span class="en">${p.n[2]}</span></h3>
-      <p>${p.cap ? '首都 · ' : ''}${p.country[0]} <span class="ja">${p.country[1]}</span> <span class="en">${p.country[2]}</span></p>
-      <p>👥 城市及周边人口约 ${p.pop >= 1 ? p.pop.toFixed(1) + ' 百万' : Math.round(p.pop * 100) + ' 万'}</p>
+      ${eraCard(p)}
+      <p>📍 今天:${t ? tr3(Hist.label(t)) : tr3(p.country)} ${t && t.iso ? `<b class="iso">${t.iso}</b>` : ''}${p.cap ? ' · 首都' : ''}</p>
+      ${p.old ? '' : `<p>👥 现在城市及周边人口约 ${p.pop >= 1 ? p.pop.toFixed(1) + ' 百万' : Math.round(p.pop * 100) + ' 万'}</p>`}
       <p style="font-size:12px;color:#cfe3ff">这座城市还没有收录景点数据,降落后看到的是按人口规模生成的示意街区,可以自由驾驶 / 飞行。</p>
       <div class="acts"><button class="go" id="pgo">🛬 降落(示意街区)</button><button id="pfly">✈ 飞到上空</button></div>`;
-    $('px').onclick = () => { $('pick').hidden = true; };
+    $('px').onclick = () => { $('pick').hidden = true; openCard = null; }; wire($('pick'), () => showPlace(p));
     $('pgo').onclick = () => enterPlace(p);
     $('pfly').onclick = () => Globe.flyTo(p.lat, p.lon, 60);
   }
@@ -141,7 +191,7 @@
   function enterCity(c) { go(c, () => City.load(c.id)); }
   function enterPlace(p) { go({ id: 'gen', n: p.n, flag: p.cap ? '★' : '📍', ll0: [p.lat, p.lon], generic: true, landmarks: [] }, () => City.loadGeneric({ n: p.n, ll: [p.lat, p.lon], pop: p.pop, drive: p.country && LEFT_DRIVE.includes(p.country[2]) ? 'left' : 'right' })); }
   function go(c, loader) {
-    cur = c; markChip(c.id); $('pick').hidden = true; $('ghint').hidden = true;
+    cur = c; eraKey = ''; openCard = null; markChip(c.id); $('pick').hidden = true; $('ghint').hidden = true; $('gnews').hidden = true; $('era').hidden = true;
     Globe.hide(); $('gl').style.visibility = 'hidden'; $('game').hidden = false; $('end').hidden = true; $('qa').hidden = true;
     if (sound) Music.play(music); toast('🛬 正在降落,生成城市… ⏳');
     setTimeout(() => {
@@ -198,7 +248,8 @@
 
   let lastShown = -1;
   City.on.hud = s => {
-    $('hud').innerHTML = `<span>${s.city.flag} ${s.city.n[LI()]}</span><span>🕰 ${yname(Math.floor(s.year))}</span><span>${s.boat ? '⛴ ' + ['渡轮', 'フェリー', 'Ferry'][LI()] : s.veh.icon + ' ' + s.veh.n[LI()]} <b>${s.kmh.toFixed(0)}</b> km/h</span>`
+    const h = cur ? eraOf(cur) : { n: s.city.n, alive: true };
+    $('hud').innerHTML = `<span>${cur && !cur.generic ? Globe.flagOf(cur, h.p, Y) : s.city.flag} <b>${h.alive ? eraName(s.city, h) : s.city.n[LI()] + ' <small>(还没有建城)</small>'}</b></span>${h.p ? `<span>📜 ${eraPol(h)}</span>` : ''}<span>🕰 ${yname(Math.floor(s.year))}</span><span>${s.boat ? '⛴ ' + ['渡轮', 'フェリー', 'Ferry'][LI()] : s.veh.icon + ' ' + s.veh.n[LI()]} <b>${s.kmh.toFixed(0)}</b> km/h</span>`
       + `<span>⏱ 现实用时 <b>${fmtT(s.sim)}</b></span><span>📏 ${s.km.toFixed(2)} km</span>`
       + (s.target ? `<span>🎯 ${s.target.n[LI()]} 还有 <b>${s.tdist > 1000 ? (s.tdist / 1000).toFixed(1) + ' km' : Math.round(s.tdist) + ' m'}</b></span>` : '')
       + (s.total ? `<span>🏛 ${s.visited}/${s.total}</span>` : '') + `<span>⭐ ${s.score}</span>`
