@@ -11,12 +11,13 @@ const IUI = {
   skyLive: ['当地实时', '現地の今', 'Local now'], skyDay: ['☀ 白天', '☀ 昼', '☀ Day'], skyNight: ['🌙 夜晚', '🌙 夜', '🌙 Night'],
   help: ['拖动看四周 · W A S D / 方向键走动 · V 切换跟拍/正面/第一人称 · 右侧平面图点一下可瞬移 · 点钢琴、笔记本电脑、小鸟、机器人 · 🎤 叫机器人的名字,让它干活', 'ドラッグで見回す · W A S D / 矢印で歩く · V で視点切替 · 間取り図をタップで移動 · ピアノ/ノートPC/小鳥/ロボットをタップ · 🎤 ロボットの名前を呼んで頼む', 'Drag to look · WASD / arrows to walk · V switches view · tap the floor plan to jump · tap the piano, laptop, bird or robot · 🎤 call a robot by name and ask it to work'],
   sound: ['🔊 点一下页面开启声音', '🔊 画面をタップして音を出す', '🔊 Tap the page to turn on sound'],
-  room: { living: ['客厅', 'リビング', 'Living room'], dining: ['餐厅', 'ダイニング', 'Dining room'], kitchen: ['厨房', 'キッチン', 'Kitchen'], hall: ['走廊', '廊下', 'Hallway'],
+  room: { balcony: ['阳台', 'ベランダ', 'Balcony'], living: ['客厅', 'リビング', 'Living room'], dining: ['餐厅', 'ダイニング', 'Dining room'], kitchen: ['厨房', 'キッチン', 'Kitchen'], hall: ['走廊', '廊下', 'Hallway'],
     bed1: ['卧室 1', '寝室 1', 'Bedroom 1'], bed2: ['卧室 2', '寝室 2', 'Bedroom 2'], study: ['书房', '書斎', 'Study'], bath: ['洗手间', 'お手洗い・浴室', 'Bathroom'], outside: ['室外', '屋外', 'Outside'] },
   close: ['✕ 离开', '✕ 閉じる', '✕ Leave'],
   power: ['⏻ 开机', '⏻ 電源', '⏻ Power on'], booting: ['正在启动…', '起動中…', 'Starting…'], browser: ['浏览器', 'ブラウザ', 'Browser'], urlHint: ['输入网址,按回车', 'URL を入力して Enter', 'Type a URL, press Enter'],
   frameNote: ['有些网站不允许嵌在小窗口里,请点 ↗ 在新窗口打开。', '埋め込みを禁止しているサイトは ↗ で新しいウィンドウで開いてください。', 'Some sites refuse to be embedded — use ↗ to open in a new tab.'],
   laptopHint: ['敲你的键盘,桌上电脑的同一个键会按下去;也可以直接点电脑上的键 · Esc 离开', 'キーボードを打つと机の上のPCの同じキーが沈みます。PCのキーをタップしてもOK · Esc で離れる', 'Type and the same key on the laptop goes down; you can tap its keys too · Esc to leave'],
+  who: ['👥 看谁…', '👥 だれを見る…', '👥 Watch…'], cat: ['🐈 灰猫', '🐈 グレーの猫', '🐈 Grey cat'], pmDo: ['请 TA 做:', 'お願いする:', 'Ask to:'], pmNow: ['正在:', '今:', 'Now: '], pmSee: ['👀 看 TA 的视角', '👀 この人の視点', '👀 Their view'], pmFree: ['🎲 随便做点什么', '🎲 おまかせ', '🎲 Anything'], pmBusy: ['那里正有人用,等一下', '今は使用中です', 'Someone is using that now'], pmDrive: ['🎮 现在由你带着 {r} 走;松手 15 秒后 TA 会自己活动', '🎮 {r} を操作中。15秒はなすと自由に動きます', '🎮 You are steering {r}; let go for 15 s and they carry on'],
   shelfName: ['书架', '本棚', 'Bookshelf'],
   bird: ['玄凤鹦鹉小鸟', 'オカメインコの小鳥', 'The cockatiel'], me: ['🧒 我', '🧒 わたし', '🧒 Me'], remote: ['🎛 机器人遥控器', '🎛 ロボットリモコン', '🎛 Robot remote'], on: ['⏻ 开机', '⏻ 電源オン', '⏻ Power on'], off: ['⏻ 关机', '⏻ 電源オフ', '⏻ Power off'],
   mins: ['时长 {n} 分钟', '時間 {n} 分', '{n} minutes'], doing: ['当前:{t} · 剩余 {m}', '実行中:{t} · 残り {m}', 'Now: {t} · {m} left'], idle: ['待机中,选一个模式吧', '待機中。モードを選んでください', 'Idle — pick a mode'], isOff: ['已关机', '電源オフ', 'Switched off'], charging: ['⚡ 充电中', '⚡ 充電中', '⚡ Charging'], seeBot: ['👀 看它的视角', '👀 このロボットの視点', '👀 Its view'],
@@ -39,7 +40,7 @@ const STYLES = {
       view: ['窗外是埃菲尔铁塔。', '窓の外にエッフェル塔。', 'The Eiffel Tower outside.'], bed: ['蓝灰色的床品,配白色墙板。', '青灰色の寝具と白い壁パネル。', 'Blue-grey linen against white wall panels.'] } }
 };
 
-// 每座城市的家:n 名字、tz 时区、style 装修风格、view 窗外地标(画法见 indoor.js 的 scenery)、piano 当地的钢琴、tips 说明
+// 每座城市的家(成都有玉林、簇桥两处;谁住在哪里见 indoor-people.js):city 城市、balcony 阳台范围、sofa / linen / wall / wood 颜色,n 名字、tz 时区、style 装修风格、view 窗外地标(画法见 indoor.js 的 scenery)、piano 当地的钢琴、tips 说明
 const PIANO = {
   cn: { kind: 'upright', col: [92, 34, 28], name: ['珠江立式钢琴(中国)', '珠江アップライトピアノ(中国)', 'Pearl River upright (China)'] },
   jp: { kind: 'upright', col: [24, 24, 28], name: ['雅马哈立式钢琴(日本)', 'ヤマハ アップライトピアノ(日本)', 'Yamaha upright (Japan)'] },
@@ -51,9 +52,12 @@ const VIEW = (zh, ja, en) => ['窗外是' + zh + '。', '窓の外に' + ja + '�
 const HOMES = {};
 [
   ['tokyo', ['东京', '東京', 'Tokyo'], 'Asia/Tokyo', 'tokyo'], ['kyoto', ['京都', '京都', 'Kyoto'], 'Asia/Tokyo', 'tokyo', 'jp', null, VIEW('五重塔', '五重塔', 'A five-storey pagoda')],
-  ['shanghai', ['上海', '上海', 'Shanghai'], 'Asia/Shanghai', 'shanghai'], ['chengdu', ['成都', '成都', 'Chengdu'], 'Asia/Shanghai', 'shanghai', 'cn', CNF, VIEW('天府熊猫塔', '天府熊猫塔', 'The Tianfu Panda Tower')],
+  ['shanghai', ['上海', '上海', 'Shanghai'], 'Asia/Shanghai', 'shanghai'],
+  ['chengdu-yulin', ['成都 · 玉林', '成都・玉林', 'Chengdu · Yulin'], 'Asia/Shanghai', 'shanghai', 'cn', CNF, VIEW('天府熊猫塔', '天府熊猫塔', 'The Tianfu Panda Tower'), { city: 'chengdu', wall: [240, 236, 214], wood: [134, 84, 46], sofa: [96, 128, 98], linen: [92, 132, 150] }],
+  ['chengdu-cuqiao', ['成都 · 簇桥', '成都・簇橋', 'Chengdu · Cuqiao'], 'Asia/Shanghai', 'shanghai', 'cn', CNF, VIEW('种满花的阳台,远处是天府熊猫塔', '花でいっぱいのベランダと天府熊猫塔', 'A balcony full of flowers, with the Tianfu Panda Tower'), { city: 'chengdu', wall: [232, 240, 236], wood: [176, 124, 78], sofa: [84, 122, 160], linen: [240, 170, 120], balcony: [.9, -2.3, 5.5, 0] }],
   ['hangzhou', ['杭州', '杭州', 'Hangzhou'], 'Asia/Shanghai', 'shanghai', 'cn', CNF, VIEW('西湖和雷峰塔', '西湖と雷峰塔', 'West Lake and Leifeng Pagoda')], ['datong', ['大同', '大同', 'Datong'], 'Asia/Shanghai', 'shanghai', 'cn', CNF, VIEW('大同古城墙和城楼', '大同の城壁と楼閣', 'Datong city wall and its gate tower')],
   ['dalian', ['大连', '大連', 'Dalian'], 'Asia/Shanghai', 'shanghai', 'cn', CNF, VIEW('大海和灯塔', '海と灯台', 'The sea and a lighthouse')], ['amsterdam', ['阿姆斯特丹', 'アムステルダム', 'Amsterdam'], 'Europe/Amsterdam', 'paris', 'nl', EUF, VIEW('运河边的山墙房子和风车', '運河沿いの家と風車', 'Canal houses and a windmill')],
   ['london', ['伦敦', 'ロンドン', 'London'], 'Europe/London', 'paris', 'gb', EUF, VIEW('大本钟', 'ビッグ・ベン', 'Big Ben')], ['cambridge', ['剑桥', 'ケンブリッジ', 'Cambridge'], 'Europe/London', 'paris', 'gb', EUF, VIEW('国王学院礼拜堂', 'キングス・カレッジ・チャペル', 'King’s College Chapel')],
   ['paris', ['巴黎', 'パリ', 'Paris'], 'Europe/Paris', 'paris'], ['newyork', ['纽约', 'ニューヨーク', 'New York'], 'America/New_York', 'newyork']
-].forEach(([id, n, tz, style, p, floor, view]) => { const S = STYLES[style]; HOMES[id] = { ...S, id, n, tz, style, piano: p ? PIANO[p] : S.piano, tips: { ...S.tips, ...(floor ? { floor } : {}), ...(view ? { view } : {}) } }; });
+].forEach(([id, n, tz, style, p, floor, view, more]) => { const S = STYLES[style]; HOMES[id] = { ...S, id, city: id, ...(more || {}), n, tz, style, piano: p ? PIANO[p] : S.piano, tips: { ...S.tips, ...(floor ? { floor } : {}), ...(view ? { view } : {}) } }; });
+const HOME_ALIAS = { chengdu: 'chengdu-cuqiao' };   // 旧网址 indoor.html#chengdu

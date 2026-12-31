@@ -18,12 +18,12 @@ const Voice = (function () {
   /* ---------------- 1. 听懂一句话 ---------------- */
   // "知行"常被听成同音字;数字可能是汉字、假名或外语单词
   const NM = '(?:知行|知形|知型|知性|之行|只行|执行|直行|志行|自行|致行|智行|治行|指行|至行|实行|zhi ?xing|ji ?xing|z?hi ?shing|cheers? ?ing|ちこう|ちぎょう|知こう|地行|チコウ|ロボット|機器人|机器人|robotje|robot)';
-  const WORDS = { 3: 'three|drie|trois|さん(?=ごう)', 4: 'four|vier|quatre|よん(?=ごう)', 5: 'five|vijf|cinq|ご(?=ごう)', 10: 'ten|tien|dix|じゅう(?=ごう)', 16: 'sixteen|zestien|seize|じゅうろく', 37: 'thirty[ -]?seven|zevenendertig|trente[ -]?sept|さんじゅうなな|さんじゅうしち' };
+  const WORDS = { 1: 'one|いち(?=ごう)', 2: 'two|deux|twee|に(?=ごう)', 3: 'three|drie|trois|さん(?=ごう)', 4: 'four|vier|quatre|よん(?=ごう)', 5: 'five|vijf|cinq|ご(?=ごう)', 10: 'ten|tien|dix|じゅう(?=ごう)', 16: 'sixteen|zestien|seize|じゅうろく', 37: 'thirty[ -]?seven|zevenendertig|trente[ -]?sept|さんじゅうなな|さんじゅうしち' };
   const CD = { 零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
   function cnNum(s) { if (!s.includes('十')) return +[...s].map(c => CD[c]).join(''); const [a, b] = s.split('十'); return (a ? CD[a] : 1) * 10 + (b ? CD[b] : 0); }
   function norm(t) {
     t = (t || '').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).toLowerCase().replace(/[,.!?:;\uff0c\u3001\u3002\uff01\uff1f\uff1a\uff1b]/g, ' ');
-    [37, 16, 10, 5, 4, 3].forEach(n => { t = t.replace(new RegExp(/[a-z]/.test(WORDS[n]) ? WORDS[n].split('|').map(w => /^[a-z]/.test(w) ? '\\b' + w + '\\b' : w).join('|') : WORDS[n], 'g'), ' ' + n + ' '); });
+    [37, 16, 10, 5, 4, 3, 2, 1].forEach(n => { t = t.replace(new RegExp(/[a-z]/.test(WORDS[n]) ? WORDS[n].split('|').map(w => /^[a-z]/.test(w) ? '\\b' + w + '\\b' : w).join('|') : WORDS[n], 'g'), ' ' + n + ' '); });
     return t.replace(/ごう|號/g, '号').replace(/[零〇一二两三四五六七八九十]+/g, m => { const v = cnNum(m); return Number.isFinite(v) ? v : m; }).replace(/\s+/g, ' ').trim();
   }
   // 顺序有意义:先判断开关机、停止,再判断具体动作("afwassen 洗碗"要在"wassen 洗衣"前面)

@@ -592,7 +592,7 @@ const City = (function () {
   }
 
   /* ================= 标签 ================= */
-  const ICON = { station: '🚉', palace: '🏯', shops: '🛍', market: '🐟', tower: '🗼', skytree: '📡', modern: '🏙', park: '🌳', temple: '🏮', shrine: '⛩', crossing: '🚦', twin: '🏢', bund: '🏛', pearltower: '🗼', twisttower: '🏙', jinmao: '🏙', opener: '🏙', yuyuan: '🏮', dingmuseum: '🏛', wedge: '🏠', kiyomizu: '🍁', toriis: '⛩', oldstreet: '🏮', castle: '🏯', kinkaku: '✨', bamboo: '🎋', bridge: '🌉', square: '☀', cottage: '📜', octagon: '☯', willows: '🌿', santan: '🌕', pagoda: '🛕', pandabase: '🐼',
+  const ICON = { station: '🚉', palace: '🏯', shops: '🛍', market: '🐟', tower: '🗼', skytree: '📡', modern: '🏙', park: '🌳', temple: '🏮', shrine: '⛩', crossing: '🚦', twin: '🏢', homeblk: '🏠', bund: '🏛', pearltower: '🗼', twisttower: '🏙', jinmao: '🏙', opener: '🏙', yuyuan: '🏮', dingmuseum: '🏛', wedge: '🏠', kiyomizu: '🍁', toriis: '⛩', oldstreet: '🏮', castle: '🏯', kinkaku: '✨', bamboo: '🎋', bridge: '🌉', square: '☀', cottage: '📜', octagon: '☯', willows: '🌿', santan: '🌕', pagoda: '🛕', pandabase: '🐼',
     citywall: '🏯', dragonwall: '🐉', gatetower: '🥁', grotto: '🗿', roundsq: '⭕', beach: '🐯', port: '⚓', palaceeu: '🏰', canalrow: '🏘', gothic: '⛪', roundchurch: '⛪', clocktower: '🕰', museum: '🏛', modernmuseum: '🖼', windmill: '🌬', nemo: '🔬', wheel: '🎡', column: '🗿', dome: '🕌', powerstation: '🏭', skyscraper: '🏙', fortress: '🏰', towerbridge: '🌉', suspbridge: '🌉', college: '🎓', arch: '🏛', louvre: '🖼', pompidou: '🎨', statue: '🗽' };
   const BUILD = ['🏗 建造中', '🏗 建設中', '🏗 under construction'];
   function makeLabels() {

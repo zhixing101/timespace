@@ -129,7 +129,7 @@
   };
   addEventListener('resize', () => { scrW = 0; if (IN.mode === 'laptop' && !$('lap').hidden) { const [c, y, q] = lapCam(); IN.cam.pos = c; IN.cam.yaw = y; IN.cam.pitch = q; } });
   function enterLaptop() {
-    if (IN.mode !== 'walk' || !lp) return; unlock(); saved = { pos: IN.cam.pos.slice(), yaw: IN.cam.yaw, pitch: IN.cam.pitch };
+    if (IN.mode !== 'walk' || !lp) return; unlock(); if (IN.vacate) IN.vacate('seat:desk'); saved = { pos: IN.cam.pos.slice(), yaw: IN.cam.yaw, pitch: IN.cam.pitch };
     IN.mode = 'laptop'; lp.target = 1; scrW = 0; document.body.classList.add('atpc'); IN.flyTo(...lapCam(), () => { if (IN.mode === 'laptop') { $('lap').hidden = false; setOs(osState); } }, 1.2); IN.ui();
   }
   function closeLaptop() { exitFull(); document.body.classList.remove('atpc'); $('lap').hidden = true; Object.keys(lp.keys).forEach(c => lightKey(c, false)); if (IN.mode === 'laptop') { IN.mode = 'walk'; lp.target = 0; if (saved) IN.flyTo(saved.pos, saved.yaw, saved.pitch, null, 1); } }

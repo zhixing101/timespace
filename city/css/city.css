@@ -93,3 +93,8 @@ input, textarea, #qa .info p { -webkit-user-select:text; user-select:text; }
   #touch button { width:50px; height:50px; }
 
 }
+/* 选一个家进去 */
+#homes { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(5,10,28,0.55); padding: 14px; } #homes[hidden] { display: none; }
+#homes .qx { position: absolute; right: 8px; top: 6px; padding: 2px 9px; background: transparent; border: 0; color: #fff; font-size: 18px; } #homes > div { position: relative; width: min(380px, 100%); background: #16224a; color: #fff; border: 2px solid #f0c040; border-radius: 16px; padding: 14px 16px; } #homes h3 { margin: 0 0 8px; } #homes p { display: flex; gap: 8px; margin: 8px 0; }
+#homes [data-h] { flex: 1; text-align: left; padding: 10px 14px; border-radius: 12px; border: 1px solid #45589a; background: #24356f; color: #fff; font: inherit; cursor: pointer; } #homes [data-h] b { display: block; font-size: 16px; } #homes [data-h] small { color: #cbd6ff; } #homes [data-go] { width: 48px; border-radius: 12px; border: 1px solid #45589a; background: #1b2a5a; color: #fff; font-size: 20px; cursor: pointer; }
+#qa [data-home] { font-weight: 700; }

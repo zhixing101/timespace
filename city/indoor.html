@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   时空漫游 · 室内漫游(3D)——城市漫游里每座城市的家
-  indoor-data.js(文字、装修风格、每座城市的家)  indoor.js(户型、家具、窗外、视角)  indoor-play.js(钢琴、笔记本电脑、小鸟)  indoor-robot.js(机器人)
+  indoor-data.js(文字、装修风格、每座城市的家)  indoor.js(户型、家具、窗外、视角)  indoor-play.js(钢琴、笔记本电脑、小鸟)  indoor-robot.js(机器人)  indoor-people.js(家里人、猫、阳台的花)
   与住宅共用:js/robots.js(机器人编号)  js/tunes.js + js/piano.js(曲谱、88 键钢琴台)  js/voice.js(语音遥控)  js/house-content.js(当地语言、书)
   复用:../js/mini3d.js(3D 渲染)、../css/m3d.css(样式)、../js/theme.js
 -->
@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>室内漫游 · 时空漫游</title>
 <script src="../js/theme.js"></script>
-<link rel="stylesheet" href="../css/m3d.css"><link rel="stylesheet" href="css/piano.css?v=7"><link rel="stylesheet" href="css/voice.css?v=7"><link rel="stylesheet" href="css/bookshelf.css?v=7"><link rel="stylesheet" href="css/indoor.css?v=7">
+<link rel="stylesheet" href="../css/m3d.css"><link rel="stylesheet" href="css/piano.css?v=8"><link rel="stylesheet" href="css/voice.css?v=8"><link rel="stylesheet" href="css/bookshelf.css?v=8"><link rel="stylesheet" href="css/indoor.css?v=8">
 <style>
   #cv { cursor: grab; }
   #mini { width:280px; height:200px; right:10px; top:calc(100px + env(safe-area-inset-top,0px)); cursor:pointer; }
@@ -55,7 +55,7 @@
   <a href="index.html" id="back" class="btnlink"></a>
   <h1>🏠 <span id="ttl"></span></h1>
   <select id="cities"></select>
-  <span class="bar" id="who"></span><button id="rmt0"></button>
+  <span class="bar" id="who"></span><select id="whosel" hidden></select><button id="rmt0"></button>
   <span class="bar"><button id="vw"></button><button id="md"></button></span>
   <select id="goto"></select>
   <button id="skies"></button>
@@ -70,6 +70,7 @@
   <button data-k="fwd">▲</button><button data-k="left">◀</button><button data-k="back">▼</button><button data-k="right">▶</button>
 </div>
 <div id="rp" hidden></div>
+<div id="pp" hidden></div>
 <div id="lap" hidden>
   <button id="lclose"></button>
   <div id="scr">
@@ -91,6 +92,6 @@
   <div id="kbd"></div>
   <div id="lhint"></div>
 </div>
-<script src="../js/mini3d.js"></script><script src="../js/gl3d.js?v=7"></script><script src="js/tunes.js?v=7"></script><script src="js/robots.js?v=7"></script><script src="js/piano.js?v=7"></script><script src="js/books.js?v=7"></script><script src="js/house-content.js?v=7"></script><script src="js/bookshelf.js?v=7"></script><script src="js/voice.js?v=7"></script>
-<script src="indoor-data.js?v=7"></script><script src="avatar.js?v=7"></script><script src="indoor.js?v=7"></script><script src="indoor-play.js?v=7"></script><script src="indoor-robot.js?v=7"></script>
+<script src="../js/mini3d.js"></script><script src="../js/gl3d.js?v=8"></script><script src="js/tunes.js?v=8"></script><script src="js/robots.js?v=8"></script><script src="js/piano.js?v=8"></script><script src="js/books.js?v=8"></script><script src="js/house-content.js?v=8"></script><script src="js/bookshelf.js?v=8"></script><script src="js/voice.js?v=8"></script>
+<script src="indoor-data.js?v=8"></script><script src="avatar.js?v=8"></script><script src="indoor.js?v=8"></script><script src="indoor-play.js?v=8"></script><script src="indoor-robot.js?v=8"></script><script src="indoor-people.js?v=8"></script>
 </body></html>

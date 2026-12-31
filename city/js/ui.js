@@ -164,10 +164,16 @@
   City.on.zoomOut = () => leaveCity();
   $('musbtn').onclick = () => { const id = cur && cur.id; location.href = 'museum.html?m=' + (id === 'amsterdam' ? 'rijks' : id === 'london' || id === 'cambridge' ? 'british' : 'louvre'); };
   $('matchbtn').onclick = () => { location.href = 'match.html'; };
-  /** 进家里:东京是日式两层住宅(house.html),其他城市是各自的公寓(indoor.html#城市);没有 3D 数据的地方去最近的那种风格 */
+  /** 进家里:东京是日式两层住宅(house.html),其他城市是各自的公寓(indoor.html#家);成都有玉林、簇桥两个家,先选一个。没有 3D 数据的地方去最近的那种风格 */
+  const enterHome = h => { location.href = 'indoor.html#' + h; };
   $('housebtn').onclick = () => {
     const id = cur && !cur.generic ? cur.id : '', lon = cur ? cur.ll0[1] : 139;
-    location.href = id === 'tokyo' ? 'house.html?city=tokyo' : 'indoor.html#' + (id || (lon < -30 ? 'newyork' : lon > 60 ? 'shanghai' : 'paris'));
+    if (cur && cur.homes) {
+      let e = $('homes'); if (!e) { e = document.createElement('div'); e.id = 'homes'; document.body.appendChild(e); e.onclick = ev => { if (ev.target === e) e.hidden = true; }; }
+      e.innerHTML = `<div><button class="qx">✕</button><h3>🏠 ${cur.n[LI()]}</h3>${cur.homes.map(h => `<p><button data-h="${h.id}"><b>${h.n[LI()]}</b><small>${h.who}</small></button><button data-go="${h.at}" title="在城市里走过去">🧭</button></p>`).join('')}</div>`; e.hidden = false;
+      e.querySelector('.qx').onclick = () => { e.hidden = true; }; e.querySelectorAll('[data-h]').forEach(b => b.onclick = () => enterHome(b.dataset.h)); e.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { e.hidden = true; $('goto').value = b.dataset.go; $('goto').dispatchEvent(new Event('change')); }); return;
+    }
+    if (id === 'tokyo') location.href = 'house.html?city=tokyo'; else enterHome(id || (lon < -30 ? 'newyork' : lon > 60 ? 'shanghai' : 'paris'));
   };
   $('globebtn').onclick = () => leaveCity(); $('back2').onclick = () => leaveCity();
   $('again').onclick = () => { if (cur) { const c = cur; cur = null; c.generic ? enterPlace({ n: c.n, lat: c.ll0[0], lon: c.ll0[1], pop: 3 }) : enterCity(c); } };
@@ -216,21 +222,21 @@
     const nm = lang === 'all' ? `<div class="nm"><h3>${L.n[0]}</h3><div class="ja">${L.n[1]}</div><div class="en">${L.n[2]}</div></div>` : `<div class="nm"><h3>${L.n[LI()]}</h3></div>`;
     const yr = L.eras ? `<p class="yr">🕰 ${L.eras.map(e => `${yname(Math.floor(e[0]))}开工 → ${yname(Math.floor(e[1]))}建成${e[2] != null ? ' → ' + yname(Math.floor(e[2])) + '消失' : ''}`).join(';')}${L.state === 'build' ? ` · <b>现在(${yname(Math.floor(Y))})正在建造,完成约 ${Math.round(L.prog * 100)}%</b>` : ''}</p>` : '';
     const info = `<div class="info">${yr}${show('zh') ? `<p>${L.i[0]}</p>` : ''}${show('ja') ? `<p class="ja">${L.i[1]}</p>` : ''}${show('en') ? `<p class="en">${L.i[2]}</p>` : ''}</div>`;
-    const e = $('qa'); e.hidden = false;
+    const e = $('qa'), homeBtn = L.home ? `<button class="go" data-home="${L.home}">🏠 ${lang === 'ja' ? '家に入る' : lang === 'en' ? 'Go inside' : '进去看看'}</button>` : ''; e.hidden = false; e.onclick = ev => { const b = ev.target.closest('[data-home]'); if (b) enterHome(b.dataset.home); };
     if (bank === 'none') {   // 默认:不做问答,只弹出简短介绍,不停车,几秒后自动收起
       e.classList.add('mini');
-      e.innerHTML = `<button class="qx" id="qx">✕</button>${nm}<div class="acts"><button data-say="zh">🔊 中</button><button data-say="ja">🔊 日</button><button data-say="en">🔊 EN</button></div>${info}`;
+      e.innerHTML = `<button class="qx" id="qx">✕</button>${nm}<div class="acts"><button data-say="zh">🔊 中</button><button data-say="ja">🔊 日</button><button data-say="en">🔊 EN</button>${homeBtn}</div>${info}`;
       e.style.animation = 'none'; void e.offsetWidth; e.style.animation = '';
       e.querySelectorAll('[data-say]').forEach(b => b.onclick = () => { clearTimeout(e._t); TS3D.say(L.n[{ zh: 0, ja: 1, en: 2 }[b.dataset.say]], b.dataset.say); });
       $('qx').onclick = () => { e.hidden = true; clearTimeout(e._t); };
-      clearTimeout(e._t); e._t = setTimeout(() => { e.hidden = true; }, 9000);
+      clearTimeout(e._t); e._t = setTimeout(() => { e.hidden = true; }, L.home ? 20000 : 9000);
       City.resume();
       if (sound && $('speak').checked) { const l = lang === 'all' ? 'zh' : lang; TS3D.say(L.n[{ zh: 0, ja: 1, en: 2 }[l]], l); }
       return;
     }
     e.classList.remove('mini'); clearTimeout(e._t);
     const Q = QUIZ.next(bank, L), B = QUIZ.BANKS.find(b => b.id === bank);
-    e.innerHTML = `${nm}<div class="acts"><button data-say="zh">🔊 中</button><button data-say="ja">🔊 日</button><button data-say="en">🔊 EN</button></div>${info}`
+    e.innerHTML = `${nm}<div class="acts"><button data-say="zh">🔊 中</button><button data-say="ja">🔊 日</button><button data-say="en">🔊 EN</button>${homeBtn}</div>${info}`
       + `<div class="q"><span class="tag">❓ ${B.n}</span><div class="qt">${Q.q}</div><div class="opts">${Q.c.map((c, i) => `<button data-i="${i}">${'ABCD'[i]}. ${c}</button>`).join('')}</div><div class="exp"></div></div>`
       + `<div class="acts"><button class="go" id="qnext">▶ 继续${City.st.mode === 'auto' ? '巡游' : ''}</button><button id="qmore">换一道题</button></div>`;
     e.style.animation = 'none'; void e.offsetWidth; e.style.animation = '';

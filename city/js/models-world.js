@@ -390,6 +390,21 @@
       return { g, h: 50 };
     },
 
+    /* ---------- 可以进去的家:住宅小区,最前面一栋亮着暖黄色的窗,楼前有"家"的牌子 ---------- */
+    homeblk(o) {
+      const g = new T.Group(), old = o.style === 'yulin', fl = old ? 7 : 16, H = fl * 3.1, W = old ? 46 : 26, D = 13; add(g, ground(150, 130, 0x9fae88, true), box(8, 0.3, 120, 0xb9b2a4, 0, 0, 6));
+      const block = (x, z, c, main) => {
+        add(g, winBox(W, H, D, c, main ? 0xffd98a : 0x6f8494, x, 0, z, 3.1), box(W + 1.5, 1, D + 1.5, old ? 0x8a4a38 : 0xd8d4cc, x, H, z)); const n = old ? 6 : 3;
+        for (let f = 1; f < fl; f++) for (let k = 0; k < n; k++) { const bx = x - W / 2 + (k + 0.5) * W / n; add(g, box(W / n * 0.66, 1, 1.6, old ? 0xe4dcc8 : 0xf2f0ea, bx, f * 3.1, z + D / 2 + 0.8)); if ((f + k) % 2 === 0) add(g, box(W / n * 0.55, 0.6, 0.5, [0x4f9a4a, 0xd85a7a, 0x6fae52, 0xf2b84a][(f * 3 + k) % 4], bx, f * 3.1 + 1, z + D / 2 + 1.3)); }
+        for (let k = 0; k < (old ? 3 : 1); k++) add(g, box(2.4, 2.8, 0.6, 0x5a4636, x - W / 2 + (k + 0.5) * W / (old ? 3 : 1), 0, z + D / 2 + 0.2));
+      };
+      block(-34, -38, old ? 0xd9c8a6 : 0xd8dcd8, false); block(34, -38, old ? 0xc98f72 : 0xc8d2d8, false); block(-38, 14, old ? 0xc9a184 : 0xe2ddd0, false); block(36, 14, old ? 0xe6d2a0 : 0xf0e2c4, true);
+      // 小区大门和红色的屋顶牌子
+      add(g, box(2, 6, 2, 0xc9b79a, -8, 0, 62), box(2, 6, 2, 0xc9b79a, 8, 0, 62), box(20, 2.2, 1.4, 0xc23a2e, 0, 5.4, 62)); const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#c23a2e'; x.fillRect(0, 0, 512, 128); x.fillStyle = '#ffe9a8'; x.font = 'bold 84px sans-serif'; x.textAlign = 'center'; x.fillText(old ? '🏠 玉 林' : '🏠 簇 桥', 256, 96);
+      const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; for (const [px, py, pz, w] of [[0, 6.5, 62.8, 16], [36, H + 6, 14, old ? 30 : 24]]) { const p = new T.Mesh(new T.PlaneGeometry(w, w / 4), new T.MeshBasicMaterial({ map: tx, side: T.DoubleSide })); p.position.set(px, py, pz); g.add(p); } add(g, cyl(0.3, 0.3, 5, 0x666666, 26, H, 14, 6), cyl(0.3, 0.3, 5, 0x666666, 46, H, 14, 6));
+      add(g, forest(scatter(old ? 34 : 22, 66, 56, old ? 71 : 73, (a, b) => Math.abs(a) < 7 || (Math.abs(Math.abs(a) - 35) < W / 2 + 4 && (Math.abs(b + 38) < 12 || Math.abs(b - 14) < 12))), 'round')); return { g, h: H + 10 };
+    },
+
     /* ---------- 上海 ---------- */
     /** 东方明珠:三根斜撑 + 三根直柱 + 11 个球 + 天线 */
     pearltower() {

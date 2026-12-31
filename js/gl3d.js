@@ -53,9 +53,9 @@ const GL3D = (() => {
   function create(cv) {
     const gl = cv.getContext('webgl', { antialias: true, alpha: false }); if (!gl) return null;
     const prog = (v, f) => { const P = gl.createProgram(); [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].forEach(([t, s]) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(P, o); }); gl.linkProgram(P); return P; };
-    let A, S, buf, sb, U, SU, at;
+    let A, S, buf, sb, stb, U, SU, at, stat = [], frameNo = 0;   // stb/stat:很久没变过的物体放在一个固定缓冲区里,不用每帧重新上传
     function init() {
-      A = prog(VS, FS); S = prog(SV, SF); buf = gl.createBuffer(); sb = gl.createBuffer();
+      A = prog(VS, FS); S = prog(SV, SF); buf = gl.createBuffer(); sb = gl.createBuffer(); stb = gl.createBuffer(); stat = [];
       gl.bindBuffer(gl.ARRAY_BUFFER, sb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       U = {}; ['P', 'R', 'U', 'F', 'K', 'amb'].forEach(k => U[k] = gl.getUniformLocation(A, k)); SU = {}; ['h', 'a', 'b'].forEach(k => SU[k] = gl.getUniformLocation(S, k));
       at = ['p', 'n', 'c', 'e'].map(k => gl.getAttribLocation(A, k));
@@ -86,14 +86,19 @@ const GL3D = (() => {
       const list = parts.filter(p => p.visible && p.faces.length), solid = list.filter(p => p.alpha >= 1);
       const D = p => { const q = bbox(p); return Math.hypot((q[0] + q[3]) / 2 - cam.pos[0], (q[1] + q[4]) / 2 - cam.pos[1], (q[2] + q[5]) / 2 - cam.pos[2]); };
       const clear = list.filter(p => p.alpha < 1).sort((x, y) => D(y) - D(x));
-      let n = 0; const all = solid.concat(clear), as = all.map(arr); as.forEach(a => n += a.length);
-      if (big.length < n) big = new Float32Array(n * 1.3 | 0);
-      let k = 0, cut = 0; as.forEach((a, i) => { if (i === solid.length) cut = k; big.set(a, k); k += a.length; }); if (!clear.length) cut = k;
-      gl.useProgram(A); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, big.subarray(0, k), gl.DYNAMIC_DRAW);
-      [[0, 3], [3, 3], [6, 3], [9, 2]].forEach(([s, c], i) => { gl.enableVertexAttribArray(at[i]); gl.vertexAttribPointer(at[i], c, gl.FLOAT, false, N * 4, s * 4); });
+      // 最近几秒动过的(人、机器人、按下的琴键)每帧上传;其余的只在有变化时上传一次
+      frameNo++; const still = [], move = [];
+      for (const p of solid) { const a0 = p._arr, a = arr(p); if (a0 && a !== a0) p._t = frameNo; (p._t && frameNo - p._t < 300 ? move : still).push(p); }
+      let same = still.length === stat.length; for (let i = 0; same && i < still.length; i++) if (stat[i][0] !== still[i] || stat[i][1] !== still[i]._arr) same = false;
+      const fill = as => { let n = 0; as.forEach(a => n += a.length); if (big.length < n) big = new Float32Array(n * 1.3 | 0); let k = 0; as.forEach(a => { big.set(a, k); k += a.length; }); return k; };
+      if (!same) { stat = still.map(p => [p, p._arr]); stat.n = fill(still.map(p => p._arr)); gl.bindBuffer(gl.ARRAY_BUFFER, stb); gl.bufferData(gl.ARRAY_BUFFER, big.subarray(0, stat.n), gl.STATIC_DRAW); }
+      const cut = move.reduce((n, p) => n + p._arr.length, 0), k = fill(move.concat(clear).map(arr));
+      const bind = b => { gl.bindBuffer(gl.ARRAY_BUFFER, b); [[0, 3], [3, 3], [6, 3], [9, 2]].forEach(([s, c], i) => { gl.enableVertexAttribArray(at[i]); gl.vertexAttribPointer(at[i], c, gl.FLOAT, false, N * 4, s * 4); }); };
+      gl.useProgram(A);
       gl.uniform3fv(U.P, cam.pos); gl.uniform3fv(U.R, b.right); gl.uniform3fv(U.U, b.up); gl.uniform3fv(U.F, b.fwd); gl.uniform1f(U.amb, o.ambient);
       gl.uniform4f(U.K, f * H / W, f, (fr + nr) / (fr - nr), -2 * fr * nr / (fr - nr));
-      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.drawArrays(gl.TRIANGLES, 0, cut / N);
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); if (stat.n) { bind(stb); gl.drawArrays(gl.TRIANGLES, 0, stat.n / N); }
+      if (k) { bind(buf); gl.bufferData(gl.ARRAY_BUFFER, big.subarray(0, k), gl.DYNAMIC_DRAW); if (cut) gl.drawArrays(gl.TRIANGLES, 0, cut / N); }
       if (k > cut) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.drawArrays(gl.TRIANGLES, cut / N, (k - cut) / N); gl.depthMask(true); }
     }
     function pick(x, y) {

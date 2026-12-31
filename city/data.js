@@ -108,7 +108,11 @@ const CITIES = [
   },
   {
     id: 'chengdu', n: ['成都', '成都', 'Chengdu'], flag: '🇨🇳', ll0: [30.665, 104.070], style: 'chengdu',
-    desc: '天府之国:宽窄巷子、武侯祠、锦里、杜甫草堂,远到 10 公里外的熊猫基地',
+    desc: '天府之国:宽窄巷子、武侯祠、锦里、杜甫草堂,远到 10 公里外的熊猫基地;玉林和簇桥各有一个家可以进去',
+    homes: [
+      { id: 'chengdu-yulin', at: 'yulin', n: ['玉林的家', '玉林の家', 'Home in Yulin'], who: 'Is、Uk · 知行1号、2号' },
+      { id: 'chengdu-cuqiao', at: 'cuqiao', n: ['簇桥的家', '簇橋の家', 'Home in Cuqiao'], who: 'Ge、Hu、Fr、Tu、As · 灰猫 · 知行4号、16号' }
+    ],
     water: [
       { t: 'river', w: 70, n: ['锦江(南河)', '錦江', 'Jin River'], pts: [[30.672, 104.020], [30.668, 104.032], [30.661, 104.045], [30.653, 104.058], [30.648, 104.072], [30.6440, 104.087], [30.638, 104.100], [30.630, 104.115]] },
       { t: 'river', w: 60, n: ['府河', '府河', 'Fu River'], pts: [[30.700, 104.050], [30.690, 104.062], [30.679, 104.074], [30.664, 104.084], [30.652, 104.089], [30.6440, 104.088]] }
@@ -146,6 +150,12 @@ const CITIES = [
       { id: 'jiuyan', n: ['九眼桥', '九眼橋', 'Jiuyan Bridge'], ll: [30.6432, 104.0880], t: 'bridge', r: 90, o: { len: 110, arches: 9, along: [30.6470, 104.0905] },
         i: ['锦江上的老石桥,原名宏济桥,有九个桥洞。"锦江"的名字来自古时候人们在江里漂洗蜀锦,洗过的锦颜色特别鲜艳。', '錦江にかかる九つのアーチの橋。「錦江」は蜀錦をこの川で洗ったことに由来します。', 'A nine-arched stone bridge; the river is named for the Shu brocade once rinsed in its waters.'],
         q: { q: '"锦江"这个名字和什么有关?', c: ['在江里漂洗蜀锦', '江边开满锦葵', '江里有锦鲤', '一位姓锦的人'], a: 0, e: '蜀锦是中国四大名锦之一。' } },
+      { id: 'yulin', n: ['玉林(Is 和 Uk 的家)', '玉林(Is と Uk の家)', 'Yulin (home of Is & Uk)'], ll: [30.6335, 104.0545], t: 'homeblk', r: 90, home: 'chengdu-yulin', o: { style: 'yulin' },
+        i: ['城南的老居民区,八九十年代的楼房、满街的梧桐和小吃店、小酒馆,很有老成都的生活味。民谣《成都》里唱到的"玉林路"就在这里。', '成都の南にある昔からの住宅街。小さな飲食店や酒場が並び、歌「成都」にも登場します。', 'An old residential quarter full of small eateries and bars; Yulin Road appears in the folk song "Chengdu".'],
+        q: { q: '哪首民谣里唱到了玉林路?', c: ['《成都》', '《茉莉花》', '《康定情歌》', '《欢乐颂》'], a: 0, e: '赵雷的《成都》让玉林路和这里的小酒馆出了名。' } },
+      { id: 'cuqiao', n: ['簇桥(Ge 一家五口的家)', '簇橋(Ge 一家の家)', 'Cuqiao (home of the Ge family)'], ll: [30.6120, 104.0160], t: 'homeblk', r: 90, home: 'chengdu-cuqiao', o: { style: 'cuqiao' },
+        i: ['成都西南边的老场镇,过去因为丝的买卖很热闹,是出成都往南走的路上的一站。现在盖起了很多住宅小区,阳台上家家种花。', '成都の南西にある古い町。昔は絹の取引でにぎわいました。今は住宅街です。', 'An old market town south-west of Chengdu, once busy with the silk trade; today a neighbourhood of apartment blocks with flowery balconies.'],
+        q: { q: '簇桥过去因为哪种商品的买卖而热闹?', c: ['丝', '茶砖', '海鱼', '煤'], a: 0, e: '成都平原养蚕缫丝很有名,簇桥曾经是丝的集散地。' } },
       { id: 'panda', n: ['大熊猫繁育研究基地', 'ジャイアントパンダ繁育研究基地', 'Giant Panda Base'], ll: [30.7330, 104.1440], t: 'pandabase', r: 300,
         i: ['离市中心约 10 公里,养着上百只大熊猫。大熊猫每天要吃十几公斤竹子,一天睡十几个小时。刚出生的熊猫宝宝只有 100 克左右。', '市中心から約10km。パンダは1日に十数kgの竹を食べます。生まれたては約100gです。', 'About 10 km from downtown; pandas eat over 10 kg of bamboo a day, and newborns weigh only ~100 g.'],
         q: { q: '大熊猫最主要的食物是?', c: ['竹子', '鱼', '苹果', '蜂蜜'], a: 0, e: '大熊猫属于食肉目,但 99% 吃竹子。' } }

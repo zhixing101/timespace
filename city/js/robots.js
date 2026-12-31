@@ -1,10 +1,10 @@
 /**
- * city/js/robots.js — 每座城市家里有哪些机器人(编号和名字)、遥控器上的模式、每个动作的姿势(住宅和公寓共用)
+ * city/js/robots.js — 每个家里有哪些机器人(编号和名字)、遥控器上的模式、每个动作的姿势(住宅和公寓共用)
  * 新增 / 改编号:只改下面的 BY。没有列出的城市有 1 台还没编号的机器人(no = 0)。
  */
 const Robots = (function () {
-  const BY = { tokyo: [5], chengdu: [4, 16], shanghai: [3], datong: [10], hangzhou: [37] };
-  const CN = { tokyo: '东京', chengdu: '成都', shanghai: '上海', datong: '大同', hangzhou: '杭州' };
+  const BY = { tokyo: [5], 'chengdu-yulin': [1, 2], 'chengdu-cuqiao': [4, 16], shanghai: [3], datong: [10], hangzhou: [37] };
+  const CN = { tokyo: '东京', 'chengdu-yulin': '成都玉林', 'chengdu-cuqiao': '成都簇桥', shanghai: '上海', datong: '大同', hangzhou: '杭州' };
   const NAME = { zh: n => n ? `知行${n}号` : '机器人', ja: n => n ? `知行${n}号` : 'ロボット', en: n => n ? `Zhixing No. ${n}` : 'the robot', nl: n => n ? `Zhixing nummer ${n}` : 'de robot', fr: n => n ? `Zhixing numéro ${n}` : 'le robot' };
   /* ---- 遥控器上的 9 种模式 ---- */
   const TASKS = {

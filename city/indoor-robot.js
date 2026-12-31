@@ -47,14 +47,14 @@
   }
 
   /* ================= 2. 找路:10 厘米的格子,A* 最短路,再拉直 ================= */
-  const W = 140, HH = 100, RR = .24; let occ = null;
+  const W = 140, HH = 125, OZ = 2.5, RR = .24; let occ = null;   // 往北多 2.5 米:阳台
   function grid() {
     if (occ) return occ; occ = new Uint8Array(W * HH);
-    for (let j = 0; j < HH; j++) for (let i = 0; i < W; i++) { const x = (i + .5) / 10, z = (j + .5) / 10; occ[j * W + i] = IN.solid(x, z, RR) ? 2 : IN.solid(x, z, RR + .1) ? 1 : 0; } return occ;
+    for (let j = 0; j < HH; j++) for (let i = 0; i < W; i++) { const x = (i + .5) / 10, z = (j + .5) / 10 - OZ; occ[j * W + i] = IN.solid(x, z, RR) ? 2 : IN.solid(x, z, RR + .1) ? 1 : 0; } return occ;
   }
-  const cell = (x, z) => [Math.max(0, Math.min(W - 1, x * 10 | 0)), Math.max(0, Math.min(HH - 1, z * 10 | 0))];
+  const cell = (x, z) => [Math.max(0, Math.min(W - 1, x * 10 | 0)), Math.max(0, Math.min(HH - 1, (z + OZ) * 10 | 0))];
   const hitAv = (x, z, av) => av && av.some(a => Math.hypot(a[0] - x, a[1] - z) < a[2]);
-  function freeCell(x, z, av) { const g = grid(); let best = null, bd = 1e9; const [ci, cj] = cell(x, z); for (let r = 0; r < 16 && !best; r++) for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) { if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r || i < 0 || j < 0 || i >= W || j >= HH || g[j * W + i] === 2) continue; const px = (i + .5) / 10, pz = (j + .5) / 10; if (hitAv(px, pz, av)) continue; const d = Math.hypot(px - x, pz - z); if (d < bd) { bd = d; best = [i, j]; } } return best; }
+  function freeCell(x, z, av) { const g = grid(); let best = null, bd = 1e9; const [ci, cj] = cell(x, z); for (let r = 0; r < 16 && !best; r++) for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) { if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r || i < 0 || j < 0 || i >= W || j >= HH || g[j * W + i] === 2) continue; const px = (i + .5) / 10, pz = (j + .5) / 10 - OZ; if (hitAv(px, pz, av)) continue; const d = Math.hypot(px - x, pz - z); if (d < bd) { bd = d; best = [i, j]; } } return best; }
   /** av = 要绕开的人和机器人;已经站得很近时,把要避开的圈缩小到刚好不包住自己 */
   function plan(x0, z0, x1, z1, av) {
     av = av && av.map(a => [a[0], a[1], Math.min(.6, Math.hypot(a[0] - x0, a[1] - z0) - .08)]);
@@ -64,9 +64,9 @@
     G[S] = 0; push(0, S);
     while (heap.length) {
       const n = pop()[1]; if (n === E) break; if (done[n]) continue; done[n] = 1; const i = n % W, j = n / W | 0;
-      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= W || b >= HH) continue; const m = b * W + a; if (g[m] === 2 || done[m] || (di && dj && (g[j * W + a] === 2 || g[b * W + i] === 2))) continue; if (av && hitAv((a + .5) / 10, (b + .5) / 10, av)) continue; const c = G[n] + Math.hypot(di, dj) * (g[m] ? 1.8 : 1); if (c < G[m]) { G[m] = c; from[m] = n; push(c + Math.hypot(a - e[0], b - e[1]), m); } }
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= W || b >= HH) continue; const m = b * W + a; if (g[m] === 2 || done[m] || (di && dj && (g[j * W + a] === 2 || g[b * W + i] === 2))) continue; if (av && hitAv((a + .5) / 10, (b + .5) / 10 - OZ, av)) continue; const c = G[n] + Math.hypot(di, dj) * (g[m] ? 1.8 : 1); if (c < G[m]) { G[m] = c; from[m] = n; push(c + Math.hypot(a - e[0], b - e[1]), m); } }
     }
-    if (from[E] < 0 && S !== E) return null; const pts = []; for (let n = E; n >= 0; n = from[n]) pts.unshift([(n % W + .5) / 10, ((n / W | 0) + .5) / 10]);
+    if (from[E] < 0 && S !== E) return null; const pts = []; for (let n = E; n >= 0; n = from[n]) pts.unshift([(n % W + .5) / 10, ((n / W | 0) + .5) / 10 - OZ]);
     const see = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.ceil(d / .05); for (let i = 0; i <= k; i++) { const x = a[0] + (b[0] - a[0]) * i / k, z = a[1] + (b[1] - a[1]) * i / k, [ci, cj] = cell(x, z); if (g[cj * W + ci] === 2 || hitAv(x, z, av)) return false; } return true; };
     const out = []; let a = 0; while (a < pts.length - 1) { let b = pts.length - 1; while (b > a + 1 && !see(pts[a], pts[b])) b--; out.push(pts[b]); a = b; } return out.length ? out : [pts[pts.length - 1]];
   }
@@ -74,28 +74,29 @@
   /* ================= 3. 一台机器人 ================= */
   // 干活的位置:[站的地方 x, z, 面朝的点];'bench' 随钢琴变
   const ST = { fridge: [13.5, 1.25, [13.5, .3]], sink: [11.95, 1.1, [11.95, .3]], stove: [10.4, 1.1, [10.4, .3]], table: [7.75, 3.2, [7.75, 2.4]], washer: [12.8, 4.62, [13.6, 4.62]], rack: [10.25, 4.2, [10.25, 5]], shelf: [10.9, 8, [11.5, 8]], desk: [9.75, 8.1, [9.75, 9.5]], wardrobe: [3.1, 7.8, [3.8, 7.8]], bed1: [2.35, 8.6, [1.2, 8.6]], bed2: [6.5, 8.6, [5.4, 8.6]], sofa: [3.2, 2.75, [4.1, 3.7]], tv: [1.9, 3.8, [.2, 3.8]], win: [3.0, .62, [3, -2]], bird: [4.7, 1.5, [5.3, .9]], bath: [12.6, 7.7, [11.7, 7.7]], hall: [7, 5.8, [7, 8]], dine: [7.0, 4.4, [7.7, 2.4]] };
-  const GROUP = { cook: 'kitchen', dish: 'kitchen', laundry: 'laundry', piano: 'piano', read: 'study' };
-  function make(no, i) {
-    const dock = [i ? 3.55 : 1.15, 5.56], R = { no, i, dock, flip: true, on: false, bat: 88 - i * 11, x: dock[0], z: dock[1], h: 0, pose: 'off', task: null, tok: 0, t0: 0, dur: 7, simT: 0, dt: 0, ph: i * 2, vel: 0, sitY: null, hold: null, keyHit: [], bubble: '', bubbleT: 0, wantSong: null, look: [0, 0], TASKS: Robots.TASKS, cur: null, part: add('robot', [[]], WHITE, { solid: false, robot: i + 1 }) };
+  const claims = {};
+  IN.claim = (k, who) => { if (claims[k] && claims[k] !== who) return false; claims[k] = who; return true; }; IN.release = (who, k) => { for (const q in claims) if (claims[q] === who && (!k || q === k)) delete claims[q]; }; IN.holder = k => claims[k] || null;
+  const GROUP = { cook: 'kitchen', dish: 'kitchen', laundry: 'laundry', piano: 'piano', read: 'seat:desk' };
+  /** 走路和等待(机器人、家里人、猫共用):R 要有 x z h pose tok simT dt i;返回 { guard, wait, face, walk } */
+  function motion(R) {
     const guard = tok => { if (tok !== R.tok) throw STOP; };
     const wait = (sec, tok) => { const end = R.simT + sec; return new Promise((ok, no2) => { const f = () => { if (tok !== R.tok) return no2(STOP); if (R.simT >= end) return ok(); requestAnimationFrame(f); }; f(); }); };
     const face = (p, tok) => { R.want = Math.atan2(p[0] - R.x, p[1] - R.z); return wait(.35, tok); };
-    const act = async (pose, sec, tok) => { await battery(tok); R.pose = pose; await wait(sec, tok); };
     /** 走到 (x, z);路上有人或别的机器人挡住就等一下,再绕开 */
     function walk(x, z, tok) {
       let path = plan(R.x, R.z, x, z) || [], blockT = 0, tries = 0, aside = false; R.want = null;
       return new Promise((ok, no2) => {
         const f = () => {
-          if (tok !== R.tok) return no2(STOP); let st = .8 * R.dt * speed;
+          if (tok !== R.tok) return no2(STOP); let st = (R.gait || .8) * R.dt * speed;
           while (path.length && st > 0) {
             const [px, pz] = path[0], dx = px - R.x, dz = pz - R.z, d = Math.hypot(dx, dz); if (d < .03) { path.shift(); continue; }
-            const s = Math.min(d, st, .12), nx = R.x + dx / d * s, nz = R.z + dz / d * s, ob = others(R), near = ob.find(o => Math.hypot(o[0] - nx, o[1] - nz) < .5 && Math.hypot(o[0] - nx, o[1] - nz) < Math.hypot(o[0] - R.x, o[1] - R.z));
-            if (near && tries < 9) {   // 先等一下;还挡着就绕路;绕不过去(比如在门口碰上)就先让到一边。第 2 台多等一会儿,免得两台互相让
+            const s = Math.min(d, st, .12), nx = R.x + dx / d * s, nz = R.z + dz / d * s, ob = others(R), near = ob.find(o => Math.hypot(o[0] - nx, o[1] - nz) < .45 && Math.hypot(o[0] - nx, o[1] - nz) < Math.hypot(o[0] - R.x, o[1] - R.z));
+            if (near && tries < (R.patience || 9)) {   // 先等一下;还挡着就绕路;绕不过去(比如在门口碰上)就先让到一边。第 2 台多等一会儿,免得两台互相让
               blockT += R.dt * Math.max(1, speed); R.pose = 'stand'; R.vel = 0;
               if (blockT > .8 + R.i * 1.2) { blockT = 0; tries++; const p = plan(R.x, R.z, x, z, ob); if (p) { path = p; aside = false; } else { const e = Object.values(ST).map(q => [Math.hypot(q[0] - R.x, q[1] - R.z), q]).filter(q => q[0] > .9).sort((a, b) => a[0] - b[0]).slice(0, 8).map(q => plan(R.x, R.z, q[1][0], q[1][1], ob)).find(q => q); if (e) { path = e; aside = true; } } }
               requestAnimationFrame(f); return;
             }
-            const w = Math.atan2(dx, dz) - R.h; R.h += Math.atan2(Math.sin(w), Math.cos(w)) * Math.min(1, R.dt * Math.max(1, speed) * 8); R.x = nx; R.z = nz; st -= s; R.pose = 'walk'; R.vel = .8;
+            const w = Math.atan2(dx, dz) - R.h; R.h += Math.atan2(Math.sin(w), Math.cos(w)) * Math.min(1, R.dt * Math.max(1, speed) * 8); R.x = nx; R.z = nz; st -= s; R.pose = 'walk'; R.vel = R.gait || .8;
           }
           if (!path.length && aside) { aside = false; path = plan(R.x, R.z, x, z) || []; }
           if (!path.length) { R.vel = 0; R.pose = 'stand'; return ok(); } requestAnimationFrame(f);
@@ -103,6 +104,11 @@
         f();
       });
     }
+    return { guard, wait, face, walk };
+  }
+  function make(no, i) {
+    const dock = [i ? 3.55 : 1.15, 5.56], R = { no, i, dock, flip: true, on: false, bat: 88 - i * 11, x: dock[0], z: dock[1], h: 0, pose: 'off', task: null, tok: 0, t0: 0, dur: 7, simT: 0, dt: 0, ph: i * 2, vel: 0, sitY: null, hold: null, keyHit: [], bubble: '', bubbleT: 0, wantSong: null, look: [0, 0], TASKS: Robots.TASKS, cur: null, part: add('robot', [[]], WHITE, { solid: false, robot: i + 1, actor: 1 }) };
+    const { guard, wait, face, walk } = motion(R), act = async (pose, sec, tok) => { await battery(tok); R.pose = pose; await wait(sec, tok); };
     const go = async (k, tok) => { await battery(tok); const s = k === 'bench' ? bench() : ST[k]; await walk(s[0], s[1], tok); await face(s[2], tok); };
     async function battery(tok) {
       if (R.bat >= 10 || R.charging) return; say(HouseContent.phrase('low')); IN.toast(T('low').replace('{r}', nameOf(R))); R.charging = true; const h = R.hold; R.hold = null;
@@ -143,11 +149,11 @@
     };
     function leavePiano() { Tunes.stop(); PianoStage.strip(false); IN.pressAll(); if (R.sitY != null) { const b = bench(); R.x = b[0]; R.z = b[1]; } R.sitY = null; }
     R.start = (m, min, quiet) => {
-      if (!R.on) { IN.toast(T('offHint').replace('{r}', nameOf(R))); return; } const o = GROUP[m] && robots.find(q => q !== R && q.task && GROUP[q.task] === GROUP[m]); if (o) { say(HouseContent.phrase('busy').replace('{x}', Robots.name(o.no, HouseContent.replyLang()))); return; }
-      R.stopTask(); const tok = ++R.tok; R.autoFree = true; R.task = m; R.t0 = R.simT; R.dur = m === 'free' ? Infinity : min; if (!quiet) say(m === 'free' ? ph('free') : HouseContent.ack(R.TASKS[m], min)); panel();
-      (async () => { try { await wait(.8, tok); await S[m](tok); guard(tok); say(ph('done')); R.task = null; R.pose = 'stand'; R.hold = null; R.idleMax = 8; panel(); if (R.bat < 30) await battery(tok); } catch (e) { if (e !== STOP) console.error(e); } })();
+      if (!R.on) { IN.toast(T('offHint').replace('{r}', nameOf(R))); return; } const o = GROUP[m] && IN.holder(GROUP[m]); if (o && o !== R) { say(HouseContent.phrase('busy').replace('{x}', o.name || Robots.name(o.no, HouseContent.replyLang()))); return; }
+      R.stopTask(); if (GROUP[m]) IN.claim(GROUP[m], R); const tok = ++R.tok; R.autoFree = true; R.task = m; R.t0 = R.simT; R.dur = m === 'free' ? Infinity : min; if (!quiet) say(m === 'free' ? ph('free') : HouseContent.ack(R.TASKS[m], min)); panel();
+      (async () => { try { await wait(.8, tok); await S[m](tok); guard(tok); say(ph('done')); IN.release(R); R.task = null; R.pose = 'stand'; R.hold = null; R.idleMax = 8; panel(); if (R.bat < 30) await battery(tok); } catch (e) { if (e !== STOP) console.error(e); } })();
     };
-    R.stopTask = () => { const m = R.task; R.tok++; R.task = null; R.hold = null; R.charging = false; R.busy = false; R.idle = 0; if (R.book) { IN.bookState(R.book, ''); R.book = null; } if (m === 'piano') leavePiano(); if (m === 'cook' || m === 'dish') { water(false); fire(false); } if (m === 'laundry') washing = false; if (R.sitY != null) { R.sitY = null; R.z = 8.1; } if (R.on) R.pose = 'stand'; panel(); };
+    R.stopTask = () => { const m = R.task; IN.release(R); R.tok++; R.task = null; R.hold = null; R.charging = false; R.busy = false; R.idle = 0; if (R.book) { IN.bookState(R.book, ''); R.book = null; } if (m === 'piano') leavePiano(); if (m === 'cook' || m === 'dish') { water(false); fire(false); } if (m === 'laundry') washing = false; if (R.sitY != null) { R.sitY = null; R.z = 8.1; } if (R.on) R.pose = 'stand'; panel(); };
     const errand = fn => { R.stopTask(); const tok = ++R.tok; R.busy = true; (async () => { try { await fn(tok); guard(tok); R.busy = false; if (R.pose !== 'charge') R.pose = 'stand'; } catch (e) { if (e !== STOP) console.error(e); } })(); };
     const near = async (tok, side) => { const c = IN.cam.pos, a = Math.atan2(R.x - c[0], R.z - c[2]) + (side || 0); await walk(c[0] + Math.sin(a) * .9, c[2] + Math.cos(a) * .9, tok); await face([IN.cam.pos[0], IN.cam.pos[2]], tok); };
     R.charge = () => errand(async tok => { await toDock(tok); while (R.bat < 100) await wait(1, tok); say(ph('full')); R.pose = 'stand'; });
@@ -166,8 +172,8 @@
     R.drive = (f, t, dt) => { if (R.task !== 'manual') return; R.want = null; R.h += t * dt * 2; const s = f * 1.1 * dt, nx = R.x + Math.sin(R.h) * s, nz = R.z + Math.cos(R.h) * s, bad = (x, z) => IN.solid(x, z, RR) || others(R).some(o => Math.hypot(o[0] - x, o[1] - z) < .45 && Math.hypot(o[0] - x, o[1] - z) < Math.hypot(o[0] - R.x, o[1] - R.z)); if (f) { if (!bad(nx, nz)) { R.x = nx; R.z = nz; } else if (!bad(nx, R.z)) R.x = nx; else if (!bad(R.x, nz)) R.z = nz; } R.pose = f ? 'walk' : 'stand'; R.vel = Math.abs(f); };
     return R;
   }
-  /** 别的机器人和我站的地方(不能撞) */
-  function others(R) { const a = robots.filter(q => q !== R).map(q => [q.x, q.z]); if (IN.mode === 'walk') a.push([IN.cam.pos[0], IN.cam.pos[2]]); return a; }
+  /** 别人站的地方(不能撞);坐在椅子上、躺在床上的不算,猫会自己躲开 */
+  function others(R) { const a = IN.actors.filter(q => q !== R && !q.seat && !(q.small && !R.small)).map(q => [q.x, q.z]); if (R.small) return []; if (IN.mode === 'walk') a.push([IN.cam.pos[0], IN.cam.pos[2]]); return a; }
   const bench = () => { const p = IN.pianoAt; return [p.x + 1.12, p.z, [p.x, p.z], p.x + .62]; };
 
   /* ================= 4. 道具:盘子、水、火、洗衣机、晾衣架、充电座 ================= */
@@ -216,16 +222,19 @@
   IN.remote = i => { if (i != null) sel = i; $('rp').hidden = false; panel(); };
 
   /* ================= 7. 挂钩 ================= */
+  IN.motion = motion; IN.bench = bench; IN.STOP = STOP; IN.spots = ST;
+  IN.chores = { plates: n => { if (n != null) plates(n); return props.nPlate; }, water: v => water(v), fire: v => fire(v), cloths: n => cloths(n), washer: v => { washing = v; } };
   IN.buildRobots = () => {
-    robots.forEach(r => { r.tok++; }); if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) {} Tunes.stop(); PianoStage.strip(false);
-    HouseContent.setCity(IN.cid); occ = null; sel = 0; robots = IN.robots = Robots.nos(IN.cid).map(make); IN.viewer = -1; buildProps(); $('rp').hidden = true;
+    robots.forEach(r => { r.tok++; }); for (const k in claims) delete claims[k]; if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) {} Tunes.stop(); PianoStage.strip(false);
+    HouseContent.setCity(IN.H.city); occ = null; sel = 0; IN.actors = []; robots = IN.robots = Robots.nos(IN.cid).map(make); IN.actors = robots.slice(); IN.viewer = -1; buildProps(); if (IN.buildPeople) IN.buildPeople(); $('rp').hidden = true;
     Voice.init({ robots: () => robots, lang: HouseContent.loc().lang, ui: IN.LANG, minutes: () => minutes });
     const me = robots; setTimeout(() => { if (me === robots) robots.forEach(R => { if (!R.on) R.enter(); }); }, 900);
   };
   IN.tickRobots = tick; IN.robotPanel = panel;
   IN.robotAt = (x, z, r) => robots.some(R => Math.hypot(R.x - x, R.z - z) < r);
-  IN.stopPianoRobot = () => robots.forEach(r => { if (r.task === 'piano') r.stopTask(); });
+  IN.stopPianoRobot = () => { robots.forEach(r => { if (r.task === 'piano') r.stopTask(); }); if (IN.vacate) IN.vacate('piano'); };
   IN.playPianoRobot = (i, id) => { const r = robots[i], off = !r.on; if (off) r.power(true); r.wantSong = id; setTimeout(() => r.start('piano', minutes), off ? 900 : 50); };
   IN.readRobot = (i, b) => { const r = robots[i], off = !r.on; if (off) r.power(true); r.wantBook = b; setTimeout(() => r.start('read', minutes), off ? 900 : 50); };
-  IN.robotDebug = { plan: (...a) => plan(...a), ST, bench, set speed(v) { speed = v; } };
+  IN.robotDebug = { plan: (...a) => plan(...a), ST, bench, claims, get speed() { return speed; }, set speed(v) { speed = v; } };
+  Object.defineProperty(IN, 'simSpeed', { get: () => speed });
 })();
