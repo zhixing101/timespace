@@ -58,9 +58,19 @@ label { cursor:pointer; }
 #pls .pl { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:6px 0; padding:8px; border:2px solid var(--line); border-radius:12px; background:var(--card); }
 #pls select { font:inherit; background:var(--btn); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:4px 8px; }
 
-/* ===== 联网对战 ===== */
-#online { background:var(--card); border:2px solid var(--line); border-radius:14px; padding:8px 12px; margin:10px 0; }
-#online summary { cursor:pointer; font-weight:700; } #online .onbody { padding-top:6px; } .mut { color:var(--mut); font-size:14px; }
-#online input, #online textarea { background:#0b1220; color:var(--fg); border:2px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; }
-#online textarea { width:100%; font-size:12px; } #onstat { margin-top:10px; padding:6px 10px; border-radius:8px; background:var(--onbg); }
-#netinfo { position:absolute; right:10px; top:calc(62px + env(safe-area-inset-top,0px)); background:rgba(11,18,32,.75); color:#fff; border-radius:10px; padding:4px 10px; font-size:14px; z-index:3; }
+/* ===== 三人联网 ===== */
+#setup[data-mode=net] .local, #setup[data-mode=local] .net, #setup[data-mode=local] .hostpick { display:none; } .hostpick { color:var(--mut); font-size:13px; font-weight:400; }
+#setup.guest #planets, #setup.guest #tracks { opacity:.55; pointer-events:none; }
+#modes { margin:12px 0; clear:both; } #online { background:var(--card); border:2px solid var(--line); border-radius:16px; padding:12px 14px; } .mut { color:var(--mut); font-size:14px; }
+#online input, #online textarea { background:var(--bg); color:var(--fg); border:2px solid var(--line); border-radius:10px; padding:7px 10px; font:inherit; } #online textarea { width:100%; font-size:12px; margin-top:6px; }
+#online .two { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-top:12px; } #online .two > div { border:1px solid var(--line); border-radius:12px; padding:12px; } #online .two b, #online .two small { display:block; } #online .two small { color:var(--mut); margin-bottom:8px; }
+#online .in { margin-top:0; flex-wrap:nowrap; } #code { flex:1; min-width:0; font-size:18px !important; } button:disabled { opacity:.5; cursor:default; }
+#codehint { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; min-height:30px; } .wd { padding:3px 10px; border-radius:999px; border:1px solid var(--line); font-size:14px; } .wd.ok { border-color:#22c55e; } .wd.no { border-color:#ef4444; } .sug { padding:3px 10px; font-size:14px; border-style:dashed; }
+#codewords { display:flex; gap:10px; flex-wrap:wrap; margin:6px 0; } .cw { flex:1 1 90px; min-width:0; text-align:center; background:var(--onbg); border:2px solid var(--warn); border-radius:14px; padding:8px 6px; } .cw b { display:block; font-size:clamp(17px,4.7vw,32px); line-height:1.25; } .cw small { color:var(--mut); }
+#seats { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin:14px 0 8px; } .seat { display:flex; gap:10px; align-items:center; border:2px solid var(--c); border-radius:14px; padding:8px 10px; min-height:76px; } .seat b, .seat small { display:block; } .seat small { color:var(--mut); } .seat .face { margin:0; flex:none; } .seat.empty { border-style:dashed; flex-direction:column; justify-content:center; gap:0; opacity:.75; }
+#more { margin-top:12px; } #more summary { cursor:pointer; color:var(--mut); } #longbox { margin-top:12px; }
+#onstat { margin-top:12px; padding:8px 12px; border-radius:10px; background:var(--onbg); } #onstat.bad { background:#7f1d1d; color:#fff; }
+.onpop { position:fixed; left:50%; top:calc(14px + env(safe-area-inset-top,0px)); transform:translateX(-50%); background:#0b1630f2; color:#fff; border:1px solid var(--warn); border-radius:12px; padding:8px 18px; z-index:50; }
+#netinfo { position:absolute; right:10px; top:calc(62px + env(safe-area-inset-top,0px)); background:rgba(11,18,32,.78); color:#fff; border-radius:12px; padding:6px 12px; font-size:14px; line-height:1.7; z-index:3; pointer-events:none; } #netinfo i { font-style:normal; color:#cbd5e1; }
+#gbtns { position:absolute; right:10px; top:calc(10px + env(safe-area-inset-top,0px)); display:flex; gap:8px; z-index:3; }
+@media (pointer:coarse) { #env { bottom:calc(92px + env(safe-area-inset-bottom,0px)); font-size:12px; } }

@@ -74,6 +74,7 @@
       box.append(d);
     }
   }
+  let onChange = null;                                     // 联网房间里换车、换地点时通知 online.js
   function mark() {
     document.querySelectorAll('#npl .opt').forEach(e => e.classList.toggle('on', +e.dataset.id === nPl)); buildPls();
     document.querySelectorAll('#drivers .opt').forEach(e => e.classList.toggle('on', e.dataset.id === driver));
@@ -83,7 +84,7 @@
     document.querySelectorAll('#cars .opt').forEach(e => e.classList.toggle('on', e.dataset.id === car));
     document.querySelectorAll('#planets .opt').forEach(e => e.classList.toggle('on', e.dataset.id === planet));
     const p = PLANETS[planet];
-    $('info').innerHTML = '<b>' + p.name + '</b> · 重力 ' + p.g + ' m/s² · ' + p.temp + '<br>' + p.atm + (p.solid ? '' : '(没有固体表面,赛道是漂浮在云顶的平台)') + '<br><span style="color:#93a0c2">' + p.note + '</span>';
+    $('info').innerHTML = '<b>' + p.name + '</b> · 重力 ' + p.g + ' m/s² · ' + p.temp + '<br>' + p.atm + (p.solid ? '' : '(没有固体表面,赛道是漂浮在云顶的平台)') + '<br><span style="color:#93a0c2">' + p.note + '</span>'; if (onChange) onChange();
   }
   // 背景音乐(选择与音量会记住;“试听”需要用户点一下,这是浏览器的自动播放限制)
   let music = 'drive', vol = 50;
@@ -113,10 +114,10 @@
     $('setup').hidden = true; $('game').hidden = false; delete $('mtest').dataset.on; $('mtest').textContent = '▶ 试听'; Music.play(music);
     Race.start(car, planet, track, { speak: $('speak').checked, driver, view, ai: $('aifill').checked, net, players: nPl === 1 ? [{ driver, car }] : pl.slice(0, nPl).map(p => ({ driver: p.driver, car: p.car })) });
   }
-  window.RaceUI = { cfg: () => ({ car, driver, planet, track }), apply: c => { if (PLANETS[c.planet]) planet = c.planet; if (TRACKS[c.track]) track = c.track; mark(); }, begin };
+  window.RaceUI = { cfg: () => ({ car, driver, planet, track }), apply: c => { if (PLANETS[c.planet]) planet = c.planet; if (TRACKS[c.track]) track = c.track; mark(); }, begin, onChange: f => { onChange = f; }, single() { if (nPl !== 1) { nPl = 1; mark(); } }, get auto() { return QS.get('auto') === '1' || RET; } };
   $('start').onclick = () => begin();
-  $('again').onclick = () => { if (window.Online && Online.active()) Online.again(); else begin(); };
-  $('back').onclick = $('back2').onclick = () => { Race.stop(); Music.stop(); $('game').hidden = true; $('setup').hidden = false; };
+  $('again').onclick = () => { if (window.Online && Online.active()) Online.again(); else begin(); };                     // 联网时由房主开下一局
+  $('back').onclick = $('back2').onclick = () => { if (window.Online) Online.quit(); Race.stop(); Music.stop(); $('game').hidden = true; $('setup').hidden = false; };
 
   // 键盘:单人 = WASD + 方向键 + 空格;多人 P1 WASD / P2 方向键 / P3 IJKL / P4 TFGH
   const KM = [['a', 'd', 'w', 's'], ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], ['j', 'l', 'i', 'k'], ['f', 'h', 't', 'g']], ACT = ['left', 'right', 'gas', 'brake'];

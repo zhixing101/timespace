@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
  * 赛车联网 · 中转服务器(零依赖,只用 Node 自带模块)
- * 作用:按“房间号”配对,把一个人发来的消息原样转给同房间的另一个人。不保存任何数据。
+ * 作用:房间号就是三个英语单词(如 tiger-apple-moon),把一个人发来的消息原样转给同房间的其他人(最多 3 人)。不保存任何数据。
  * 启动:  node server/relay.js            (默认端口 8787,或用环境变量 PORT)
- * 客户端连接: ws://你的服务器:8787/?room=1234    (https 页面必须用 wss://,由平台/反向代理提供 TLS)
+ * 客户端连接: ws://你的服务器:8787/?room=tiger-apple-moon    (https 页面必须用 wss://,由平台/反向代理提供 TLS)
  */
 const http = require('http'), crypto = require('crypto');
-const PORT = +process.env.PORT || 8787, GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11', MAXMSG = 8192, MAXROOM = 2;
+const PORT = +process.env.PORT || 8787, GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11', MAXMSG = 16384, MAXROOM = 3, IDLE = 30000;
 const rooms = new Map();
 
 const server = http.createServer((req, res) => {
@@ -22,13 +22,13 @@ function frame(text, op = 1) {                       // 服务器 → 客户端�
 const say = (s, o) => { try { s.write(frame(JSON.stringify(o))); } catch (e) {} };
 
 server.on('upgrade', (req, sock) => {
-  const u = new URL(req.url, 'http://x'), room = (u.searchParams.get('room') || '').slice(0, 32), key = req.headers['sec-websocket-key'];
+  const u = new URL(req.url, 'http://x'), room = (u.searchParams.get('room') || '').slice(0, 64), key = req.headers['sec-websocket-key'];
   if (!key || !room) { sock.destroy(); return; }
   sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + crypto.createHash('sha1').update(key + GUID).digest('base64') + '\r\n\r\n');
   sock.setNoDelay(true);
   const list = rooms.get(room) || []; rooms.set(room, list);
   if (list.length >= MAXROOM) { say(sock, { srv: 'full' }); sock.end(frame('', 8)); return; }
-  const me = { sock, n: list.length }; list.push(me);
+  const me = { sock, n: list.length, at: Date.now() }; list.push(me);
   say(sock, { srv: 'role', n: me.n }); list.forEach(o => o !== me && say(o.sock, { srv: 'peer' }));
   let buf = Buffer.alloc(0), alive = true;
   const bye = () => {
@@ -36,6 +36,7 @@ server.on('upgrade', (req, sock) => {
     l.forEach(o => say(o.sock, { srv: 'left' })); if (!l.length) rooms.delete(room);
   };
   sock.on('data', d => {
+    me.at = Date.now();
     buf = Buffer.concat([buf, d]);
     while (buf.length >= 2) {
       const op = buf[0] & 15, masked = !!(buf[1] & 128); let len = buf[1] & 127, off = 2;
@@ -52,4 +53,6 @@ server.on('upgrade', (req, sock) => {
   });
   sock.on('close', bye); sock.on('error', bye);
 });
+// 30 秒没有任何消息的连接(手机锁屏、断网)清掉,空出位置
+setInterval(() => rooms.forEach(l => l.slice().forEach(o => { if (Date.now() - o.at > IDLE) o.sock.destroy(); })), 5000);
 server.listen(PORT, () => console.log('赛车联网中转服务器已启动,端口 ' + PORT));
